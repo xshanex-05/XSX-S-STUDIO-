@@ -1,0 +1,26 @@
+# Rendered output and large artifacts stay local, not in git
+output/
+checkpoints/
+blender/output/
+shorts/output/
+legacy/output-legacy/
+*.mp4
+*.mov
+*.wav
+*.mp3
+*.zip
+*.tar.gz
+*.blend
+*.blend1
+
+# Python
+__pycache__/
+*.pyc
+
+# Secrets / local config — never commit
+.env
+*.env
+*credentials*
+*secret*
+*.pem
+*.key
