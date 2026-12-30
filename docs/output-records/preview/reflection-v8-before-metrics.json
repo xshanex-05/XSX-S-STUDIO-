@@ -1,0 +1,66 @@
+{
+  "pool_rim_radius_cv": 0.11710591903949034,
+  "pool_rim_5fold_power_share": 0.11442989220938682,
+  "pool_rim_max_harmonic_share": 0.3158102179464517,
+  "pool_ring_alpha_cv": 0.16734112614575888,
+  "pool_faces": 168,
+  "streak_core_meshes": 42,
+  "streak_core_alpha_cv": 1.5311683291767875,
+  "wet_sheen_verts": 252,
+  "wet_sheen_faces": 442,
+  "authored_faces_total": 11028,
+  "authored_faces_by_name": {
+    "puddle": 1400,
+    "wet-streak": 1344,
+    "shop-streak": 1156,
+    "shop-streak-sheen": 1008,
+    "wet-streak-sheen": 1008,
+    "lamp-pool": 756,
+    "shop-pool": 672,
+    "sign-pool": 588,
+    "puddle-streak-sheen": 550,
+    "wet-sheen": 442,
+    "hero-pool": 336,
+    "puddle-streak": 324,
+    "steam-glow-pool": 280,
+    "train-streak": 184,
+    "train-light-pool": 168,
+    "train-streak-sheen": 168,
+    "lantern-pool": 168,
+    "lantern-streak-sheen": 168,
+    "barrel-streak-sheen": 140,
+    "lantern-streak": 108,
+    "barrel-streak": 60
+  },
+  "scene_meshes_total": 287,
+  "scene_faces_total": 41336,
+  "frame_cold_s_720x1280": 0.8663,
+  "frame_warm_median_s_720x1280": 0.8306,
+  "frame_warm_min_s_720x1280": 0.8144,
+  "frame_warm_all_s": [
+    0.8432,
+    0.8277,
+    0.8385,
+    0.8144,
+    0.8306
+  ],
+  "scene_build_warm_s": 0.2434,
+  "planar_composite_median_s": 0.1153,
+  "planar_composite_min_s": 0.113,
+  "final_grade_median_s": 0.1178,
+  "final_grade_min_s": 0.1167,
+  "contrast": {
+    "full": {
+      "refl_mean_abs_diff_street": 4.16614160850154,
+      "refl_p95_abs_diff_street": 15.0,
+      "street_lum_std": 17.992047046100705,
+      "street_lum_mean": 50.807395349933955
+    },
+    "phone390": {
+      "refl_mean_abs_diff_street": 4.168389464941189,
+      "refl_p95_abs_diff_street": 15.0,
+      "street_lum_std": 17.593075227702958,
+      "street_lum_mean": 50.81725754360582
+    }
+  }
+}

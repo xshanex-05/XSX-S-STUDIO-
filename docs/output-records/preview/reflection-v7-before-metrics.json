@@ -1,0 +1,22 @@
+{
+  "pool_rim_radius_cv": 0.11313708498984763,
+  "pool_rim_radius_min": 0.8409434984673,
+  "pool_rim_radius_max": 1.1590565015327003,
+  "pool_rim_5fold_power_share": 1.0,
+  "pool_rim_max_harmonic_share": 1.0,
+  "pool_ring_alpha_cv": 0.0,
+  "pool_alpha_max": 0.36,
+  "pool_alpha_min": 0.0,
+  "pool_faces": 90,
+  "streak_core_meshes": 46,
+  "streak_core_verts": 184,
+  "streak_core_alpha_cv": 0.813042813497839,
+  "streak_core_alpha_min": 0.015877324856039383,
+  "wet_sheen_verts": 4,
+  "wet_sheen_faces": 2,
+  "wet_sheen_alpha_cv": 0.8378378378378379,
+  "authored_faces_total": 5240,
+  "scene_meshes_total": 287,
+  "scene_faces_total": 35220,
+  "frame_render_s_720x1280": 0.878
+}

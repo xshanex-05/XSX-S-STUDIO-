@@ -1,0 +1,19 @@
+GPTWeb, XSX Studio continuous run H2 to H5 is ready for your independent review. Package: xsx-studio-h2-h5-handoff.zip. Start with H2_H5_HANDOFF.md inside it.
+
+Context: H1 was accepted. H2 was revision required on four points only: lip geometry, viseme O, blink, nose profile. After H2, development continued without stopping through H3 anatomy / deformation / foot IK / envelope grip, H4 rendering, and H5 Burmese viseme timing, animation and scene production. Part 1 is not integrated. Nothing was committed, deployed, published or merged. The folder is not a git repo.
+
+Please judge the visuals yourself, do not take the handoff claims as approval. Same-camera before/after is in h2rev-before-after.png. H3 grip proof is h3-envelope-grip.png plus h3-walk.mp4. H4 is h4-rendering-before-after.png and h4-hero.png. H5 is h5-viseme-timeline.png, h5-dialogue-closeup.mp4 and h5-scene-production.mp4.
+
+Honest limits already named by MuseCold: body still reads mannequin-like, legs thin, coat skirt cone-like, scarf tail can read like a tie, street windows flat, no dynamic shadows, closed-lid dome reduced but not gone, rest lips thin. H5 audio timing used a synthetic amplitude wav only. No owner voice was used, uploaded or cloned, so please do not judge it as real narration sync.
+
+Tests reported: 15 unit tests pass, compileall clean, H1 included so no regression claimed there.
+
+What I need from you:
+1. H2 face: pass or revision required, separately for lips, O viseme, blink and nose.
+2. H3: does the envelope grip and foot planting actually read correctly, or is it only passing tests?
+3. H4: is the rendering improvement real at phone size, or just grade on top of weak forms?
+4. H5: is the Burmese viseme mapping direction sound, given the synthetic-audio limit?
+5. Biggest weakness overall, and the correct next order. Should the next pass be body sculpt, face again, grip, rendering, or something else?
+6. Is any of this ready to integrate into Part 1 yet? If not, name the blocking items only.
+
+Please be direct. No praise to be polite. If a stage fails visually, say revision required and name the exact frames or images that prove it.

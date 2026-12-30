@@ -43,7 +43,7 @@ Two production routes, both in this repo:
 Full history: `DEVELOPMENT_LOG.md`, then `docs/STATUS-2026-12-30.md`
 for everything after 28 Dec. Reports: `docs/reports/`.
 
-![Leap 2 hero poster](docs/images/leap2-hero-poster.png)
+> Hero poster image is a binary asset kept local; see `docs/BINARY-INVENTORY-LOCAL.md`.
 
 ## Layout
 
@@ -56,7 +56,10 @@ for everything after 28 Dec. Reports: `docs/reports/`.
 | `tests/` | Unit tests (face, hands, sound, reflection, motion, production) |
 | `legacy/` | Pre-package detective rigs (v1–v5), reference only |
 | `docs/reports/` | Version reports v14–v16, multi-story, Blender, Leap 1/2 |
-| `docs/images/` | Selected proof posters / phone-size comparisons |
+| `docs/images/` | Proof posters kept local (binary, see inventory) |
+| `docs/output-records/`, `docs/shorts-records/` | Metrics, verification and report records from output folders |
+| `docs/handoffs/` | GPTWeb review briefs and handoffs |
+| `part1/` | Part 1 web animation code and profile asset scripts |
 | `DEVELOPMENT_LOG.md` | Main development log (through 28 Dec 2026) |
 | `CHANGELOG.md`, `GPTWEB_HANDOFF.md`, `H*_*.md` | Earlier handoffs and evidence notes |
 

@@ -1,0 +1,219 @@
+{
+  "note": "Before = v7 checkpoint code, after = v8, costonly = v8 geometry/cache with v7 wet gain (isolates cost-cut visual change). Warm frame time is median of 5 (static-geometry cache amortised over a multi-frame render); cold first frame reported too. Visual approval is owner/GPTWeb, not claimed.",
+  "before": {
+    "pool_rim_radius_cv": 0.11710591903949034,
+    "pool_rim_5fold_power_share": 0.11442989220938682,
+    "pool_rim_max_harmonic_share": 0.3158102179464517,
+    "pool_ring_alpha_cv": 0.16734112614575888,
+    "pool_faces": 168,
+    "streak_core_meshes": 42,
+    "streak_core_alpha_cv": 1.5311683291767875,
+    "wet_sheen_verts": 252,
+    "wet_sheen_faces": 442,
+    "authored_faces_total": 11028,
+    "authored_faces_by_name": {
+      "puddle": 1400,
+      "wet-streak": 1344,
+      "shop-streak": 1156,
+      "shop-streak-sheen": 1008,
+      "wet-streak-sheen": 1008,
+      "lamp-pool": 756,
+      "shop-pool": 672,
+      "sign-pool": 588,
+      "puddle-streak-sheen": 550,
+      "wet-sheen": 442,
+      "hero-pool": 336,
+      "puddle-streak": 324,
+      "steam-glow-pool": 280,
+      "train-streak": 184,
+      "train-light-pool": 168,
+      "train-streak-sheen": 168,
+      "lantern-pool": 168,
+      "lantern-streak-sheen": 168,
+      "barrel-streak-sheen": 140,
+      "lantern-streak": 108,
+      "barrel-streak": 60
+    },
+    "scene_meshes_total": 287,
+    "scene_faces_total": 41336,
+    "frame_cold_s_720x1280": 0.8663,
+    "frame_warm_median_s_720x1280": 0.8306,
+    "frame_warm_min_s_720x1280": 0.8144,
+    "frame_warm_all_s": [
+      0.8432,
+      0.8277,
+      0.8385,
+      0.8144,
+      0.8306
+    ],
+    "scene_build_warm_s": 0.2434,
+    "planar_composite_median_s": 0.1153,
+    "planar_composite_min_s": 0.113,
+    "final_grade_median_s": 0.1178,
+    "final_grade_min_s": 0.1167,
+    "contrast": {
+      "full": {
+        "refl_mean_abs_diff_street": 4.16614160850154,
+        "refl_p95_abs_diff_street": 15.0,
+        "street_lum_std": 17.992047046100705,
+        "street_lum_mean": 50.807395349933955
+      },
+      "phone390": {
+        "refl_mean_abs_diff_street": 4.168389464941189,
+        "refl_p95_abs_diff_street": 15.0,
+        "street_lum_std": 17.593075227702958,
+        "street_lum_mean": 50.81725754360582
+      }
+    }
+  },
+  "after": {
+    "pool_rim_radius_cv": 0.11000822092311603,
+    "pool_rim_5fold_power_share": 0.10719165293107545,
+    "pool_rim_max_harmonic_share": 0.5162061428123256,
+    "pool_ring_alpha_cv": 0.1657583529678165,
+    "pool_faces": 120,
+    "streak_core_meshes": 42,
+    "streak_core_alpha_cv": 1.5311683291767875,
+    "wet_sheen_verts": 204,
+    "wet_sheen_faces": 352,
+    "authored_faces_total": 8574,
+    "authored_faces_by_name": {
+      "wet-streak": 1344,
+      "shop-streak": 1156,
+      "puddle": 900,
+      "shop-streak-sheen": 720,
+      "wet-streak-sheen": 720,
+      "lamp-pool": 504,
+      "shop-pool": 480,
+      "sign-pool": 408,
+      "wet-sheen": 352,
+      "puddle-streak-sheen": 324,
+      "puddle-streak": 324,
+      "hero-pool": 240,
+      "train-streak": 184,
+      "steam-glow-pool": 180,
+      "train-light-pool": 120,
+      "train-streak-sheen": 120,
+      "lantern-pool": 120,
+      "lantern-streak-sheen": 120,
+      "lantern-streak": 108,
+      "barrel-streak-sheen": 90,
+      "barrel-streak": 60
+    },
+    "scene_meshes_total": 287,
+    "scene_faces_total": 38458,
+    "frame_cold_s_720x1280": 0.8197,
+    "frame_warm_median_s_720x1280": 0.734,
+    "frame_warm_min_s_720x1280": 0.7291,
+    "frame_warm_all_s": [
+      0.7314,
+      0.7381,
+      0.7291,
+      0.7633,
+      0.734
+    ],
+    "scene_build_warm_s": 0.1787,
+    "planar_composite_median_s": 0.1026,
+    "planar_composite_min_s": 0.1016,
+    "final_grade_median_s": 0.0966,
+    "final_grade_min_s": 0.0941,
+    "contrast": {
+      "full": {
+        "refl_mean_abs_diff_street": 4.51261161416085,
+        "refl_p95_abs_diff_street": 16.0,
+        "street_lum_std": 18.165695193262152,
+        "street_lum_mean": 50.54773070882852
+      },
+      "phone390": {
+        "refl_mean_abs_diff_street": 4.51593119524154,
+        "refl_p95_abs_diff_street": 16.0,
+        "street_lum_std": 17.771512188638063,
+        "street_lum_mean": 50.55777414998792
+      }
+    }
+  },
+  "costonly": {
+    "pool_rim_radius_cv": 0.11000822092311603,
+    "pool_rim_5fold_power_share": 0.10719165293107545,
+    "pool_rim_max_harmonic_share": 0.5162061428123256,
+    "pool_ring_alpha_cv": 0.1657583529678165,
+    "pool_faces": 120,
+    "streak_core_meshes": 42,
+    "streak_core_alpha_cv": 1.5311683291767875,
+    "wet_sheen_verts": 204,
+    "wet_sheen_faces": 352,
+    "authored_faces_total": 8574,
+    "authored_faces_by_name": {
+      "wet-streak": 1344,
+      "shop-streak": 1156,
+      "puddle": 900,
+      "shop-streak-sheen": 720,
+      "wet-streak-sheen": 720,
+      "lamp-pool": 504,
+      "shop-pool": 480,
+      "sign-pool": 408,
+      "wet-sheen": 352,
+      "puddle-streak-sheen": 324,
+      "puddle-streak": 324,
+      "hero-pool": 240,
+      "train-streak": 184,
+      "steam-glow-pool": 180,
+      "train-light-pool": 120,
+      "train-streak-sheen": 120,
+      "lantern-pool": 120,
+      "lantern-streak-sheen": 120,
+      "lantern-streak": 108,
+      "barrel-streak-sheen": 90,
+      "barrel-streak": 60
+    },
+    "scene_meshes_total": 287,
+    "scene_faces_total": 38458,
+    "frame_cold_s_720x1280": 0.8599,
+    "frame_warm_median_s_720x1280": 0.7689,
+    "frame_warm_min_s_720x1280": 0.738,
+    "frame_warm_all_s": [
+      0.7558,
+      0.8184,
+      0.738,
+      0.7689,
+      0.813
+    ],
+    "scene_build_warm_s": 0.18,
+    "planar_composite_median_s": 0.1046,
+    "planar_composite_min_s": 0.1027,
+    "final_grade_median_s": 0.0969,
+    "final_grade_min_s": 0.0927,
+    "contrast": {
+      "full": {
+        "refl_mean_abs_diff_street": 4.161884550084889,
+        "refl_p95_abs_diff_street": 15.0,
+        "street_lum_std": 17.968835314860517,
+        "street_lum_mean": 50.80520202791924
+      },
+      "phone390": {
+        "refl_mean_abs_diff_street": 4.1657101519170485,
+        "refl_p95_abs_diff_street": 15.0,
+        "street_lum_std": 17.569782482341555,
+        "street_lum_mean": 50.81458149666425
+      }
+    }
+  },
+  "pixel_diff_before_to_costonly": {
+    "mean_abs": 0.07904586226851852,
+    "p95_abs": 0.0,
+    "max_abs": 28.0,
+    "frac_px_gt8": 0.0012467447916666666,
+    "street_mean_abs": 0.17106677985285795,
+    "phone390_mean_abs": 0.08068968068968069,
+    "phone390_p95_abs": 1.0
+  },
+  "pixel_diff_before_to_after": {
+    "mean_abs": 0.22245406539351853,
+    "p95_abs": 1.0,
+    "max_abs": 29.0,
+    "frac_px_gt8": 0.0014594184027777778,
+    "street_mean_abs": 0.48271788341822297,
+    "phone390_mean_abs": 0.22547699214365882,
+    "phone390_p95_abs": 1.0
+  }
+}

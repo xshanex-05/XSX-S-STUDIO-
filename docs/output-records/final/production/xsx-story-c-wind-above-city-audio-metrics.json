@@ -1,0 +1,18 @@
+{
+ "method": "ffmpeg loudnorm analysis pass on delivered file",
+ "target_lufs": -14.0,
+ "tp_ceiling_dbtp": -1.5,
+ "delivered": {
+  "input_i": "-14.00",
+  "input_tp": "-3.37",
+  "input_lra": "4.40",
+  "input_thresh": "-24.18",
+  "output_i": "-24.57",
+  "output_tp": "-13.72",
+  "output_lra": "3.50",
+  "output_thresh": "-34.65",
+  "normalization_type": "dynamic",
+  "target_offset": "0.57"
+ },
+ "gain_db": -1.0100000000000002
+}

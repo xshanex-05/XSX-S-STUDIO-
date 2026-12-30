@@ -1,0 +1,1816 @@
+{
+  "batch": 2,
+  "target": {
+    "lufs": -14.0,
+    "true_peak_max": -1.5,
+    "resolution": [
+      1080,
+      1920
+    ],
+    "fps": 30
+  },
+  "safe_area": {
+    "left": 64,
+    "right_rail": 196,
+    "top": 214,
+    "bottom_ui": 470
+  },
+  "placeholder_heroes": [],
+  "variants": [
+    {
+      "id": "01-tick-a",
+      "file": "xsx-b2-01-tick-a.mp4",
+      "hero": "tick",
+      "hero_placeholder": false,
+      "hero_path": "blender/output/hero3/hero3-tick.mp4",
+      "swap_with": null,
+      "hook": "IT TICKED|AGAIN",
+      "caption": "top",
+      "caption_info": {
+        "hook_fontsize": 92,
+        "hook_box": [
+          194,
+          214,
+          560,
+          260
+        ],
+        "sub_y": 1386,
+        "safe": {
+          "left": 64,
+          "right_rail": 196,
+          "top": 214,
+          "bottom_ui": 470
+        }
+      },
+      "punch": null,
+      "zoom": [
+        1.0,
+        1.18
+      ],
+      "focal": [
+        0.42,
+        0.46
+      ],
+      "pan": null,
+      "ramp": [
+        [
+          0.75,
+          0.85
+        ],
+        [
+          0.25,
+          0.55
+        ]
+      ],
+      "src_dur": 4.488,
+      "out_dur": 6.0,
+      "sound": [
+        [
+          "tick",
+          -9,
+          {
+            "interval": 0.5
+          }
+        ],
+        [
+          "sting",
+          -8,
+          {
+            "at": "end-1.1"
+          }
+        ]
+      ],
+      "sound_wav": "audio/xsx-b2-01-tick-a-sound.wav",
+      "loudnorm_pre": {
+        "input_i": -17.09,
+        "input_tp": -3.35,
+        "input_lra": 6.3
+      },
+      "loudnorm_final": {
+        "input_i": -14.03,
+        "input_tp": -3.33,
+        "input_lra": 8.0
+      },
+      "loudnorm_corrected": true,
+      "size_bytes": 2466136,
+      "sha256": "48bfbbe2243353a8e52fa8b66226b3e2651a58e62af774c61f262e53617c16ed",
+      "poster": "xsx-b2-01-tick-a-poster.png",
+      "checks": {
+        "resolution": true,
+        "fps": true,
+        "duration": true,
+        "audio": true,
+        "loudness": true,
+        "true_peak": true
+      },
+      "pass_all": true,
+      "ffprobe": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "h264",
+            "codec_long_name": "H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10",
+            "profile": "High",
+            "level": 40,
+            "codec_type": "video",
+            "codec_tag_string": "avc1",
+            "codec_tag": "0x31637661",
+            "mime_codec_string": "avc1.640028",
+            "width": 1080,
+            "height": 1920,
+            "coded_width": 1080,
+            "coded_height": 1920,
+            "has_b_frames": 2,
+            "sample_aspect_ratio": "1:1",
+            "display_aspect_ratio": "9:16",
+            "pix_fmt": "yuv420p",
+            "chroma_location": "left",
+            "field_order": "progressive",
+            "is_avc": "true",
+            "nal_length_size": "4",
+            "id": "0x1",
+            "r_frame_rate": "30/1",
+            "avg_frame_rate": "30/1",
+            "time_base": "1/15360",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 92160,
+            "duration": "6.000000",
+            "bit_rate": "3192062",
+            "bits_per_raw_sample": "8",
+            "nb_frames": "180",
+            "extradata_size": 47,
+            "disposition": {
+              "default": 1,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "language": "und",
+              "handler_name": "VideoHandler",
+              "encoder": "Lavc63.24.100 libx264"
+            }
+          },
+          {
+            "index": 1,
+            "codec_name": "aac",
+            "codec_long_name": "AAC (Advanced Audio Coding)",
+            "profile": "LC",
+            "codec_type": "audio",
+            "codec_tag_string": "mp4a",
+            "codec_tag": "0x6134706d",
+            "mime_codec_string": "mp4a.40.2",
+            "sample_fmt": "fltp",
+            "sample_rate": "48000",
+            "channels": 2,
+            "channel_layout": "stereo",
+            "bits_per_sample": 0,
+            "initial_padding": 1024,
+            "seek_preroll": 1024,
+            "id": "0x2",
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 288000,
+            "duration": "6.000000",
+            "bit_rate": "84885",
+            "nb_frames": "283",
+            "extradata_size": 5,
+            "disposition": {
+              "default": 1,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "language": "und",
+              "handler_name": "SoundHandler"
+            }
+          }
+        ],
+        "format": {
+          "filename": "~/workspace/your_files/xsx-studio-part1/xsx_studio/shorts/output/batch3/xsx-b2-01-tick-a.mp4",
+          "nb_streams": 2,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+          "format_long_name": "QuickTime / MOV",
+          "start_time": "0.000000",
+          "duration": "6.000000",
+          "size": "2466136",
+          "bit_rate": "3288181",
+          "probe_score": 100,
+          "tags": {
+            "major_brand": "isom",
+            "minor_version": "512",
+            "compatible_brands": "isomiso2avc1mp41",
+            "encoder": "Lavf63.16.100"
+          }
+        }
+      }
+    },
+    {
+      "id": "02-tick-b",
+      "file": "xsx-b2-02-tick-b.mp4",
+      "hero": "tick",
+      "hero_placeholder": false,
+      "hero_path": "blender/output/hero3/hero3-tick.mp4",
+      "swap_with": null,
+      "hook": "TIME CAME|BACK",
+      "caption": "lower",
+      "caption_info": {
+        "hook_fontsize": 92,
+        "hook_box": [
+          158,
+          1070,
+          633,
+          260
+        ],
+        "sub_y": 1386,
+        "safe": {
+          "left": 64,
+          "right_rail": 196,
+          "top": 214,
+          "bottom_ui": 470
+        }
+      },
+      "punch": 1.28,
+      "zoom": null,
+      "focal": [
+        0.36,
+        0.44
+      ],
+      "pan": [
+        0.04,
+        0.0
+      ],
+      "ramp": [
+        [
+          0.5,
+          1.1
+        ],
+        [
+          0.5,
+          0.65
+        ]
+      ],
+      "src_dur": 4.903,
+      "out_dur": 6.0,
+      "sound": [
+        [
+          "tick",
+          -8,
+          {
+            "interval": 0.5
+          }
+        ],
+        [
+          "wind",
+          -28
+        ],
+        [
+          "sting",
+          -8,
+          {
+            "at": 0.15
+          }
+        ]
+      ],
+      "sound_wav": "audio/xsx-b2-02-tick-b-sound.wav",
+      "loudnorm_pre": {
+        "input_i": -19.23,
+        "input_tp": -3.33,
+        "input_lra": 4.5
+      },
+      "loudnorm_final": {
+        "input_i": -14.99,
+        "input_tp": -1.94,
+        "input_lra": 4.6
+      },
+      "loudnorm_corrected": true,
+      "size_bytes": 2220741,
+      "sha256": "a9035534980e210da02ef5e6bc26eb5f6642e7b83aa2fe7f7b431270a830c678",
+      "poster": "xsx-b2-02-tick-b-poster.png",
+      "checks": {
+        "resolution": true,
+        "fps": true,
+        "duration": true,
+        "audio": true,
+        "loudness": true,
+        "true_peak": true
+      },
+      "pass_all": true,
+      "ffprobe": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "h264",
+            "codec_long_name": "H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10",
+            "profile": "High",
+            "level": 40,
+            "codec_type": "video",
+            "codec_tag_string": "avc1",
+            "codec_tag": "0x31637661",
+            "mime_codec_string": "avc1.640028",
+            "width": 1080,
+            "height": 1920,
+            "coded_width": 1080,
+            "coded_height": 1920,
+            "has_b_frames": 2,
+            "sample_aspect_ratio": "2763:2764",
+            "display_aspect_ratio": "24867:44224",
+            "pix_fmt": "yuv420p",
+            "color_range": "tv",
+            "color_transfer": "iec61966-2-1",
+            "color_primaries": "bt709",
+            "chroma_location": "left",
+            "field_order": "progressive",
+            "is_avc": "true",
+            "nal_length_size": "4",
+            "id": "0x1",
+            "r_frame_rate": "30/1",
+            "avg_frame_rate": "30/1",
+            "time_base": "1/15360",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 92160,
+            "duration": "6.000000",
+            "bit_rate": "2757246",
+            "bits_per_raw_sample": "8",
+            "nb_frames": "180",
+            "extradata_size": 54,
+            "disposition": {
+              "default": 1,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "language": "und",
+              "handler_name": "VideoHandler",
+              "encoder": "Lavc63.24.100 libx264"
+            }
+          },
+          {
+            "index": 1,
+            "codec_name": "aac",
+            "codec_long_name": "AAC (Advanced Audio Coding)",
+            "profile": "LC",
+            "codec_type": "audio",
+            "codec_tag_string": "mp4a",
+            "codec_tag": "0x6134706d",
+            "mime_codec_string": "mp4a.40.2",
+            "sample_fmt": "fltp",
+            "sample_rate": "48000",
+            "channels": 2,
+            "channel_layout": "stereo",
+            "bits_per_sample": 0,
+            "initial_padding": 1024,
+            "seek_preroll": 1024,
+            "id": "0x2",
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 288000,
+            "duration": "6.000000",
+            "bit_rate": "191822",
+            "nb_frames": "283",
+            "extradata_size": 5,
+            "disposition": {
+              "default": 1,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "language": "und",
+              "handler_name": "SoundHandler"
+            }
+          }
+        ],
+        "format": {
+          "filename": "~/workspace/your_files/xsx-studio-part1/xsx_studio/shorts/output/batch3/xsx-b2-02-tick-b.mp4",
+          "nb_streams": 2,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+          "format_long_name": "QuickTime / MOV",
+          "start_time": "0.000000",
+          "duration": "6.000000",
+          "size": "2220741",
+          "bit_rate": "2960988",
+          "probe_score": 100,
+          "tags": {
+            "major_brand": "isom",
+            "minor_version": "512",
+            "compatible_brands": "isomiso2avc1mp41",
+            "encoder": "Lavf63.16.100"
+          }
+        }
+      }
+    },
+    {
+      "id": "03-kite-a",
+      "file": "xsx-b2-03-kite-a.mp4",
+      "hero": "kite",
+      "hero_placeholder": false,
+      "hero_path": "blender/output/hero3/hero3-kite.mp4",
+      "swap_with": null,
+      "hook": "CATCH|THE WIND",
+      "caption": "lower",
+      "caption_info": {
+        "hook_fontsize": 92,
+        "hook_box": [
+          184,
+          1070,
+          580,
+          260
+        ],
+        "sub_y": 1386,
+        "safe": {
+          "left": 64,
+          "right_rail": 196,
+          "top": 214,
+          "bottom_ui": 470
+        }
+      },
+      "punch": null,
+      "zoom": [
+        1.0,
+        1.15
+      ],
+      "focal": [
+        0.5,
+        0.46
+      ],
+      "pan": null,
+      "ramp": [
+        [
+          0.6,
+          0.8
+        ],
+        [
+          0.4,
+          1.15
+        ]
+      ],
+      "src_dur": 5.465,
+      "out_dur": 6.0,
+      "sound": [
+        [
+          "wind",
+          -12
+        ],
+        [
+          "sting",
+          -11,
+          {
+            "at": "end-1.2"
+          }
+        ]
+      ],
+      "sound_wav": "audio/xsx-b2-03-kite-a-sound.wav",
+      "loudnorm_pre": {
+        "input_i": -15.83,
+        "input_tp": -7.5,
+        "input_lra": 1.5
+      },
+      "loudnorm_final": {
+        "input_i": -14.02,
+        "input_tp": -5.67,
+        "input_lra": 1.4
+      },
+      "loudnorm_corrected": false,
+      "size_bytes": 2576119,
+      "sha256": "a9b05c8e6ff1daa2b77072327d6baa9450be9be806978ccdf6b16afc7d506a65",
+      "poster": "xsx-b2-03-kite-a-poster.png",
+      "checks": {
+        "resolution": true,
+        "fps": true,
+        "duration": true,
+        "audio": true,
+        "loudness": true,
+        "true_peak": true
+      },
+      "pass_all": true,
+      "ffprobe": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "h264",
+            "codec_long_name": "H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10",
+            "profile": "High",
+            "level": 40,
+            "codec_type": "video",
+            "codec_tag_string": "avc1",
+            "codec_tag": "0x31637661",
+            "mime_codec_string": "avc1.640028",
+            "width": 1080,
+            "height": 1920,
+            "coded_width": 1080,
+            "coded_height": 1920,
+            "has_b_frames": 2,
+            "sample_aspect_ratio": "1:1",
+            "display_aspect_ratio": "9:16",
+            "pix_fmt": "yuv420p",
+            "chroma_location": "left",
+            "field_order": "progressive",
+            "is_avc": "true",
+            "nal_length_size": "4",
+            "id": "0x1",
+            "r_frame_rate": "30/1",
+            "avg_frame_rate": "30/1",
+            "time_base": "1/15360",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 92160,
+            "duration": "6.000000",
+            "bit_rate": "3231069",
+            "bits_per_raw_sample": "8",
+            "nb_frames": "180",
+            "extradata_size": 47,
+            "disposition": {
+              "default": 1,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "language": "und",
+              "handler_name": "VideoHandler",
+              "encoder": "Lavc63.24.100 libx264"
+            }
+          },
+          {
+            "index": 1,
+            "codec_name": "aac",
+            "codec_long_name": "AAC (Advanced Audio Coding)",
+            "profile": "LC",
+            "codec_type": "audio",
+            "codec_tag_string": "mp4a",
+            "codec_tag": "0x6134706d",
+            "mime_codec_string": "mp4a.40.2",
+            "sample_fmt": "fltp",
+            "sample_rate": "48000",
+            "channels": 2,
+            "channel_layout": "stereo",
+            "bits_per_sample": 0,
+            "initial_padding": 1024,
+            "seek_preroll": 1024,
+            "id": "0x2",
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 288000,
+            "duration": "6.000000",
+            "bit_rate": "191856",
+            "nb_frames": "283",
+            "extradata_size": 5,
+            "disposition": {
+              "default": 1,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "language": "und",
+              "handler_name": "SoundHandler"
+            }
+          }
+        ],
+        "format": {
+          "filename": "~/workspace/your_files/xsx-studio-part1/xsx_studio/shorts/output/batch3/xsx-b2-03-kite-a.mp4",
+          "nb_streams": 2,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+          "format_long_name": "QuickTime / MOV",
+          "start_time": "0.000000",
+          "duration": "6.000000",
+          "size": "2576119",
+          "bit_rate": "3434825",
+          "probe_score": 100,
+          "tags": {
+            "major_brand": "isom",
+            "minor_version": "512",
+            "compatible_brands": "isomiso2avc1mp41",
+            "encoder": "Lavf63.16.100"
+          }
+        }
+      }
+    },
+    {
+      "id": "04-kite-b",
+      "file": "xsx-b2-04-kite-b.mp4",
+      "hero": "kite",
+      "hero_placeholder": false,
+      "hero_path": "blender/output/hero3/hero3-kite.mp4",
+      "swap_with": null,
+      "hook": "IT FLEW|AT LAST",
+      "caption": "top",
+      "caption_info": {
+        "hook_fontsize": 92,
+        "hook_box": [
+          237,
+          214,
+          474,
+          260
+        ],
+        "sub_y": 1386,
+        "safe": {
+          "left": 64,
+          "right_rail": 196,
+          "top": 214,
+          "bottom_ui": 470
+        }
+      },
+      "punch": 1.22,
+      "zoom": null,
+      "focal": [
+        0.52,
+        0.42
+      ],
+      "pan": [
+        0.0,
+        -0.03
+      ],
+      "ramp": [
+        [
+          1.0,
+          0.85
+        ]
+      ],
+      "src_dur": 5.1,
+      "out_dur": 6.0,
+      "sound": [
+        [
+          "wind",
+          -11
+        ],
+        [
+          "footsteps",
+          -16,
+          {
+            "interval": 0.5
+          }
+        ]
+      ],
+      "sound_wav": "audio/xsx-b2-04-kite-b-sound.wav",
+      "loudnorm_pre": {
+        "input_i": -15.8,
+        "input_tp": -7.5,
+        "input_lra": 2.1
+      },
+      "loudnorm_final": {
+        "input_i": -14.01,
+        "input_tp": -5.68,
+        "input_lra": 2.1
+      },
+      "loudnorm_corrected": false,
+      "size_bytes": 2436954,
+      "sha256": "e413a8c4e9169dfa3c279084b428adeb5c51918cf1ed0894df254fa884cdf6d0",
+      "poster": "xsx-b2-04-kite-b-poster.png",
+      "checks": {
+        "resolution": true,
+        "fps": true,
+        "duration": true,
+        "audio": true,
+        "loudness": true,
+        "true_peak": true
+      },
+      "pass_all": true,
+      "ffprobe": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "h264",
+            "codec_long_name": "H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10",
+            "profile": "High",
+            "level": 40,
+            "codec_type": "video",
+            "codec_tag_string": "avc1",
+            "codec_tag": "0x31637661",
+            "mime_codec_string": "avc1.640028",
+            "width": 1080,
+            "height": 1920,
+            "coded_width": 1080,
+            "coded_height": 1920,
+            "has_b_frames": 2,
+            "sample_aspect_ratio": "10539:10528",
+            "display_aspect_ratio": "94851:168448",
+            "pix_fmt": "yuv420p",
+            "color_range": "tv",
+            "color_transfer": "iec61966-2-1",
+            "color_primaries": "bt709",
+            "chroma_location": "left",
+            "field_order": "progressive",
+            "is_avc": "true",
+            "nal_length_size": "4",
+            "id": "0x1",
+            "r_frame_rate": "30/1",
+            "avg_frame_rate": "30/1",
+            "time_base": "1/15360",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 92160,
+            "duration": "6.000000",
+            "bit_rate": "3045652",
+            "bits_per_raw_sample": "8",
+            "nb_frames": "180",
+            "extradata_size": 54,
+            "disposition": {
+              "default": 1,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "language": "und",
+              "handler_name": "VideoHandler",
+              "encoder": "Lavc63.24.100 libx264"
+            }
+          },
+          {
+            "index": 1,
+            "codec_name": "aac",
+            "codec_long_name": "AAC (Advanced Audio Coding)",
+            "profile": "LC",
+            "codec_type": "audio",
+            "codec_tag_string": "mp4a",
+            "codec_tag": "0x6134706d",
+            "mime_codec_string": "mp4a.40.2",
+            "sample_fmt": "fltp",
+            "sample_rate": "48000",
+            "channels": 2,
+            "channel_layout": "stereo",
+            "bits_per_sample": 0,
+            "initial_padding": 1024,
+            "seek_preroll": 1024,
+            "id": "0x2",
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 288000,
+            "duration": "6.000000",
+            "bit_rate": "191717",
+            "nb_frames": "283",
+            "extradata_size": 5,
+            "disposition": {
+              "default": 1,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "language": "und",
+              "handler_name": "SoundHandler"
+            }
+          }
+        ],
+        "format": {
+          "filename": "~/workspace/your_files/xsx-studio-part1/xsx_studio/shorts/output/batch3/xsx-b2-04-kite-b.mp4",
+          "nb_streams": 2,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+          "format_long_name": "QuickTime / MOV",
+          "start_time": "0.000000",
+          "duration": "6.000000",
+          "size": "2436954",
+          "bit_rate": "3249272",
+          "probe_score": 100,
+          "tags": {
+            "major_brand": "isom",
+            "minor_version": "512",
+            "compatible_brands": "isomiso2avc1mp41",
+            "encoder": "Lavf63.16.100"
+          }
+        }
+      }
+    },
+    {
+      "id": "05-rooftop-a",
+      "file": "xsx-b2-05-rooftop-a.mp4",
+      "hero": "rooftop",
+      "hero_placeholder": false,
+      "hero_path": "blender/output/hero3/hero3-rooftop.mp4",
+      "swap_with": null,
+      "hook": "ONE SKY|ONE CHANCE",
+      "caption": "top",
+      "caption_info": {
+        "hook_fontsize": 92,
+        "hook_box": [
+          110,
+          214,
+          729,
+          260
+        ],
+        "sub_y": 1386,
+        "safe": {
+          "left": 64,
+          "right_rail": 196,
+          "top": 214,
+          "bottom_ui": 470
+        }
+      },
+      "punch": null,
+      "zoom": [
+        1.0,
+        1.16
+      ],
+      "focal": [
+        0.5,
+        0.46
+      ],
+      "pan": null,
+      "ramp": [
+        [
+          1.0,
+          0.85
+        ]
+      ],
+      "src_dur": 5.1,
+      "out_dur": 6.0,
+      "sound": [
+        [
+          "wind",
+          -13
+        ],
+        [
+          "sting",
+          -10,
+          {
+            "at": "end-1.2"
+          }
+        ]
+      ],
+      "sound_wav": "audio/xsx-b2-05-rooftop-a-sound.wav",
+      "loudnorm_pre": {
+        "input_i": -15.84,
+        "input_tp": -7.5,
+        "input_lra": 1.2
+      },
+      "loudnorm_final": {
+        "input_i": -14.01,
+        "input_tp": -5.66,
+        "input_lra": 1.1
+      },
+      "loudnorm_corrected": false,
+      "size_bytes": 2526824,
+      "sha256": "b1cab19ba7dbb6ef84255271bc0965650aff2f082725c769e5f9df700ca7de56",
+      "poster": "xsx-b2-05-rooftop-a-poster.png",
+      "checks": {
+        "resolution": true,
+        "fps": true,
+        "duration": true,
+        "audio": true,
+        "loudness": true,
+        "true_peak": true
+      },
+      "pass_all": true,
+      "ffprobe": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "h264",
+            "codec_long_name": "H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10",
+            "profile": "High",
+            "level": 40,
+            "codec_type": "video",
+            "codec_tag_string": "avc1",
+            "codec_tag": "0x31637661",
+            "mime_codec_string": "avc1.640028",
+            "width": 1080,
+            "height": 1920,
+            "coded_width": 1080,
+            "coded_height": 1920,
+            "has_b_frames": 2,
+            "sample_aspect_ratio": "1:1",
+            "display_aspect_ratio": "9:16",
+            "pix_fmt": "yuv420p",
+            "chroma_location": "left",
+            "field_order": "progressive",
+            "is_avc": "true",
+            "nal_length_size": "4",
+            "id": "0x1",
+            "r_frame_rate": "30/1",
+            "avg_frame_rate": "30/1",
+            "time_base": "1/15360",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 92160,
+            "duration": "6.000000",
+            "bit_rate": "3165378",
+            "bits_per_raw_sample": "8",
+            "nb_frames": "180",
+            "extradata_size": 47,
+            "disposition": {
+              "default": 1,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "language": "und",
+              "handler_name": "VideoHandler",
+              "encoder": "Lavc63.24.100 libx264"
+            }
+          },
+          {
+            "index": 1,
+            "codec_name": "aac",
+            "codec_long_name": "AAC (Advanced Audio Coding)",
+            "profile": "LC",
+            "codec_type": "audio",
+            "codec_tag_string": "mp4a",
+            "codec_tag": "0x6134706d",
+            "mime_codec_string": "mp4a.40.2",
+            "sample_fmt": "fltp",
+            "sample_rate": "48000",
+            "channels": 2,
+            "channel_layout": "stereo",
+            "bits_per_sample": 0,
+            "initial_padding": 1024,
+            "seek_preroll": 1024,
+            "id": "0x2",
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 288000,
+            "duration": "6.000000",
+            "bit_rate": "191821",
+            "nb_frames": "283",
+            "extradata_size": 5,
+            "disposition": {
+              "default": 1,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "language": "und",
+              "handler_name": "SoundHandler"
+            }
+          }
+        ],
+        "format": {
+          "filename": "~/workspace/your_files/xsx-studio-part1/xsx_studio/shorts/output/batch3/xsx-b2-05-rooftop-a.mp4",
+          "nb_streams": 2,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+          "format_long_name": "QuickTime / MOV",
+          "start_time": "0.000000",
+          "duration": "6.000000",
+          "size": "2526824",
+          "bit_rate": "3369098",
+          "probe_score": 100,
+          "tags": {
+            "major_brand": "isom",
+            "minor_version": "512",
+            "compatible_brands": "isomiso2avc1mp41",
+            "encoder": "Lavf63.16.100"
+          }
+        }
+      }
+    },
+    {
+      "id": "06-rooftop-b",
+      "file": "xsx-b2-06-rooftop-b.mp4",
+      "hero": "rooftop",
+      "hero_placeholder": false,
+      "hero_path": "blender/output/hero3/hero3-rooftop.mp4",
+      "swap_with": null,
+      "hook": "RUN TOWARD|THE LIGHT",
+      "caption": "lower",
+      "caption_info": {
+        "hook_fontsize": 92,
+        "hook_box": [
+          91,
+          1070,
+          767,
+          260
+        ],
+        "sub_y": 1386,
+        "safe": {
+          "left": 64,
+          "right_rail": 196,
+          "top": 214,
+          "bottom_ui": 470
+        }
+      },
+      "punch": 1.25,
+      "zoom": null,
+      "focal": [
+        0.48,
+        0.5
+      ],
+      "pan": [
+        0.03,
+        0.0
+      ],
+      "ramp": [
+        [
+          0.45,
+          1.25
+        ],
+        [
+          0.55,
+          0.7
+        ]
+      ],
+      "src_dur": 5.237,
+      "out_dur": 6.0,
+      "sound": [
+        [
+          "wind",
+          -14
+        ],
+        [
+          "footsteps",
+          -11,
+          {
+            "interval": 0.42
+          }
+        ]
+      ],
+      "sound_wav": "audio/xsx-b2-06-rooftop-b-sound.wav",
+      "loudnorm_pre": {
+        "input_i": -16.97,
+        "input_tp": -7.5,
+        "input_lra": 1.9
+      },
+      "loudnorm_final": {
+        "input_i": -14.01,
+        "input_tp": -4.47,
+        "input_lra": 1.8
+      },
+      "loudnorm_corrected": false,
+      "size_bytes": 2431332,
+      "sha256": "5dc4122d0ba22b816cccdf3621cc1247ccf26093758646837df04a4bea83e4d8",
+      "poster": "xsx-b2-06-rooftop-b-poster.png",
+      "checks": {
+        "resolution": true,
+        "fps": true,
+        "duration": true,
+        "audio": true,
+        "loudness": true,
+        "true_peak": true
+      },
+      "pass_all": true,
+      "ffprobe": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "h264",
+            "codec_long_name": "H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10",
+            "profile": "High",
+            "level": 40,
+            "codec_type": "video",
+            "codec_tag_string": "avc1",
+            "codec_tag": "0x31637661",
+            "mime_codec_string": "avc1.640028",
+            "width": 1080,
+            "height": 1920,
+            "coded_width": 1080,
+            "coded_height": 1920,
+            "has_b_frames": 2,
+            "sample_aspect_ratio": "1:1",
+            "display_aspect_ratio": "9:16",
+            "pix_fmt": "yuv420p",
+            "color_range": "tv",
+            "color_transfer": "iec61966-2-1",
+            "color_primaries": "bt709",
+            "chroma_location": "left",
+            "field_order": "progressive",
+            "is_avc": "true",
+            "nal_length_size": "4",
+            "id": "0x1",
+            "r_frame_rate": "30/1",
+            "avg_frame_rate": "30/1",
+            "time_base": "1/15360",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 92160,
+            "duration": "6.000000",
+            "bit_rate": "3038073",
+            "bits_per_raw_sample": "8",
+            "nb_frames": "180",
+            "extradata_size": 50,
+            "disposition": {
+              "default": 1,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "language": "und",
+              "handler_name": "VideoHandler",
+              "encoder": "Lavc63.24.100 libx264"
+            }
+          },
+          {
+            "index": 1,
+            "codec_name": "aac",
+            "codec_long_name": "AAC (Advanced Audio Coding)",
+            "profile": "LC",
+            "codec_type": "audio",
+            "codec_tag_string": "mp4a",
+            "codec_tag": "0x6134706d",
+            "mime_codec_string": "mp4a.40.2",
+            "sample_fmt": "fltp",
+            "sample_rate": "48000",
+            "channels": 2,
+            "channel_layout": "stereo",
+            "bits_per_sample": 0,
+            "initial_padding": 1024,
+            "seek_preroll": 1024,
+            "id": "0x2",
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 288000,
+            "duration": "6.000000",
+            "bit_rate": "191810",
+            "nb_frames": "283",
+            "extradata_size": 5,
+            "disposition": {
+              "default": 1,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "language": "und",
+              "handler_name": "SoundHandler"
+            }
+          }
+        ],
+        "format": {
+          "filename": "~/workspace/your_files/xsx-studio-part1/xsx_studio/shorts/output/batch3/xsx-b2-06-rooftop-b.mp4",
+          "nb_streams": 2,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+          "format_long_name": "QuickTime / MOV",
+          "start_time": "0.000000",
+          "duration": "6.000000",
+          "size": "2431332",
+          "bit_rate": "3241776",
+          "probe_score": 100,
+          "tags": {
+            "major_brand": "isom",
+            "minor_version": "512",
+            "compatible_brands": "isomiso2avc1mp41",
+            "encoder": "Lavf63.16.100"
+          }
+        }
+      }
+    },
+    {
+      "id": "07-face-a",
+      "file": "xsx-b2-07-face-a.mp4",
+      "hero": "face",
+      "hero_placeholder": false,
+      "hero_path": "blender/output/hero3/hero3-face.mp4",
+      "swap_with": null,
+      "hook": "HE REMEMBERS|EVERYTHING",
+      "caption": "lower",
+      "caption_info": {
+        "hook_fontsize": 84,
+        "hook_box": [
+          71,
+          1090,
+          806,
+          240
+        ],
+        "sub_y": 1386,
+        "safe": {
+          "left": 64,
+          "right_rail": 196,
+          "top": 214,
+          "bottom_ui": 470
+        }
+      },
+      "punch": null,
+      "zoom": [
+        1.0,
+        1.2
+      ],
+      "focal": [
+        0.5,
+        0.4
+      ],
+      "pan": null,
+      "ramp": [
+        [
+          0.7,
+          0.8
+        ],
+        [
+          0.3,
+          0.6
+        ]
+      ],
+      "src_dur": 4.364,
+      "out_dur": 6.0,
+      "sound": [
+        [
+          "rain",
+          -15
+        ],
+        [
+          "neon",
+          -27
+        ],
+        [
+          "sting",
+          -8,
+          {
+            "at": "end-1.1"
+          }
+        ]
+      ],
+      "sound_wav": "audio/xsx-b2-07-face-a-sound.wav",
+      "loudnorm_pre": {
+        "input_i": -13.88,
+        "input_tp": -7.5,
+        "input_lra": 0.4
+      },
+      "loudnorm_final": {
+        "input_i": -14.13,
+        "input_tp": -6.94,
+        "input_lra": 0.5
+      },
+      "loudnorm_corrected": false,
+      "size_bytes": 2192843,
+      "sha256": "d66431bffd74d28b344c94ba2b8fcdb7c35dcd206b3dab8c54283d92c0f5e005",
+      "poster": "xsx-b2-07-face-a-poster.png",
+      "checks": {
+        "resolution": true,
+        "fps": true,
+        "duration": true,
+        "audio": true,
+        "loudness": true,
+        "true_peak": true
+      },
+      "pass_all": true,
+      "ffprobe": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "h264",
+            "codec_long_name": "H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10",
+            "profile": "High",
+            "level": 40,
+            "codec_type": "video",
+            "codec_tag_string": "avc1",
+            "codec_tag": "0x31637661",
+            "mime_codec_string": "avc1.640028",
+            "width": 1080,
+            "height": 1920,
+            "coded_width": 1080,
+            "coded_height": 1920,
+            "has_b_frames": 2,
+            "sample_aspect_ratio": "1:1",
+            "display_aspect_ratio": "9:16",
+            "pix_fmt": "yuv420p",
+            "chroma_location": "left",
+            "field_order": "progressive",
+            "is_avc": "true",
+            "nal_length_size": "4",
+            "id": "0x1",
+            "r_frame_rate": "30/1",
+            "avg_frame_rate": "30/1",
+            "time_base": "1/15360",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 92160,
+            "duration": "6.000000",
+            "bit_rate": "2720001",
+            "bits_per_raw_sample": "8",
+            "nb_frames": "180",
+            "extradata_size": 47,
+            "disposition": {
+              "default": 1,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "language": "und",
+              "handler_name": "VideoHandler",
+              "encoder": "Lavc63.24.100 libx264"
+            }
+          },
+          {
+            "index": 1,
+            "codec_name": "aac",
+            "codec_long_name": "AAC (Advanced Audio Coding)",
+            "profile": "LC",
+            "codec_type": "audio",
+            "codec_tag_string": "mp4a",
+            "codec_tag": "0x6134706d",
+            "mime_codec_string": "mp4a.40.2",
+            "sample_fmt": "fltp",
+            "sample_rate": "48000",
+            "channels": 2,
+            "channel_layout": "stereo",
+            "bits_per_sample": 0,
+            "initial_padding": 1024,
+            "seek_preroll": 1024,
+            "id": "0x2",
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 288000,
+            "duration": "6.000000",
+            "bit_rate": "191890",
+            "nb_frames": "283",
+            "extradata_size": 5,
+            "disposition": {
+              "default": 1,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "language": "und",
+              "handler_name": "SoundHandler"
+            }
+          }
+        ],
+        "format": {
+          "filename": "~/workspace/your_files/xsx-studio-part1/xsx_studio/shorts/output/batch3/xsx-b2-07-face-a.mp4",
+          "nb_streams": 2,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+          "format_long_name": "QuickTime / MOV",
+          "start_time": "0.000000",
+          "duration": "6.000000",
+          "size": "2192843",
+          "bit_rate": "2923790",
+          "probe_score": 100,
+          "tags": {
+            "major_brand": "isom",
+            "minor_version": "512",
+            "compatible_brands": "isomiso2avc1mp41",
+            "encoder": "Lavf63.16.100"
+          }
+        }
+      }
+    },
+    {
+      "id": "08-face-b",
+      "file": "xsx-b2-08-face-b.mp4",
+      "hero": "face",
+      "hero_placeholder": false,
+      "hero_path": "blender/output/hero3/hero3-face.mp4",
+      "swap_with": null,
+      "hook": "DO NOT TRUST|YOUR PAST",
+      "caption": "top",
+      "caption_info": {
+        "hook_fontsize": 88,
+        "hook_box": [
+          76,
+          214,
+          796,
+          250
+        ],
+        "sub_y": 1386,
+        "safe": {
+          "left": 64,
+          "right_rail": 196,
+          "top": 214,
+          "bottom_ui": 470
+        }
+      },
+      "punch": 1.18,
+      "zoom": null,
+      "focal": [
+        0.5,
+        0.38
+      ],
+      "pan": [
+        0.0,
+        0.02
+      ],
+      "ramp": [
+        [
+          1.0,
+          0.85
+        ]
+      ],
+      "src_dur": 5.1,
+      "out_dur": 6.0,
+      "sound": [
+        [
+          "rain",
+          -14
+        ],
+        [
+          "neon",
+          -25
+        ],
+        [
+          "sting",
+          -9,
+          {
+            "at": 0.15
+          }
+        ]
+      ],
+      "sound_wav": "audio/xsx-b2-08-face-b-sound.wav",
+      "loudnorm_pre": {
+        "input_i": -13.83,
+        "input_tp": -7.49,
+        "input_lra": 0.6
+      },
+      "loudnorm_final": {
+        "input_i": -14.13,
+        "input_tp": -7.05,
+        "input_lra": 0.7
+      },
+      "loudnorm_corrected": false,
+      "size_bytes": 2369166,
+      "sha256": "848af7cdfb578d061da79ad10fe810eb63ceca012104f32a9e3507f1e227438a",
+      "poster": "xsx-b2-08-face-b-poster.png",
+      "checks": {
+        "resolution": true,
+        "fps": true,
+        "duration": true,
+        "audio": true,
+        "loudness": true,
+        "true_peak": true
+      },
+      "pass_all": true,
+      "ffprobe": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "h264",
+            "codec_long_name": "H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10",
+            "profile": "High",
+            "level": 40,
+            "codec_type": "video",
+            "codec_tag_string": "avc1",
+            "codec_tag": "0x31637661",
+            "mime_codec_string": "avc1.640028",
+            "width": 1080,
+            "height": 1920,
+            "coded_width": 1080,
+            "coded_height": 1920,
+            "has_b_frames": 2,
+            "sample_aspect_ratio": "2547:2548",
+            "display_aspect_ratio": "22923:40768",
+            "pix_fmt": "yuv420p",
+            "color_range": "tv",
+            "color_transfer": "iec61966-2-1",
+            "color_primaries": "bt709",
+            "chroma_location": "left",
+            "field_order": "progressive",
+            "is_avc": "true",
+            "nal_length_size": "4",
+            "id": "0x1",
+            "r_frame_rate": "30/1",
+            "avg_frame_rate": "30/1",
+            "time_base": "1/15360",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 92160,
+            "duration": "6.000000",
+            "bit_rate": "2955254",
+            "bits_per_raw_sample": "8",
+            "nb_frames": "180",
+            "extradata_size": 54,
+            "disposition": {
+              "default": 1,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "language": "und",
+              "handler_name": "VideoHandler",
+              "encoder": "Lavc63.24.100 libx264"
+            }
+          },
+          {
+            "index": 1,
+            "codec_name": "aac",
+            "codec_long_name": "AAC (Advanced Audio Coding)",
+            "profile": "LC",
+            "codec_type": "audio",
+            "codec_tag_string": "mp4a",
+            "codec_tag": "0x6134706d",
+            "mime_codec_string": "mp4a.40.2",
+            "sample_fmt": "fltp",
+            "sample_rate": "48000",
+            "channels": 2,
+            "channel_layout": "stereo",
+            "bits_per_sample": 0,
+            "initial_padding": 1024,
+            "seek_preroll": 1024,
+            "id": "0x2",
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 288000,
+            "duration": "6.000000",
+            "bit_rate": "191736",
+            "nb_frames": "283",
+            "extradata_size": 5,
+            "disposition": {
+              "default": 1,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "language": "und",
+              "handler_name": "SoundHandler"
+            }
+          }
+        ],
+        "format": {
+          "filename": "~/workspace/your_files/xsx-studio-part1/xsx_studio/shorts/output/batch3/xsx-b2-08-face-b.mp4",
+          "nb_streams": 2,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+          "format_long_name": "QuickTime / MOV",
+          "start_time": "0.000000",
+          "duration": "6.000000",
+          "size": "2369166",
+          "bit_rate": "3158888",
+          "probe_score": 100,
+          "tags": {
+            "major_brand": "isom",
+            "minor_version": "512",
+            "compatible_brands": "isomiso2avc1mp41",
+            "encoder": "Lavf63.16.100"
+          }
+        }
+      }
+    }
+  ],
+  "all_pass": true
+}

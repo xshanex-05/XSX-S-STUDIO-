@@ -1,0 +1,4257 @@
+{
+ "after": {
+  "envelope": {
+   "faces": 24484,
+   "sha256": "6cba7ae96165e527283b3ce6f7eca1b3de6d4f59cc618d584f50806f6f0f8e17",
+   "verts": 13614
+  },
+  "grip_0.05": {
+   "bbox_max": [
+    0.177354,
+    0.029177,
+    0.43825
+   ],
+   "bbox_min": [
+    -0.093116,
+    -0.058021,
+    -0.096
+   ],
+   "bridge": {
+    "bbox_max": [
+     0.082926,
+     0.005497,
+     0.177582
+    ],
+    "bbox_min": [
+     -0.082926,
+     -0.047864,
+     0.06135
+    ],
+    "distal_head_y": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "distal_relief_mean": 0.0,
+    "distal_valley_y": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "faces": 486,
+    "max_slope_dy_dz": 0.777705,
+    "plate_frac": 0.008163,
+    "present": true,
+    "span": [
+     0.165852,
+     0.053361,
+     0.116232
+    ],
+    "verts": 245,
+    "ymax_by_z_bin": [
+     0.004016,
+     0.005497,
+     0.005475,
+     0.005398,
+     0.004104,
+     0.001905,
+     -0.013649,
+     null,
+     null,
+     null
+    ]
+   },
+   "counts": {
+    "cuticle": 5,
+    "dorsal-bridge": 1,
+    "dorsal-metacarpal": 1,
+    "finger": 4,
+    "finger-base-pad": 4,
+    "finger-crease": 8,
+    "fingertip-pad": 5,
+    "hand-palm": 1,
+    "hypothenar": 1,
+    "keratin-bed": 5,
+    "knuckle": 12,
+    "knuckle-crease": 8,
+    "nail": 4,
+    "palm-crease": 22,
+    "palm-heel": 1,
+    "thenar": 1,
+    "thumb": 1,
+    "thumb-base": 1,
+    "thumb-knuckle": 2,
+    "thumb-nail": 1,
+    "webbing": 4,
+    "wrist": 1
+   },
+   "domes": {
+    "bridge_ymax": 0.005497,
+    "bridge_zmax": 0.177582,
+    "crest_bulge": 0.000924,
+    "crest_rise_over_proximal": 0.001849,
+    "distal_roll_drop": 0.0,
+    "finger_z_protrusion": [
+     0.227438,
+     0.260668,
+     0.238666,
+     0.174909
+    ],
+    "finger_z_protrusion_max": 0.260668,
+    "head_profile_y_by_z": [
+     0.003226,
+     -0.001849,
+     0.0,
+     0.0
+    ],
+    "head_y": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "plate_frac": 0.008163,
+    "relief_mean": 0.0,
+    "skin_over_mcp_mean": -0.006759,
+    "skin_over_mcp_min": -0.008438,
+    "valley_y": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "dorsal": {
+    "adjacent_valley_depth_distal": 0.001258,
+    "adjacent_valley_depth_mid": 0.000555,
+    "centre_proximal": 0.024897,
+    "distal_plane_mean": 0.018146,
+    "distal_valley_mean": 0.017963,
+    "dorsal_relief_std": 0.003726,
+    "eminence_asymmetry": 0.00507,
+    "hypothenar_dorsal": 0.023418,
+    "hypothenar_relief": -0.00148,
+    "hypothenar_shoulder": 0.006382,
+    "knuckle_valley_depth": 0.000183,
+    "mc2_plane": 0.02451,
+    "mc3_plane": 0.024591,
+    "mid_plane_mean": 0.021906,
+    "mid_valley_depth": -0.000327,
+    "mid_valley_mean": 0.022233,
+    "palm_span": [
+     0.183997,
+     0.064968,
+     0.276
+    ],
+    "palm_ymax": 0.029177,
+    "radial_border": 0.015216,
+    "thenar_dorsal": 0.028487,
+    "thenar_relief": 0.00359,
+    "thenar_shoulder": 0.009596,
+    "transverse_arch": 0.011903,
+    "ulnar_border": 0.010078,
+    "width_by_z": [
+     0.102971,
+     0.147797,
+     0.178842,
+     0.183949,
+     0.180117,
+     0.135404
+    ]
+   },
+   "faces": 12918,
+   "mcp_overlap_mean": 1.040305,
+   "mean_prox_width_over_length": 0.217966,
+   "notch": {
+    "distal_coverage": 0.853659,
+    "head_zmax": [
+     0.234849,
+     0.250205,
+     0.239519,
+     0.215707
+    ],
+    "height_drop_palm_to_distal": 0.012519,
+    "notch_depth_mean": 0.002726,
+    "pair_notch_mean": 0.00599,
+    "valley_zmax": [
+     0.235444,
+     0.235444,
+     0.226146
+    ],
+    "ymax_by_z_0.18_0.24": [
+     0.021788,
+     0.020692,
+     0.02018,
+     0.019162,
+     0.008174,
+     0.007482,
+     0.005818
+    ]
+   },
+   "palm": {
+    "hypothenar": {
+     "centre": [
+      -0.044,
+      -0.012,
+      0.092
+     ],
+     "span": [
+      0.05045,
+      0.028,
+      0.147266
+     ],
+     "volume_proxy": 0.000208
+    },
+    "palm-heel": {
+     "centre": [
+      0.0,
+      -0.013,
+      0.016
+     ],
+     "span": [
+      0.108,
+      0.034,
+      0.084
+     ],
+     "volume_proxy": 0.000308
+    },
+    "palm_span": [
+     0.183997,
+     0.064968,
+     0.276
+    ],
+    "thenar": {
+     "centre": [
+      0.04,
+      -0.015,
+      0.098
+     ],
+     "long_axis_vs_thumb_deg": 14.982884,
+     "span": [
+      0.084768,
+      0.035135,
+      0.154473
+     ],
+     "volume_proxy": 0.00046
+    },
+    "thumb-base": {
+     "centre": [
+      0.061392,
+      -0.015555,
+      0.097322
+     ],
+     "span": [
+      0.084103,
+      0.057984,
+      0.093199
+     ],
+     "volume_proxy": 0.000454
+    },
+    "wrist": {
+     "centre": [
+      0.0,
+      -0.0,
+      -0.014
+     ],
+     "span": [
+      0.1,
+      0.05,
+      0.164
+     ],
+     "volume_proxy": 0.00082
+    },
+    "wrist_palm_z_overlap": 0.125
+   },
+   "thumb": {
+    "across_over_deep_prox": 1.154137,
+    "belly_over_ip_joint": 1.244825,
+    "belly_over_mcp_joint": 1.209341,
+    "centre": [
+     0.123965,
+     -0.026684,
+     0.197379
+    ],
+    "path_length": 0.225695,
+    "prox_width_over_seg": 0.768634,
+    "ring_depths": [
+     0.063124,
+     0.059938,
+     0.049363,
+     0.049925,
+     0.040045,
+     0.040278,
+     0.034217,
+     0.028742,
+     0.018477
+    ],
+    "ring_widths": [
+     0.072854,
+     0.069177,
+     0.057202,
+     0.058109,
+     0.046681,
+     0.046967,
+     0.039899,
+     0.033515,
+     0.021546
+    ],
+    "span": [
+     0.156661,
+     0.069354,
+     0.216714
+    ],
+    "tip_over_prox_width": 0.484488,
+    "verts": 146
+   },
+   "thumb_style": {
+    "across_over_deep": [
+     1.154143,
+     1.163926,
+     1.166071
+    ],
+    "belly_over_ip_joint": 1.244825,
+    "belly_over_mcp_joint": 1.209341,
+    "chord_deviation_max": 0.013078,
+    "chord_deviation_over_length": 0.06246,
+    "ip_bend_deg": 7.82421,
+    "mcp_bend_deg": 11.429357,
+    "paddle_distal_over_prox": 0.576767,
+    "path_length": 0.225695,
+    "prox_width": 0.069177,
+    "ring_depths": [
+     0.063124,
+     0.059938,
+     0.049363,
+     0.049925,
+     0.040045,
+     0.040278,
+     0.034217,
+     0.028742,
+     0.018477
+    ],
+    "ring_widths": [
+     0.072854,
+     0.069177,
+     0.057202,
+     0.058109,
+     0.046681,
+     0.046967,
+     0.039899,
+     0.033515,
+     0.021546
+    ],
+    "span": [
+     0.156661,
+     0.069354,
+     0.216714
+    ],
+    "taper_step_max_drop": 0.196665,
+    "taper_step_min": 0.803335,
+    "tip_fullness_ring7_over_ring6": 0.839996,
+    "tip_over_prox_width": 0.484488
+   },
+   "verts": 7264
+  },
+  "grip_0.55": {
+   "bbox_max": [
+    0.115336,
+    0.029803,
+    0.302868
+   ],
+   "bbox_min": [
+    -0.08967,
+    -0.166591,
+    -0.096
+   ],
+   "bridge": {
+    "bbox_max": [
+     0.082926,
+     0.005497,
+     0.177582
+    ],
+    "bbox_min": [
+     -0.082926,
+     -0.047864,
+     0.06135
+    ],
+    "distal_head_y": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "distal_relief_mean": 0.0,
+    "distal_valley_y": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "faces": 486,
+    "max_slope_dy_dz": 0.777705,
+    "plate_frac": 0.008163,
+    "present": true,
+    "span": [
+     0.165852,
+     0.053361,
+     0.116232
+    ],
+    "verts": 245,
+    "ymax_by_z_bin": [
+     0.004016,
+     0.005497,
+     0.005475,
+     0.005398,
+     0.004104,
+     0.001905,
+     -0.013649,
+     null,
+     null,
+     null
+    ]
+   },
+   "counts": {
+    "cuticle": 5,
+    "dorsal-bridge": 1,
+    "dorsal-metacarpal": 1,
+    "finger": 4,
+    "finger-base-pad": 4,
+    "finger-crease": 8,
+    "fingertip-pad": 5,
+    "hand-palm": 1,
+    "hypothenar": 1,
+    "keratin-bed": 5,
+    "knuckle": 12,
+    "knuckle-crease": 8,
+    "nail": 4,
+    "palm-crease": 22,
+    "palm-heel": 1,
+    "thenar": 1,
+    "thumb": 1,
+    "thumb-base": 1,
+    "thumb-knuckle": 2,
+    "thumb-nail": 1,
+    "webbing": 4,
+    "wrist": 1
+   },
+   "domes": {
+    "bridge_ymax": 0.005497,
+    "bridge_zmax": 0.177582,
+    "crest_bulge": 0.000924,
+    "crest_rise_over_proximal": 0.001849,
+    "distal_roll_drop": 0.0,
+    "finger_z_protrusion": [
+     0.106851,
+     0.125287,
+     0.113642,
+     0.078324
+    ],
+    "finger_z_protrusion_max": 0.125287,
+    "head_profile_y_by_z": [
+     0.003226,
+     -0.001849,
+     0.0,
+     0.0
+    ],
+    "head_y": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "plate_frac": 0.008163,
+    "relief_mean": 0.0,
+    "skin_over_mcp_mean": -0.006759,
+    "skin_over_mcp_min": -0.008438,
+    "valley_y": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "dorsal": {
+    "adjacent_valley_depth_distal": 0.002059,
+    "adjacent_valley_depth_mid": 0.000933,
+    "centre_proximal": 0.025414,
+    "distal_plane_mean": 0.013981,
+    "distal_valley_mean": 0.013393,
+    "dorsal_relief_std": 0.004556,
+    "eminence_asymmetry": 0.006753,
+    "hypothenar_dorsal": 0.022276,
+    "hypothenar_relief": -0.003138,
+    "hypothenar_shoulder": 0.01261,
+    "knuckle_valley_depth": 0.000589,
+    "mc2_plane": 0.024122,
+    "mc3_plane": 0.023505,
+    "mid_plane_mean": 0.02019,
+    "mid_valley_depth": -0.000275,
+    "mid_valley_mean": 0.020465,
+    "palm_span": [
+     0.181449,
+     0.07204,
+     0.276
+    ],
+    "palm_ymax": 0.029803,
+    "radial_border": 0.013405,
+    "thenar_dorsal": 0.029029,
+    "thenar_relief": 0.003615,
+    "thenar_shoulder": 0.012448,
+    "transverse_arch": 0.013573,
+    "ulnar_border": 0.007076,
+    "width_by_z": [
+     0.102826,
+     0.146966,
+     0.176828,
+     0.181263,
+     0.176819,
+     0.132351
+    ]
+   },
+   "faces": 12918,
+   "mcp_overlap_mean": 1.040305,
+   "mean_prox_width_over_length": 0.442793,
+   "notch": {
+    "distal_coverage": 0.853659,
+    "head_zmax": [
+     0.234849,
+     0.250205,
+     0.239519,
+     0.215707
+    ],
+    "height_drop_palm_to_distal": 0.009449,
+    "notch_depth_mean": 0.002726,
+    "pair_notch_mean": 0.00599,
+    "valley_zmax": [
+     0.235444,
+     0.235444,
+     0.226146
+    ],
+    "ymax_by_z_0.18_0.24": [
+     0.019133,
+     0.017622,
+     0.016839,
+     0.015561,
+     0.008174,
+     0.007482,
+     0.005818
+    ]
+   },
+   "palm": {
+    "hypothenar": {
+     "centre": [
+      -0.044,
+      -0.012,
+      0.092
+     ],
+     "span": [
+      0.05045,
+      0.028,
+      0.147266
+     ],
+     "volume_proxy": 0.000208
+    },
+    "palm-heel": {
+     "centre": [
+      0.0,
+      -0.013,
+      0.016
+     ],
+     "span": [
+      0.108,
+      0.034,
+      0.084
+     ],
+     "volume_proxy": 0.000308
+    },
+    "palm_span": [
+     0.181449,
+     0.07204,
+     0.276
+    ],
+    "thenar": {
+     "centre": [
+      0.04,
+      -0.015,
+      0.098
+     ],
+     "long_axis_vs_thumb_deg": 21.989859,
+     "span": [
+      0.084768,
+      0.035135,
+      0.154473
+     ],
+     "volume_proxy": 0.00046
+    },
+    "thumb-base": {
+     "centre": [
+      0.056105,
+      -0.024698,
+      0.098599
+     ],
+     "span": [
+      0.0747,
+      0.069715,
+      0.094021
+     ],
+     "volume_proxy": 0.00049
+    },
+    "wrist": {
+     "centre": [
+      0.0,
+      -0.0,
+      -0.014
+     ],
+     "span": [
+      0.1,
+      0.05,
+      0.164
+     ],
+     "volume_proxy": 0.00082
+    },
+    "wrist_palm_z_overlap": 0.125
+   },
+   "thumb": {
+    "across_over_deep_prox": 1.162972,
+    "belly_over_ip_joint": 1.24538,
+    "belly_over_mcp_joint": 1.212212,
+    "centre": [
+     0.064061,
+     -0.097912,
+     0.199734
+    ],
+    "path_length": 0.245525,
+    "prox_width_over_seg": 0.769502,
+    "ring_depths": [
+     0.062715,
+     0.05955,
+     0.049596,
+     0.050754,
+     0.040882,
+     0.041186,
+     0.034988,
+     0.02939,
+     0.018894
+    ],
+    "ring_widths": [
+     0.072936,
+     0.069255,
+     0.057131,
+     0.057829,
+     0.046435,
+     0.04679,
+     0.039749,
+     0.033389,
+     0.021465
+    ],
+    "span": [
+     0.08375,
+     0.180397,
+     0.215513
+    ],
+    "tip_over_prox_width": 0.48212,
+    "verts": 146
+   },
+   "thumb_style": {
+    "across_over_deep": [
+     1.162972,
+     1.139398,
+     1.136066
+    ],
+    "belly_over_ip_joint": 1.24538,
+    "belly_over_mcp_joint": 1.212212,
+    "chord_deviation_max": 0.028061,
+    "chord_deviation_over_length": 0.12647,
+    "ip_bend_deg": 19.442334,
+    "mcp_bend_deg": 21.233873,
+    "paddle_distal_over_prox": 0.573951,
+    "path_length": 0.245525,
+    "prox_width": 0.069255,
+    "ring_depths": [
+     0.062715,
+     0.05955,
+     0.049596,
+     0.050754,
+     0.040882,
+     0.041186,
+     0.034988,
+     0.02939,
+     0.018894
+    ],
+    "ring_widths": [
+     0.072936,
+     0.069255,
+     0.057131,
+     0.057829,
+     0.046435,
+     0.04679,
+     0.039749,
+     0.033389,
+     0.021465
+    ],
+    "span": [
+     0.08375,
+     0.180397,
+     0.215513
+    ],
+    "taper_step_max_drop": 0.197029,
+    "taper_step_min": 0.802971,
+    "tip_fullness_ring7_over_ring6": 0.839996,
+    "tip_over_prox_width": 0.48212
+   },
+   "verts": 7264
+  },
+  "grip_0.8": {
+   "bbox_max": [
+    0.106882,
+    0.030127,
+    0.276917
+   ],
+   "bbox_min": [
+    -0.090511,
+    -0.14485,
+    -0.096
+   ],
+   "bridge": {
+    "bbox_max": [
+     0.082926,
+     0.017187,
+     0.228307
+    ],
+    "bbox_min": [
+     -0.082926,
+     -0.04117,
+     0.038712
+    ],
+    "distal_head_y": [
+     0.013014,
+     0.015257,
+     0.014543,
+     -0.012599
+    ],
+    "distal_relief_mean": 0.001941,
+    "distal_valley_y": [
+     0.012371,
+     0.009198,
+     -0.004729
+    ],
+    "faces": 486,
+    "max_slope_dy_dz": 0.791047,
+    "plate_frac": 0.008163,
+    "present": true,
+    "span": [
+     0.165852,
+     0.058356,
+     0.189595
+    ],
+    "verts": 245,
+    "ymax_by_z_bin": [
+     0.016472,
+     0.016934,
+     0.016795,
+     0.016728,
+     0.016915,
+     0.017187,
+     0.017045,
+     0.015257,
+     -0.000564,
+     null
+    ]
+   },
+   "counts": {
+    "cuticle": 5,
+    "dorsal-bridge": 1,
+    "dorsal-metacarpal": 1,
+    "finger": 4,
+    "finger-base-pad": 4,
+    "finger-crease": 8,
+    "finger-groove": 3,
+    "fingertip-contact": 4,
+    "fingertip-pad": 5,
+    "hand-palm": 1,
+    "hypothenar": 1,
+    "keratin-bed": 5,
+    "knuckle": 12,
+    "knuckle-crease": 8,
+    "nail": 4,
+    "palm-crease": 22,
+    "palm-heel": 1,
+    "thenar": 1,
+    "thumb": 1,
+    "thumb-base": 1,
+    "thumb-contact-shadow": 1,
+    "thumb-knuckle": 2,
+    "thumb-nail": 1,
+    "webbing": 4,
+    "wrist": 1
+   },
+   "domes": {
+    "bridge_ymax": 0.017187,
+    "bridge_zmax": 0.228307,
+    "crest_bulge": 0.006908,
+    "crest_rise_over_proximal": -0.002499,
+    "distal_roll_drop": 0.016315,
+    "finger_z_protrusion": [
+     0.033294,
+     0.04861,
+     0.038955,
+     0.009453
+    ],
+    "finger_z_protrusion_max": 0.04861,
+    "head_profile_y_by_z": [
+     0.015977,
+     0.015836,
+     0.013337,
+     -0.002977
+    ],
+    "head_y": [
+     0.013014,
+     0.015257,
+     0.014543,
+     -0.012599
+    ],
+    "plate_frac": 0.008163,
+    "relief_mean": 0.001941,
+    "skin_over_mcp_mean": 0.004738,
+    "skin_over_mcp_min": -0.012116,
+    "valley_y": [
+     0.012371,
+     0.009198,
+     -0.004729
+    ]
+   },
+   "dorsal": {
+    "adjacent_valley_depth_distal": 0.002828,
+    "adjacent_valley_depth_mid": 0.001195,
+    "centre_proximal": 0.025669,
+    "distal_plane_mean": 0.012412,
+    "distal_valley_mean": 0.011086,
+    "dorsal_relief_std": 0.004666,
+    "eminence_asymmetry": 0.007723,
+    "hypothenar_dorsal": 0.021594,
+    "hypothenar_relief": -0.004075,
+    "hypothenar_shoulder": 0.014613,
+    "knuckle_valley_depth": 0.001325,
+    "mc2_plane": 0.023953,
+    "mc3_plane": 0.022955,
+    "mid_plane_mean": 0.019426,
+    "mid_valley_depth": -0.000147,
+    "mid_valley_mean": 0.019574,
+    "palm_span": [
+     0.180175,
+     0.076203,
+     0.276
+    ],
+    "palm_ymax": 0.030127,
+    "radial_border": 0.012523,
+    "thenar_dorsal": 0.029317,
+    "thenar_relief": 0.003648,
+    "thenar_shoulder": 0.013851,
+    "transverse_arch": 0.014486,
+    "ulnar_border": 0.005414,
+    "width_by_z": [
+     0.102754,
+     0.14655,
+     0.175821,
+     0.17992,
+     0.175169,
+     0.130824
+    ]
+   },
+   "faces": 13448,
+   "mcp_overlap_mean": 1.085902,
+   "mean_prox_width_over_length": 0.3413,
+   "notch": {
+    "distal_coverage": 0.780488,
+    "head_zmax": [
+     0.225873,
+     0.240981,
+     0.229339,
+     0.204805
+    ],
+    "height_drop_palm_to_distal": 0.011753,
+    "notch_depth_mean": 0.001635,
+    "pair_notch_mean": 0.004938,
+    "valley_zmax": [
+     0.227059,
+     0.227059,
+     0.216725
+    ],
+    "ymax_by_z_0.18_0.24": [
+     0.018226,
+     0.016324,
+     0.015458,
+     0.013516,
+     0.004571,
+     0.002963,
+     -0.002015
+    ]
+   },
+   "palm": {
+    "hypothenar": {
+     "centre": [
+      -0.044,
+      -0.012,
+      0.092
+     ],
+     "span": [
+      0.05045,
+      0.028,
+      0.147266
+     ],
+     "volume_proxy": 0.000208
+    },
+    "palm-heel": {
+     "centre": [
+      0.0,
+      -0.013,
+      0.016
+     ],
+     "span": [
+      0.108,
+      0.034,
+      0.084
+     ],
+     "volume_proxy": 0.000308
+    },
+    "palm_span": [
+     0.180175,
+     0.076203,
+     0.276
+    ],
+    "thenar": {
+     "centre": [
+      0.04,
+      -0.013834,
+      0.098
+     ],
+     "long_axis_vs_thumb_deg": 38.163388,
+     "span": [
+      0.084768,
+      0.03782,
+      0.154473
+     ],
+     "volume_proxy": 0.000495
+    },
+    "thumb-base": {
+     "centre": [
+      0.052385,
+      -0.02823,
+      0.096133
+     ],
+     "span": [
+      0.071342,
+      0.082317,
+      0.087241
+     ],
+     "volume_proxy": 0.000512
+    },
+    "wrist": {
+     "centre": [
+      0.0,
+      -0.0,
+      -0.014
+     ],
+     "span": [
+      0.1,
+      0.05,
+      0.164
+     ],
+     "volume_proxy": 0.00082
+    },
+    "wrist_palm_z_overlap": 0.125
+   },
+   "thumb": {
+    "across_over_deep_prox": 1.149143,
+    "belly_over_ip_joint": 1.238835,
+    "belly_over_mcp_joint": 1.198464,
+    "centre": [
+     0.017522,
+     -0.093859,
+     0.166328
+    ],
+    "path_length": 0.218096,
+    "prox_width_over_seg": 0.803517,
+    "ring_depths": [
+     0.065766,
+     0.062931,
+     0.051918,
+     0.052945,
+     0.043004,
+     0.043375,
+     0.036558,
+     0.030709,
+     0.019741
+    ],
+    "ring_widths": [
+     0.075575,
+     0.072317,
+     0.060341,
+     0.0615,
+     0.049644,
+     0.049695,
+     0.041884,
+     0.035183,
+     0.022618
+    ],
+    "span": [
+     0.120591,
+     0.156997,
+     0.163904
+    ],
+    "tip_over_prox_width": 0.486513,
+    "verts": 146
+   },
+   "thumb_style": {
+    "across_over_deep": [
+     1.149147,
+     1.161583,
+     1.145706
+    ],
+    "belly_over_ip_joint": 1.238835,
+    "belly_over_mcp_joint": 1.198464,
+    "chord_deviation_max": 0.042722,
+    "chord_deviation_over_length": 0.244086,
+    "ip_bend_deg": 43.881223,
+    "mcp_bend_deg": 36.878535,
+    "paddle_distal_over_prox": 0.579172,
+    "path_length": 0.218096,
+    "prox_width": 0.072317,
+    "ring_depths": [
+     0.065766,
+     0.062931,
+     0.051918,
+     0.052945,
+     0.043004,
+     0.043375,
+     0.036558,
+     0.030709,
+     0.019741
+    ],
+    "ring_widths": [
+     0.075575,
+     0.072317,
+     0.060341,
+     0.0615,
+     0.049644,
+     0.049695,
+     0.041884,
+     0.035183,
+     0.022618
+    ],
+    "span": [
+     0.120591,
+     0.156997,
+     0.163904
+    ],
+    "taper_step_max_drop": 0.19278,
+    "taper_step_min": 0.80722,
+    "tip_fullness_ring7_over_ring6": 0.840011,
+    "tip_over_prox_width": 0.486513
+   },
+   "verts": 7590
+  },
+  "grip_1.0": {
+   "bbox_max": [
+    0.105461,
+    0.030393,
+    0.272944
+   ],
+   "bbox_min": [
+    -0.09586,
+    -0.129444,
+    -0.096
+   ],
+   "bridge": {
+    "bbox_max": [
+     0.082926,
+     0.0229,
+     0.248075
+    ],
+    "bbox_min": [
+     -0.082926,
+     -0.039238,
+     0.03
+    ],
+    "distal_head_y": [
+     0.0192,
+     0.021717,
+     0.020762,
+     0.015486
+    ],
+    "distal_relief_mean": 0.003023,
+    "distal_valley_y": [
+     0.018497,
+     0.01474,
+     0.015568
+    ],
+    "faces": 486,
+    "max_slope_dy_dz": 0.853205,
+    "plate_frac": 0.008163,
+    "present": true,
+    "span": [
+     0.165852,
+     0.062138,
+     0.218075
+    ],
+    "verts": 245,
+    "ymax_by_z_bin": [
+     0.020895,
+     0.021329,
+     0.021108,
+     0.020932,
+     0.021151,
+     0.021948,
+     0.017397,
+     0.0229,
+     0.021717,
+     0.004653
+    ]
+   },
+   "counts": {
+    "cuticle": 5,
+    "dorsal-bridge": 1,
+    "dorsal-metacarpal": 1,
+    "finger": 4,
+    "finger-base-pad": 4,
+    "finger-crease": 8,
+    "finger-groove": 3,
+    "fingertip-contact": 4,
+    "fingertip-pad": 5,
+    "hand-palm": 1,
+    "hypothenar": 1,
+    "keratin-bed": 5,
+    "knuckle": 12,
+    "knuckle-crease": 8,
+    "nail": 4,
+    "palm-crease": 22,
+    "palm-heel": 1,
+    "thenar": 1,
+    "thumb": 1,
+    "thumb-base": 1,
+    "thumb-contact-shadow": 1,
+    "thumb-knuckle": 2,
+    "thumb-nail": 1,
+    "webbing": 4,
+    "wrist": 1
+   },
+   "domes": {
+    "bridge_ymax": 0.0229,
+    "bridge_zmax": 0.248075,
+    "crest_bulge": 0.003556,
+    "crest_rise_over_proximal": -9.8e-05,
+    "distal_roll_drop": 0.007209,
+    "finger_z_protrusion": [
+     -0.011677,
+     0.000576,
+     -0.007019,
+     -0.030508
+    ],
+    "finger_z_protrusion_max": 0.000576,
+    "head_profile_y_by_z": [
+     0.02009,
+     0.020371,
+     0.020273,
+     0.013063
+    ],
+    "head_y": [
+     0.0192,
+     0.021717,
+     0.020762,
+     0.015486
+    ],
+    "plate_frac": 0.008163,
+    "relief_mean": 0.003023,
+    "skin_over_mcp_mean": 0.019321,
+    "skin_over_mcp_min": 0.017007,
+    "valley_y": [
+     0.018497,
+     0.01474,
+     0.015568
+    ]
+   },
+   "dorsal": {
+    "adjacent_valley_depth_distal": 0.003481,
+    "adjacent_valley_depth_mid": 0.001372,
+    "centre_proximal": 0.025871,
+    "distal_plane_mean": 0.011456,
+    "distal_valley_mean": 0.009406,
+    "dorsal_relief_std": 0.004887,
+    "eminence_asymmetry": 0.008432,
+    "hypothenar_dorsal": 0.021123,
+    "hypothenar_relief": -0.004749,
+    "hypothenar_shoulder": 0.015458,
+    "knuckle_valley_depth": 0.00205,
+    "mc2_plane": 0.02383,
+    "mc3_plane": 0.02251,
+    "mid_plane_mean": 0.018761,
+    "mid_valley_depth": -9.7e-05,
+    "mid_valley_mean": 0.018859,
+    "palm_span": [
+     0.179155,
+     0.08192,
+     0.276
+    ],
+    "palm_ymax": 0.030393,
+    "radial_border": 0.011656,
+    "thenar_dorsal": 0.029555,
+    "thenar_relief": 0.003683,
+    "thenar_shoulder": 0.014963,
+    "transverse_arch": 0.015358,
+    "ulnar_border": 0.003967,
+    "width_by_z": [
+     0.102696,
+     0.146217,
+     0.175015,
+     0.178846,
+     0.17385,
+     0.129603
+    ]
+   },
+   "faces": 13448,
+   "mcp_overlap_mean": 1.11899,
+   "mean_prox_width_over_length": 0.477627,
+   "notch": {
+    "distal_coverage": 0.97561,
+    "head_zmax": [
+     0.238996,
+     0.248075,
+     0.242972,
+     0.227312
+    ],
+    "height_drop_palm_to_distal": 0.001334,
+    "notch_depth_mean": -0.000201,
+    "pair_notch_mean": 0.001861,
+    "valley_zmax": [
+     0.242455,
+     0.244284,
+     0.23188
+    ],
+    "ymax_by_z_0.18_0.24": [
+     0.022459,
+     0.022658,
+     0.022364,
+     0.022024,
+     0.021324,
+     0.015066,
+     0.009568
+    ]
+   },
+   "palm": {
+    "hypothenar": {
+     "centre": [
+      -0.044,
+      -0.012,
+      0.092
+     ],
+     "span": [
+      0.05045,
+      0.028,
+      0.147266
+     ],
+     "volume_proxy": 0.000208
+    },
+    "palm-heel": {
+     "centre": [
+      0.0,
+      -0.013,
+      0.016
+     ],
+     "span": [
+      0.108,
+      0.034,
+      0.084
+     ],
+     "volume_proxy": 0.000308
+    },
+    "palm_span": [
+     0.179155,
+     0.08192,
+     0.276
+    ],
+    "thenar": {
+     "centre": [
+      0.04,
+      -0.013,
+      0.098
+     ],
+     "long_axis_vs_thumb_deg": 40.821373,
+     "span": [
+      0.084768,
+      0.039741,
+      0.154473
+     ],
+     "volume_proxy": 0.00052
+    },
+    "thumb-base": {
+     "centre": [
+      0.05176,
+      -0.02832,
+      0.0952
+     ],
+     "span": [
+      0.070489,
+      0.083887,
+      0.08578
+     ],
+     "volume_proxy": 0.000507
+    },
+    "wrist": {
+     "centre": [
+      0.0,
+      -0.0,
+      -0.014
+     ],
+     "span": [
+      0.1,
+      0.05,
+      0.164
+     ],
+     "volume_proxy": 0.00082
+    },
+    "wrist_palm_z_overlap": 0.125
+   },
+   "thumb": {
+    "across_over_deep_prox": 1.136617,
+    "belly_over_ip_joint": 1.234118,
+    "belly_over_mcp_joint": 1.189072,
+    "centre": [
+     0.001869,
+     -0.080468,
+     0.150202
+    ],
+    "path_length": 0.228547,
+    "prox_width_over_seg": 0.825935,
+    "ring_depths": [
+     0.067994,
+     0.065399,
+     0.054534,
+     0.055086,
+     0.044552,
+     0.044784,
+     0.037551,
+     0.031543,
+     0.020277
+    ],
+    "ring_widths": [
+     0.077283,
+     0.074334,
+     0.062514,
+     0.063994,
+     0.051854,
+     0.051665,
+     0.04332,
+     0.036389,
+     0.023393
+    ],
+    "span": [
+     0.150816,
+     0.140518,
+     0.153951
+    ],
+    "tip_over_prox_width": 0.489528,
+    "verts": 146
+   },
+   "thumb_style": {
+    "across_over_deep": [
+     1.136623,
+     1.161711,
+     1.153649
+    ],
+    "belly_over_ip_joint": 1.234118,
+    "belly_over_mcp_joint": 1.189072,
+    "chord_deviation_max": 0.057405,
+    "chord_deviation_over_length": 0.373164,
+    "ip_bend_deg": 64.992044,
+    "mcp_bend_deg": 48.963467,
+    "paddle_distal_over_prox": 0.582775,
+    "path_length": 0.228547,
+    "prox_width": 0.074334,
+    "ring_depths": [
+     0.067994,
+     0.065399,
+     0.054534,
+     0.055086,
+     0.044552,
+     0.044784,
+     0.037551,
+     0.031543,
+     0.020277
+    ],
+    "ring_widths": [
+     0.077283,
+     0.074334,
+     0.062514,
+     0.063994,
+     0.051854,
+     0.051665,
+     0.04332,
+     0.036389,
+     0.023393
+    ],
+    "span": [
+     0.150816,
+     0.140518,
+     0.153951
+    ],
+    "taper_step_max_drop": 0.189705,
+    "taper_step_min": 0.810295,
+    "tip_fullness_ring7_over_ring6": 0.840005,
+    "tip_over_prox_width": 0.489528
+   },
+   "verts": 7590
+  },
+  "lod": {
+   "detail_0.4": {
+    "bridge_verts": 97,
+    "faces": 7632,
+    "verts": 4483
+   },
+   "detail_0.6": {
+    "bridge_verts": 163,
+    "faces": 10220,
+    "verts": 5885
+   },
+   "detail_1.0": {
+    "bridge_verts": 245,
+    "faces": 13448,
+    "verts": 7590
+   }
+  }
+ },
+ "before": {
+  "envelope": {
+   "faces": 24484,
+   "sha256": "6cba7ae96165e527283b3ce6f7eca1b3de6d4f59cc618d584f50806f6f0f8e17",
+   "verts": 13614
+  },
+  "grip_0.05": {
+   "bbox_max": [
+    0.192814,
+    0.028711,
+    0.43825
+   ],
+   "bbox_min": [
+    -0.093116,
+    -0.058021,
+    -0.096
+   ],
+   "bridge": {
+    "bbox_max": [
+     0.082926,
+     0.005497,
+     0.177582
+    ],
+    "bbox_min": [
+     -0.082926,
+     -0.047864,
+     0.06135
+    ],
+    "distal_head_y": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "distal_relief_mean": 0.0,
+    "distal_valley_y": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "faces": 486,
+    "max_slope_dy_dz": 0.777705,
+    "plate_frac": 0.008163,
+    "present": true,
+    "span": [
+     0.165852,
+     0.053361,
+     0.116232
+    ],
+    "verts": 245,
+    "ymax_by_z_bin": [
+     0.004016,
+     0.005497,
+     0.005475,
+     0.005398,
+     0.004104,
+     0.001905,
+     -0.013649,
+     null,
+     null,
+     null
+    ]
+   },
+   "counts": {
+    "cuticle": 5,
+    "dorsal-bridge": 1,
+    "dorsal-metacarpal": 1,
+    "finger": 4,
+    "finger-base-pad": 4,
+    "finger-crease": 8,
+    "fingertip-pad": 5,
+    "hand-palm": 1,
+    "hypothenar": 1,
+    "keratin-bed": 5,
+    "knuckle": 12,
+    "knuckle-crease": 8,
+    "nail": 4,
+    "palm-crease": 22,
+    "palm-heel": 1,
+    "thenar": 1,
+    "thumb": 1,
+    "thumb-base": 1,
+    "thumb-knuckle": 2,
+    "thumb-nail": 1,
+    "webbing": 4,
+    "wrist": 1
+   },
+   "domes": {
+    "bridge_ymax": 0.005497,
+    "bridge_zmax": 0.177582,
+    "crest_bulge": 0.000924,
+    "crest_rise_over_proximal": 0.001849,
+    "distal_roll_drop": 0.0,
+    "finger_z_protrusion": [
+     0.227438,
+     0.260668,
+     0.238666,
+     0.174909
+    ],
+    "finger_z_protrusion_max": 0.260668,
+    "head_profile_y_by_z": [
+     0.003226,
+     -0.001849,
+     0.0,
+     0.0
+    ],
+    "head_y": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "plate_frac": 0.008163,
+    "relief_mean": 0.0,
+    "skin_over_mcp_mean": -0.006759,
+    "skin_over_mcp_min": -0.008438,
+    "valley_y": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "dorsal": {
+    "adjacent_valley_depth_distal": 0.000881,
+    "adjacent_valley_depth_mid": 0.000179,
+    "centre_proximal": 0.026863,
+    "distal_plane_mean": 0.017506,
+    "distal_valley_mean": 0.017766,
+    "dorsal_relief_std": 0.004266,
+    "eminence_asymmetry": 0.006197,
+    "hypothenar_dorsal": 0.02189,
+    "hypothenar_relief": -0.004973,
+    "hypothenar_shoulder": 0.006127,
+    "knuckle_valley_depth": -0.00026,
+    "mc2_plane": 0.025112,
+    "mc3_plane": 0.024911,
+    "mid_plane_mean": 0.021525,
+    "mid_valley_depth": -0.000983,
+    "mid_valley_mean": 0.022508,
+    "palm_span": [
+     0.182746,
+     0.064959,
+     0.276
+    ],
+    "palm_ymax": 0.028711,
+    "radial_border": 0.014152,
+    "thenar_dorsal": 0.028087,
+    "thenar_relief": 0.001224,
+    "thenar_shoulder": 0.009775,
+    "transverse_arch": 0.013483,
+    "ulnar_border": 0.008905,
+    "width_by_z": [
+     0.106998,
+     0.150452,
+     0.178338,
+     0.182304,
+     0.178119,
+     0.133811
+    ]
+   },
+   "faces": 12918,
+   "mcp_overlap_mean": 1.040305,
+   "mean_prox_width_over_length": 0.217966,
+   "notch": {
+    "distal_coverage": 0.853659,
+    "head_zmax": [
+     0.234849,
+     0.250205,
+     0.239519,
+     0.215707
+    ],
+    "height_drop_palm_to_distal": 0.012149,
+    "notch_depth_mean": 0.002726,
+    "pair_notch_mean": 0.00599,
+    "valley_zmax": [
+     0.235444,
+     0.235444,
+     0.226146
+    ],
+    "ymax_by_z_0.18_0.24": [
+     0.021171,
+     0.020323,
+     0.019836,
+     0.019154,
+     0.008174,
+     0.007482,
+     0.005818
+    ]
+   },
+   "palm": {
+    "hypothenar": {
+     "centre": [
+      -0.044,
+      -0.012,
+      0.092
+     ],
+     "span": [
+      0.05045,
+      0.028,
+      0.147266
+     ],
+     "volume_proxy": 0.000208
+    },
+    "palm-heel": {
+     "centre": [
+      0.0,
+      -0.013,
+      0.016
+     ],
+     "span": [
+      0.108,
+      0.034,
+      0.084
+     ],
+     "volume_proxy": 0.000308
+    },
+    "palm_span": [
+     0.182746,
+     0.064959,
+     0.276
+    ],
+    "thenar": {
+     "centre": [
+      0.04,
+      -0.015,
+      0.098
+     ],
+     "long_axis_vs_thumb_deg": 18.051871,
+     "span": [
+      0.084768,
+      0.035135,
+      0.154473
+     ],
+     "volume_proxy": 0.00046
+    },
+    "thumb-base": {
+     "centre": [
+      0.062492,
+      -0.014895,
+      0.097322
+     ],
+     "span": [
+      0.081507,
+      0.055913,
+      0.087914
+     ],
+     "volume_proxy": 0.000401
+    },
+    "wrist": {
+     "centre": [
+      0.0,
+      -0.0,
+      -0.014
+     ],
+     "span": [
+      0.1,
+      0.05,
+      0.164
+     ],
+     "volume_proxy": 0.00082
+    },
+    "wrist_palm_z_overlap": 0.125
+   },
+   "thumb": {
+    "across_over_deep_prox": 1.082543,
+    "belly_over_ip_joint": 1.257526,
+    "belly_over_mcp_joint": 1.215012,
+    "centre": [
+     0.134717,
+     -0.015188,
+     0.199659
+    ],
+    "path_length": 0.238011,
+    "prox_width_over_seg": 0.691371,
+    "ring_depths": [
+     0.061838,
+     0.057479,
+     0.047289,
+     0.046759,
+     0.037171,
+     0.036875,
+     0.031471,
+     0.024548,
+     0.013847
+    ],
+    "ring_widths": [
+     0.066942,
+     0.062223,
+     0.051212,
+     0.050664,
+     0.040289,
+     0.039984,
+     0.034125,
+     0.026617,
+     0.015015
+    ],
+    "span": [
+     0.168687,
+     0.061999,
+     0.22013
+    ],
+    "tip_over_prox_width": 0.427769,
+    "verts": 146
+   },
+   "thumb_style": {
+    "across_over_deep": [
+     1.082534,
+     1.083513,
+     1.084312
+    ],
+    "belly_over_ip_joint": 1.257526,
+    "belly_over_mcp_joint": 1.215012,
+    "chord_deviation_max": 0.008758,
+    "chord_deviation_over_length": 0.039235,
+    "ip_bend_deg": 5.074844,
+    "mcp_bend_deg": 7.061637,
+    "paddle_distal_over_prox": 0.548431,
+    "path_length": 0.238011,
+    "prox_width": 0.062223,
+    "ring_depths": [
+     0.061838,
+     0.057479,
+     0.047289,
+     0.046759,
+     0.037171,
+     0.036875,
+     0.031471,
+     0.024548,
+     0.013847
+    ],
+    "ring_widths": [
+     0.066942,
+     0.062223,
+     0.051212,
+     0.050664,
+     0.040289,
+     0.039984,
+     0.034125,
+     0.026617,
+     0.015015
+    ],
+    "span": [
+     0.168687,
+     0.061999,
+     0.22013
+    ],
+    "taper_step_max_drop": 0.204781,
+    "taper_step_min": 0.795219,
+    "tip_fullness_ring7_over_ring6": 0.779985,
+    "tip_over_prox_width": 0.427769
+   },
+   "verts": 7264
+  },
+  "grip_0.55": {
+   "bbox_max": [
+    0.117836,
+    0.029516,
+    0.302868
+   ],
+   "bbox_min": [
+    -0.08967,
+    -0.160649,
+    -0.096
+   ],
+   "bridge": {
+    "bbox_max": [
+     0.082926,
+     0.005497,
+     0.177582
+    ],
+    "bbox_min": [
+     -0.082926,
+     -0.047864,
+     0.06135
+    ],
+    "distal_head_y": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "distal_relief_mean": 0.0,
+    "distal_valley_y": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "faces": 486,
+    "max_slope_dy_dz": 0.777705,
+    "plate_frac": 0.008163,
+    "present": true,
+    "span": [
+     0.165852,
+     0.053361,
+     0.116232
+    ],
+    "verts": 245,
+    "ymax_by_z_bin": [
+     0.004016,
+     0.005497,
+     0.005475,
+     0.005398,
+     0.004104,
+     0.001905,
+     -0.013649,
+     null,
+     null,
+     null
+    ]
+   },
+   "counts": {
+    "cuticle": 5,
+    "dorsal-bridge": 1,
+    "dorsal-metacarpal": 1,
+    "finger": 4,
+    "finger-base-pad": 4,
+    "finger-crease": 8,
+    "fingertip-pad": 5,
+    "hand-palm": 1,
+    "hypothenar": 1,
+    "keratin-bed": 5,
+    "knuckle": 12,
+    "knuckle-crease": 8,
+    "nail": 4,
+    "palm-crease": 22,
+    "palm-heel": 1,
+    "thenar": 1,
+    "thumb": 1,
+    "thumb-base": 1,
+    "thumb-knuckle": 2,
+    "thumb-nail": 1,
+    "webbing": 4,
+    "wrist": 1
+   },
+   "domes": {
+    "bridge_ymax": 0.005497,
+    "bridge_zmax": 0.177582,
+    "crest_bulge": 0.000924,
+    "crest_rise_over_proximal": 0.001849,
+    "distal_roll_drop": 0.0,
+    "finger_z_protrusion": [
+     0.106851,
+     0.125287,
+     0.113642,
+     0.078324
+    ],
+    "finger_z_protrusion_max": 0.125287,
+    "head_profile_y_by_z": [
+     0.003226,
+     -0.001849,
+     0.0,
+     0.0
+    ],
+    "head_y": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "plate_frac": 0.008163,
+    "relief_mean": 0.0,
+    "skin_over_mcp_mean": -0.006759,
+    "skin_over_mcp_min": -0.008438,
+    "valley_y": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "dorsal": {
+    "adjacent_valley_depth_distal": 0.00159,
+    "adjacent_valley_depth_mid": 0.000551,
+    "centre_proximal": 0.027416,
+    "distal_plane_mean": 0.013344,
+    "distal_valley_mean": 0.013259,
+    "dorsal_relief_std": 0.004936,
+    "eminence_asymmetry": 0.007844,
+    "hypothenar_dorsal": 0.020783,
+    "hypothenar_relief": -0.006633,
+    "hypothenar_shoulder": 0.01195,
+    "knuckle_valley_depth": 8.5e-05,
+    "mc2_plane": 0.024668,
+    "mc3_plane": 0.02377,
+    "mid_plane_mean": 0.019887,
+    "mid_valley_depth": -0.000893,
+    "mid_valley_mean": 0.02078,
+    "palm_span": [
+     0.180218,
+     0.072276,
+     0.276
+    ],
+    "palm_ymax": 0.029516,
+    "radial_border": 0.012388,
+    "thenar_dorsal": 0.028627,
+    "thenar_relief": 0.001211,
+    "thenar_shoulder": 0.012635,
+    "transverse_arch": 0.014727,
+    "ulnar_border": 0.006595,
+    "width_by_z": [
+     0.106848,
+     0.149606,
+     0.17633,
+     0.179643,
+     0.174857,
+     0.130794
+    ]
+   },
+   "faces": 12918,
+   "mcp_overlap_mean": 1.040305,
+   "mean_prox_width_over_length": 0.442793,
+   "notch": {
+    "distal_coverage": 0.853659,
+    "head_zmax": [
+     0.234849,
+     0.250205,
+     0.239519,
+     0.215707
+    ],
+    "height_drop_palm_to_distal": 0.009292,
+    "notch_depth_mean": 0.002726,
+    "pair_notch_mean": 0.00599,
+    "valley_zmax": [
+     0.235444,
+     0.235444,
+     0.226146
+    ],
+    "ymax_by_z_0.18_0.24": [
+     0.018599,
+     0.017465,
+     0.016498,
+     0.014974,
+     0.008174,
+     0.007482,
+     0.005818
+    ]
+   },
+   "palm": {
+    "hypothenar": {
+     "centre": [
+      -0.044,
+      -0.012,
+      0.092
+     ],
+     "span": [
+      0.05045,
+      0.028,
+      0.147266
+     ],
+     "volume_proxy": 0.000208
+    },
+    "palm-heel": {
+     "centre": [
+      0.0,
+      -0.013,
+      0.016
+     ],
+     "span": [
+      0.108,
+      0.034,
+      0.084
+     ],
+     "volume_proxy": 0.000308
+    },
+    "palm_span": [
+     0.180218,
+     0.072276,
+     0.276
+    ],
+    "thenar": {
+     "centre": [
+      0.04,
+      -0.015,
+      0.098
+     ],
+     "long_axis_vs_thumb_deg": 19.651802,
+     "span": [
+      0.084768,
+      0.035135,
+      0.154473
+     ],
+     "volume_proxy": 0.00046
+    },
+    "thumb-base": {
+     "centre": [
+      0.057205,
+      -0.024038,
+      0.098599
+     ],
+     "span": [
+      0.069551,
+      0.064918,
+      0.08964
+     ],
+     "volume_proxy": 0.000405
+    },
+    "wrist": {
+     "centre": [
+      0.0,
+      -0.0,
+      -0.014
+     ],
+     "span": [
+      0.1,
+      0.05,
+      0.164
+     ],
+     "volume_proxy": 0.00082
+    },
+    "wrist_palm_z_overlap": 0.125
+   },
+   "thumb": {
+    "across_over_deep_prox": 1.085227,
+    "belly_over_ip_joint": 1.258167,
+    "belly_over_mcp_joint": 1.215234,
+    "centre": [
+     0.074912,
+     -0.08666,
+     0.202373
+    ],
+    "path_length": 0.237679,
+    "prox_width_over_seg": 0.691551,
+    "ring_depths": [
+     0.061701,
+     0.057352,
+     0.047258,
+     0.046845,
+     0.037284,
+     0.03702,
+     0.031595,
+     0.024644,
+     0.013902
+    ],
+    "ring_widths": [
+     0.066959,
+     0.06224,
+     0.051216,
+     0.050635,
+     0.040245,
+     0.039929,
+     0.034078,
+     0.026581,
+     0.014994
+    ],
+    "span": [
+     0.087845,
+     0.157071,
+     0.217493
+    ],
+    "tip_over_prox_width": 0.427069,
+    "verts": 146
+   },
+   "thumb_style": {
+    "across_over_deep": [
+     1.085228,
+     1.080905,
+     1.078579
+    ],
+    "belly_over_ip_joint": 1.258167,
+    "belly_over_mcp_joint": 1.215234,
+    "chord_deviation_max": 0.023962,
+    "chord_deviation_over_length": 0.110335,
+    "ip_bend_deg": 15.746322,
+    "mcp_bend_deg": 18.817767,
+    "paddle_distal_over_prox": 0.547526,
+    "path_length": 0.237679,
+    "prox_width": 0.06224,
+    "ring_depths": [
+     0.061701,
+     0.057352,
+     0.047258,
+     0.046845,
+     0.037284,
+     0.03702,
+     0.031595,
+     0.024644,
+     0.013902
+    ],
+    "ring_widths": [
+     0.066959,
+     0.06224,
+     0.051216,
+     0.050635,
+     0.040245,
+     0.039929,
+     0.034078,
+     0.026581,
+     0.014994
+    ],
+    "span": [
+     0.087845,
+     0.157071,
+     0.217493
+    ],
+    "taper_step_max_drop": 0.205194,
+    "taper_step_min": 0.794806,
+    "tip_fullness_ring7_over_ring6": 0.780005,
+    "tip_over_prox_width": 0.427069
+   },
+   "verts": 7264
+  },
+  "grip_0.8": {
+   "bbox_max": [
+    0.107317,
+    0.029972,
+    0.276917
+   ],
+   "bbox_min": [
+    -0.090511,
+    -0.140101,
+    -0.096
+   ],
+   "bridge": {
+    "bbox_max": [
+     0.082926,
+     0.017072,
+     0.223502
+    ],
+    "bbox_min": [
+     -0.082926,
+     -0.039545,
+     0.038712
+    ],
+    "distal_head_y": [
+     -0.010412,
+     0.010761,
+     -0.002381,
+     -0.012458
+    ],
+    "distal_relief_mean": -0.002954,
+    "distal_valley_y": [
+     -0.003915,
+     0.007171,
+     -0.005262
+    ],
+    "faces": 486,
+    "max_slope_dy_dz": 0.641761,
+    "plate_frac": 0.008163,
+    "present": true,
+    "span": [
+     0.165852,
+     0.056617,
+     0.18479
+    ],
+    "verts": 245,
+    "ymax_by_z_bin": [
+     0.016519,
+     0.017072,
+     0.01705,
+     0.016973,
+     0.016702,
+     0.015678,
+     0.01348,
+     0.010761,
+     -0.002074,
+     null
+    ]
+   },
+   "counts": {
+    "cuticle": 5,
+    "dorsal-bridge": 1,
+    "dorsal-metacarpal": 1,
+    "finger": 4,
+    "finger-base-pad": 4,
+    "finger-crease": 8,
+    "finger-groove": 3,
+    "fingertip-contact": 4,
+    "fingertip-pad": 5,
+    "hand-palm": 1,
+    "hypothenar": 1,
+    "keratin-bed": 5,
+    "knuckle": 12,
+    "knuckle-crease": 8,
+    "nail": 4,
+    "palm-crease": 22,
+    "palm-heel": 1,
+    "thenar": 1,
+    "thumb": 1,
+    "thumb-base": 1,
+    "thumb-contact-shadow": 1,
+    "thumb-knuckle": 2,
+    "thumb-nail": 1,
+    "webbing": 4,
+    "wrist": 1
+   },
+   "domes": {
+    "bridge_ymax": 0.017072,
+    "bridge_zmax": 0.223502,
+    "crest_bulge": 0.0043,
+    "crest_rise_over_proximal": -0.004504,
+    "distal_roll_drop": 0.013104,
+    "finger_z_protrusion": [
+     0.038099,
+     0.053415,
+     0.043761,
+     0.014258
+    ],
+    "finger_z_protrusion_max": 0.053415,
+    "head_profile_y_by_z": [
+     0.015804,
+     0.013891,
+     0.009387,
+     -0.003717
+    ],
+    "head_y": [
+     -0.010412,
+     0.010761,
+     -0.002381,
+     -0.012458
+    ],
+    "plate_frac": 0.008163,
+    "relief_mean": -0.002954,
+    "skin_over_mcp_mean": -0.00716,
+    "skin_over_mcp_min": -0.015473,
+    "valley_y": [
+     -0.003915,
+     0.007171,
+     -0.005262
+    ]
+   },
+   "dorsal": {
+    "adjacent_valley_depth_distal": 0.002135,
+    "adjacent_valley_depth_mid": 0.000779,
+    "centre_proximal": 0.02769,
+    "distal_plane_mean": 0.011615,
+    "distal_valley_mean": 0.010988,
+    "dorsal_relief_std": 0.005129,
+    "eminence_asymmetry": 0.008658,
+    "hypothenar_dorsal": 0.020256,
+    "hypothenar_relief": -0.007434,
+    "hypothenar_shoulder": 0.014119,
+    "knuckle_valley_depth": 0.000627,
+    "mc2_plane": 0.024467,
+    "mc3_plane": 0.023191,
+    "mid_plane_mean": 0.019126,
+    "mid_valley_depth": -0.000789,
+    "mid_valley_mean": 0.019915,
+    "palm_span": [
+     0.178954,
+     0.076579,
+     0.276
+    ],
+    "palm_ymax": 0.029972,
+    "radial_border": 0.01142,
+    "thenar_dorsal": 0.028914,
+    "thenar_relief": 0.001224,
+    "thenar_shoulder": 0.014045,
+    "transverse_arch": 0.015575,
+    "ulnar_border": 0.005089,
+    "width_by_z": [
+     0.106772,
+     0.149182,
+     0.175325,
+     0.178313,
+     0.173226,
+     0.129285
+    ]
+   },
+   "faces": 13448,
+   "mcp_overlap_mean": 1.085902,
+   "mean_prox_width_over_length": 0.3413,
+   "notch": {
+    "distal_coverage": 0.780488,
+    "head_zmax": [
+     0.225873,
+     0.240981,
+     0.229339,
+     0.204805
+    ],
+    "height_drop_palm_to_distal": 0.010409,
+    "notch_depth_mean": 0.001635,
+    "pair_notch_mean": 0.004938,
+    "valley_zmax": [
+     0.227059,
+     0.227059,
+     0.216725
+    ],
+    "ymax_by_z_0.18_0.24": [
+     0.017502,
+     0.015779,
+     0.014639,
+     0.013329,
+     0.00537,
+     0.003901,
+     -0.001314
+    ]
+   },
+   "palm": {
+    "hypothenar": {
+     "centre": [
+      -0.044,
+      -0.012,
+      0.092
+     ],
+     "span": [
+      0.05045,
+      0.028,
+      0.147266
+     ],
+     "volume_proxy": 0.000208
+    },
+    "palm-heel": {
+     "centre": [
+      0.0,
+      -0.013,
+      0.016
+     ],
+     "span": [
+      0.108,
+      0.034,
+      0.084
+     ],
+     "volume_proxy": 0.000308
+    },
+    "palm_span": [
+     0.178954,
+     0.076579,
+     0.276
+    ],
+    "thenar": {
+     "centre": [
+      0.04,
+      -0.013834,
+      0.098
+     ],
+     "long_axis_vs_thumb_deg": 37.646247,
+     "span": [
+      0.084768,
+      0.03782,
+      0.154473
+     ],
+     "volume_proxy": 0.000495
+    },
+    "thumb-base": {
+     "centre": [
+      0.052577,
+      -0.028115,
+      0.096133
+     ],
+     "span": [
+      0.06594,
+      0.07911,
+      0.084156
+     ],
+     "volume_proxy": 0.000439
+    },
+    "wrist": {
+     "centre": [
+      0.0,
+      -0.0,
+      -0.014
+     ],
+     "span": [
+      0.1,
+      0.05,
+      0.164
+     ],
+     "volume_proxy": 0.00082
+    },
+    "wrist_palm_z_overlap": 0.125
+   },
+   "thumb": {
+    "across_over_deep_prox": 1.081796,
+    "belly_over_ip_joint": 1.246973,
+    "belly_over_mcp_joint": 1.195598,
+    "centre": [
+     0.019483,
+     -0.091938,
+     0.166827
+    ],
+    "path_length": 0.214853,
+    "prox_width_over_seg": 0.727159,
+    "ring_depths": [
+     0.064218,
+     0.060496,
+     0.05047,
+     0.050275,
+     0.040376,
+     0.03978,
+     0.033548,
+     0.026167,
+     0.014761
+    ],
+    "ring_widths": [
+     0.069471,
+     0.065444,
+     0.054738,
+     0.05452,
+     0.043722,
+     0.043004,
+     0.036267,
+     0.028288,
+     0.015957
+    ],
+    "span": [
+     0.116319,
+     0.150271,
+     0.158905
+    ],
+    "tip_over_prox_width": 0.432248,
+    "verts": 146
+   },
+   "thumb_style": {
+    "across_over_deep": [
+     1.081791,
+     1.084436,
+     1.081046
+    ],
+    "belly_over_ip_joint": 1.246973,
+    "belly_over_mcp_joint": 1.195598,
+    "chord_deviation_max": 0.042368,
+    "chord_deviation_over_length": 0.245841,
+    "ip_bend_deg": 43.989313,
+    "mcp_bend_deg": 37.117515,
+    "paddle_distal_over_prox": 0.554168,
+    "path_length": 0.214853,
+    "prox_width": 0.065444,
+    "ring_depths": [
+     0.064218,
+     0.060496,
+     0.05047,
+     0.050275,
+     0.040376,
+     0.03978,
+     0.033548,
+     0.026167,
+     0.014761
+    ],
+    "ring_widths": [
+     0.069471,
+     0.065444,
+     0.054738,
+     0.05452,
+     0.043722,
+     0.043004,
+     0.036267,
+     0.028288,
+     0.015957
+    ],
+    "span": [
+     0.116319,
+     0.150271,
+     0.158905
+    ],
+    "taper_step_max_drop": 0.198056,
+    "taper_step_min": 0.801944,
+    "tip_fullness_ring7_over_ring6": 0.779993,
+    "tip_over_prox_width": 0.432248
+   },
+   "verts": 7590
+  },
+  "grip_1.0": {
+   "bbox_max": [
+    0.105461,
+    0.030339,
+    0.272944
+   ],
+   "bbox_min": [
+    -0.09586,
+    -0.128899,
+    -0.096
+   ],
+   "bridge": {
+    "bbox_max": [
+     0.082926,
+     0.021497,
+     0.241058
+    ],
+    "bbox_min": [
+     -0.082926,
+     -0.037064,
+     0.03
+    ],
+    "distal_head_y": [
+     0.013511,
+     0.015187,
+     0.014747,
+     0.010833
+    ],
+    "distal_relief_mean": 0.001614,
+    "distal_valley_y": [
+     0.013138,
+     0.011596,
+     0.011131
+    ],
+    "faces": 486,
+    "max_slope_dy_dz": 0.641761,
+    "plate_frac": 0.008163,
+    "present": true,
+    "span": [
+     0.165852,
+     0.058561,
+     0.211058
+    ],
+    "verts": 245,
+    "ymax_by_z_bin": [
+     0.020944,
+     0.021497,
+     0.021475,
+     0.021398,
+     0.021127,
+     0.020104,
+     0.016373,
+     0.017905,
+     0.015187,
+     0.002351
+    ]
+   },
+   "counts": {
+    "cuticle": 5,
+    "dorsal-bridge": 1,
+    "dorsal-metacarpal": 1,
+    "finger": 4,
+    "finger-base-pad": 4,
+    "finger-crease": 8,
+    "finger-groove": 3,
+    "fingertip-contact": 4,
+    "fingertip-pad": 5,
+    "hand-palm": 1,
+    "hypothenar": 1,
+    "keratin-bed": 5,
+    "knuckle": 12,
+    "knuckle-crease": 8,
+    "nail": 4,
+    "palm-crease": 22,
+    "palm-heel": 1,
+    "thenar": 1,
+    "thumb": 1,
+    "thumb-base": 1,
+    "thumb-contact-shadow": 1,
+    "thumb-knuckle": 2,
+    "thumb-nail": 1,
+    "webbing": 4,
+    "wrist": 1
+   },
+   "domes": {
+    "bridge_ymax": 0.021497,
+    "bridge_zmax": 0.241058,
+    "crest_bulge": 0.006012,
+    "crest_rise_over_proximal": -0.003156,
+    "distal_roll_drop": 0.015181,
+    "finger_z_protrusion": [
+     -0.004659,
+     0.007594,
+     -2e-06,
+     -0.02349
+    ],
+    "finger_z_protrusion_max": 0.007594,
+    "head_profile_y_by_z": [
+     0.020078,
+     0.01879,
+     0.015634,
+     0.000453
+    ],
+    "head_y": [
+     0.013511,
+     0.015187,
+     0.014747,
+     0.010833
+    ],
+    "plate_frac": 0.008163,
+    "relief_mean": 0.001614,
+    "skin_over_mcp_mean": 0.012351,
+    "skin_over_mcp_min": 0.010051,
+    "valley_y": [
+     0.013138,
+     0.011596,
+     0.011131
+    ]
+   },
+   "dorsal": {
+    "adjacent_valley_depth_distal": 0.002717,
+    "adjacent_valley_depth_mid": 0.000978,
+    "centre_proximal": 0.027908,
+    "distal_plane_mean": 0.010648,
+    "distal_valley_mean": 0.009349,
+    "dorsal_relief_std": 0.005241,
+    "eminence_asymmetry": 0.009304,
+    "hypothenar_dorsal": 0.01985,
+    "hypothenar_relief": -0.008058,
+    "hypothenar_shoulder": 0.015134,
+    "knuckle_valley_depth": 0.001299,
+    "mc2_plane": 0.024261,
+    "mc3_plane": 0.022722,
+    "mid_plane_mean": 0.018554,
+    "mid_valley_depth": -0.000668,
+    "mid_valley_mean": 0.019221,
+    "palm_span": [
+     0.177942,
+     0.081865,
+     0.276
+    ],
+    "palm_ymax": 0.030339,
+    "radial_border": 0.010866,
+    "thenar_dorsal": 0.029153,
+    "thenar_relief": 0.001246,
+    "thenar_shoulder": 0.015165,
+    "transverse_arch": 0.014825,
+    "ulnar_border": 0.006467,
+    "width_by_z": [
+     0.106712,
+     0.148844,
+     0.174522,
+     0.177249,
+     0.171921,
+     0.128078
+    ]
+   },
+   "faces": 13448,
+   "mcp_overlap_mean": 1.11899,
+   "mean_prox_width_over_length": 0.477627,
+   "notch": {
+    "distal_coverage": 0.97561,
+    "head_zmax": [
+     0.233563,
+     0.241058,
+     0.236928,
+     0.222595
+    ],
+    "height_drop_palm_to_distal": 0.005611,
+    "notch_depth_mean": -0.000592,
+    "pair_notch_mean": 0.001227,
+    "valley_zmax": [
+     0.236824,
+     0.238594,
+     0.226966
+    ],
+    "ymax_by_z_0.18_0.24": [
+     0.018583,
+     0.017527,
+     0.016772,
+     0.01548,
+     0.011916,
+     0.007724,
+     0.001976
+    ]
+   },
+   "palm": {
+    "hypothenar": {
+     "centre": [
+      -0.044,
+      -0.012,
+      0.092
+     ],
+     "span": [
+      0.05045,
+      0.028,
+      0.147266
+     ],
+     "volume_proxy": 0.000208
+    },
+    "palm-heel": {
+     "centre": [
+      0.0,
+      -0.013,
+      0.016
+     ],
+     "span": [
+      0.108,
+      0.034,
+      0.084
+     ],
+     "volume_proxy": 0.000308
+    },
+    "palm_span": [
+     0.177942,
+     0.081865,
+     0.276
+    ],
+    "thenar": {
+     "centre": [
+      0.04,
+      -0.013,
+      0.098
+     ],
+     "long_axis_vs_thumb_deg": 40.822346,
+     "span": [
+      0.084768,
+      0.039741,
+      0.154473
+     ],
+     "volume_proxy": 0.00052
+    },
+    "thumb-base": {
+     "centre": [
+      0.05176,
+      -0.02832,
+      0.0952
+     ],
+     "span": [
+      0.064817,
+      0.080847,
+      0.082665
+     ],
+     "volume_proxy": 0.000433
+    },
+    "wrist": {
+     "centre": [
+      0.0,
+      -0.0,
+      -0.014
+     ],
+     "span": [
+      0.1,
+      0.05,
+      0.164
+     ],
+     "volume_proxy": 0.00082
+    },
+    "wrist_palm_z_overlap": 0.125
+   },
+   "thumb": {
+    "across_over_deep_prox": 1.079359,
+    "belly_over_ip_joint": 1.240179,
+    "belly_over_mcp_joint": 1.182769,
+    "centre": [
+     0.001925,
+     -0.080567,
+     0.150227
+    ],
+    "path_length": 0.228432,
+    "prox_width_over_seg": 0.752302,
+    "ring_depths": [
+     0.065999,
+     0.062729,
+     0.052939,
+     0.05282,
+     0.042573,
+     0.04171,
+     0.034908,
+     0.027228,
+     0.015359
+    ],
+    "ring_widths": [
+     0.071237,
+     0.067707,
+     0.057245,
+     0.057283,
+     0.046189,
+     0.045166,
+     0.0378,
+     0.029484,
+     0.016632
+    ],
+    "span": [
+     0.14827,
+     0.137574,
+     0.148983
+    ],
+    "tip_over_prox_width": 0.435463,
+    "verts": 146
+   },
+   "thumb_style": {
+    "across_over_deep": [
+     1.079357,
+     1.084495,
+     1.082858
+    ],
+    "belly_over_ip_joint": 1.240179,
+    "belly_over_mcp_joint": 1.182769,
+    "chord_deviation_max": 0.057412,
+    "chord_deviation_over_length": 0.373223,
+    "ip_bend_deg": 65.066382,
+    "mcp_bend_deg": 48.930347,
+    "paddle_distal_over_prox": 0.558288,
+    "path_length": 0.228432,
+    "prox_width": 0.067707,
+    "ring_depths": [
+     0.065999,
+     0.062729,
+     0.052939,
+     0.05282,
+     0.042573,
+     0.04171,
+     0.034908,
+     0.027228,
+     0.015359
+    ],
+    "ring_widths": [
+     0.071237,
+     0.067707,
+     0.057245,
+     0.057283,
+     0.046189,
+     0.045166,
+     0.0378,
+     0.029484,
+     0.016632
+    ],
+    "span": [
+     0.14827,
+     0.137574,
+     0.148983
+    ],
+    "taper_step_max_drop": 0.19367,
+    "taper_step_min": 0.80633,
+    "tip_fullness_ring7_over_ring6": 0.78,
+    "tip_over_prox_width": 0.435463
+   },
+   "verts": 7590
+  },
+  "lod": {
+   "detail_0.4": {
+    "bridge_verts": 97,
+    "faces": 7632,
+    "verts": 4483
+   },
+   "detail_0.6": {
+    "bridge_verts": 163,
+    "faces": 10220,
+    "verts": 5885
+   },
+   "detail_1.0": {
+    "bridge_verts": 245,
+    "faces": 13448,
+    "verts": 7590
+   }
+  }
+ },
+ "delta_after_minus_before": {
+  "envelope": {
+   "faces": 0,
+   "sha256": null,
+   "verts": 0
+  },
+  "grip_0.05": {
+   "bbox_max": [
+    -0.01546,
+    0.000466,
+    0.0
+   ],
+   "bbox_min": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bridge": {
+    "bbox_max": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "bbox_min": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "distal_head_y": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "distal_relief_mean": 0.0,
+    "distal_valley_y": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "faces": 0,
+    "max_slope_dy_dz": 0.0,
+    "plate_frac": 0.0,
+    "present": null,
+    "span": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "verts": 0,
+    "ymax_by_z_bin": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     null,
+     null,
+     null
+    ]
+   },
+   "counts": {
+    "cuticle": 0,
+    "dorsal-bridge": 0,
+    "dorsal-metacarpal": 0,
+    "finger": 0,
+    "finger-base-pad": 0,
+    "finger-crease": 0,
+    "fingertip-pad": 0,
+    "hand-palm": 0,
+    "hypothenar": 0,
+    "keratin-bed": 0,
+    "knuckle": 0,
+    "knuckle-crease": 0,
+    "nail": 0,
+    "palm-crease": 0,
+    "palm-heel": 0,
+    "thenar": 0,
+    "thumb": 0,
+    "thumb-base": 0,
+    "thumb-knuckle": 0,
+    "thumb-nail": 0,
+    "webbing": 0,
+    "wrist": 0
+   },
+   "domes": {
+    "bridge_ymax": 0.0,
+    "bridge_zmax": 0.0,
+    "crest_bulge": 0.0,
+    "crest_rise_over_proximal": 0.0,
+    "distal_roll_drop": 0.0,
+    "finger_z_protrusion": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "finger_z_protrusion_max": 0.0,
+    "head_profile_y_by_z": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "head_y": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "plate_frac": 0.0,
+    "relief_mean": 0.0,
+    "skin_over_mcp_mean": 0.0,
+    "skin_over_mcp_min": 0.0,
+    "valley_y": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "dorsal": {
+    "adjacent_valley_depth_distal": 0.000377,
+    "adjacent_valley_depth_mid": 0.000376,
+    "centre_proximal": -0.001966,
+    "distal_plane_mean": 0.00064,
+    "distal_valley_mean": 0.000197,
+    "dorsal_relief_std": -0.00054,
+    "eminence_asymmetry": -0.001127,
+    "hypothenar_dorsal": 0.001528,
+    "hypothenar_relief": 0.003493,
+    "hypothenar_shoulder": 0.000255,
+    "knuckle_valley_depth": 0.000443,
+    "mc2_plane": -0.000602,
+    "mc3_plane": -0.00032,
+    "mid_plane_mean": 0.000381,
+    "mid_valley_depth": 0.000656,
+    "mid_valley_mean": -0.000275,
+    "palm_span": [
+     0.001251,
+     9e-06,
+     0.0
+    ],
+    "palm_ymax": 0.000466,
+    "radial_border": 0.001064,
+    "thenar_dorsal": 0.0004,
+    "thenar_relief": 0.002366,
+    "thenar_shoulder": -0.000179,
+    "transverse_arch": -0.00158,
+    "ulnar_border": 0.001173,
+    "width_by_z": [
+     -0.004027,
+     -0.002655,
+     0.000504,
+     0.001645,
+     0.001998,
+     0.001593
+    ]
+   },
+   "faces": 0,
+   "mcp_overlap_mean": 0.0,
+   "mean_prox_width_over_length": 0.0,
+   "notch": {
+    "distal_coverage": 0.0,
+    "head_zmax": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "height_drop_palm_to_distal": 0.00037,
+    "notch_depth_mean": 0.0,
+    "pair_notch_mean": 0.0,
+    "valley_zmax": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "ymax_by_z_0.18_0.24": [
+     0.000617,
+     0.000369,
+     0.000344,
+     8e-06,
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "palm": {
+    "hypothenar": {
+     "centre": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "span": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "volume_proxy": 0.0
+    },
+    "palm-heel": {
+     "centre": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "span": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "volume_proxy": 0.0
+    },
+    "palm_span": [
+     0.001251,
+     9e-06,
+     0.0
+    ],
+    "thenar": {
+     "centre": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "long_axis_vs_thumb_deg": -3.068987,
+     "span": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "volume_proxy": 0.0
+    },
+    "thumb-base": {
+     "centre": [
+      -0.0011,
+      -0.00066,
+      0.0
+     ],
+     "span": [
+      0.002596,
+      0.002071,
+      0.005285
+     ],
+     "volume_proxy": 5.3e-05
+    },
+    "wrist": {
+     "centre": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "span": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "volume_proxy": 0.0
+    },
+    "wrist_palm_z_overlap": 0.0
+   },
+   "thumb": {
+    "across_over_deep_prox": 0.071594,
+    "belly_over_ip_joint": -0.012701,
+    "belly_over_mcp_joint": -0.005671,
+    "centre": [
+     -0.010752,
+     -0.011496,
+     -0.00228
+    ],
+    "path_length": -0.012316,
+    "prox_width_over_seg": 0.077263,
+    "ring_depths": [
+     0.001286,
+     0.002459,
+     0.002074,
+     0.003166,
+     0.002874,
+     0.003403,
+     0.002746,
+     0.004194,
+     0.00463
+    ],
+    "ring_widths": [
+     0.005912,
+     0.006954,
+     0.00599,
+     0.007445,
+     0.006392,
+     0.006983,
+     0.005774,
+     0.006898,
+     0.006531
+    ],
+    "span": [
+     -0.012026,
+     0.007355,
+     -0.003416
+    ],
+    "tip_over_prox_width": 0.056719,
+    "verts": 0
+   },
+   "thumb_style": {
+    "across_over_deep": [
+     0.071609,
+     0.080413,
+     0.081759
+    ],
+    "belly_over_ip_joint": -0.012701,
+    "belly_over_mcp_joint": -0.005671,
+    "chord_deviation_max": 0.00432,
+    "chord_deviation_over_length": 0.023225,
+    "ip_bend_deg": 2.749366,
+    "mcp_bend_deg": 4.36772,
+    "paddle_distal_over_prox": 0.028336,
+    "path_length": -0.012316,
+    "prox_width": 0.006954,
+    "ring_depths": [
+     0.001286,
+     0.002459,
+     0.002074,
+     0.003166,
+     0.002874,
+     0.003403,
+     0.002746,
+     0.004194,
+     0.00463
+    ],
+    "ring_widths": [
+     0.005912,
+     0.006954,
+     0.00599,
+     0.007445,
+     0.006392,
+     0.006983,
+     0.005774,
+     0.006898,
+     0.006531
+    ],
+    "span": [
+     -0.012026,
+     0.007355,
+     -0.003416
+    ],
+    "taper_step_max_drop": -0.008116,
+    "taper_step_min": 0.008116,
+    "tip_fullness_ring7_over_ring6": 0.060011,
+    "tip_over_prox_width": 0.056719
+   },
+   "verts": 0
+  },
+  "grip_0.55": {
+   "bbox_max": [
+    -0.0025,
+    0.000287,
+    0.0
+   ],
+   "bbox_min": [
+    0.0,
+    -0.005942,
+    0.0
+   ],
+   "bridge": {
+    "bbox_max": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "bbox_min": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "distal_head_y": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "distal_relief_mean": 0.0,
+    "distal_valley_y": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "faces": 0,
+    "max_slope_dy_dz": 0.0,
+    "plate_frac": 0.0,
+    "present": null,
+    "span": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "verts": 0,
+    "ymax_by_z_bin": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     null,
+     null,
+     null
+    ]
+   },
+   "counts": {
+    "cuticle": 0,
+    "dorsal-bridge": 0,
+    "dorsal-metacarpal": 0,
+    "finger": 0,
+    "finger-base-pad": 0,
+    "finger-crease": 0,
+    "fingertip-pad": 0,
+    "hand-palm": 0,
+    "hypothenar": 0,
+    "keratin-bed": 0,
+    "knuckle": 0,
+    "knuckle-crease": 0,
+    "nail": 0,
+    "palm-crease": 0,
+    "palm-heel": 0,
+    "thenar": 0,
+    "thumb": 0,
+    "thumb-base": 0,
+    "thumb-knuckle": 0,
+    "thumb-nail": 0,
+    "webbing": 0,
+    "wrist": 0
+   },
+   "domes": {
+    "bridge_ymax": 0.0,
+    "bridge_zmax": 0.0,
+    "crest_bulge": 0.0,
+    "crest_rise_over_proximal": 0.0,
+    "distal_roll_drop": 0.0,
+    "finger_z_protrusion": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "finger_z_protrusion_max": 0.0,
+    "head_profile_y_by_z": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "head_y": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "plate_frac": 0.0,
+    "relief_mean": 0.0,
+    "skin_over_mcp_mean": 0.0,
+    "skin_over_mcp_min": 0.0,
+    "valley_y": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "dorsal": {
+    "adjacent_valley_depth_distal": 0.000469,
+    "adjacent_valley_depth_mid": 0.000382,
+    "centre_proximal": -0.002002,
+    "distal_plane_mean": 0.000637,
+    "distal_valley_mean": 0.000134,
+    "dorsal_relief_std": -0.00038,
+    "eminence_asymmetry": -0.001091,
+    "hypothenar_dorsal": 0.001493,
+    "hypothenar_relief": 0.003495,
+    "hypothenar_shoulder": 0.00066,
+    "knuckle_valley_depth": 0.000504,
+    "mc2_plane": -0.000546,
+    "mc3_plane": -0.000265,
+    "mid_plane_mean": 0.000303,
+    "mid_valley_depth": 0.000618,
+    "mid_valley_mean": -0.000315,
+    "palm_span": [
+     0.001231,
+     -0.000236,
+     0.0
+    ],
+    "palm_ymax": 0.000287,
+    "radial_border": 0.001017,
+    "thenar_dorsal": 0.000402,
+    "thenar_relief": 0.002404,
+    "thenar_shoulder": -0.000187,
+    "transverse_arch": -0.001154,
+    "ulnar_border": 0.000481,
+    "width_by_z": [
+     -0.004022,
+     -0.00264,
+     0.000498,
+     0.00162,
+     0.001962,
+     0.001557
+    ]
+   },
+   "faces": 0,
+   "mcp_overlap_mean": 0.0,
+   "mean_prox_width_over_length": 0.0,
+   "notch": {
+    "distal_coverage": 0.0,
+    "head_zmax": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "height_drop_palm_to_distal": 0.000157,
+    "notch_depth_mean": 0.0,
+    "pair_notch_mean": 0.0,
+    "valley_zmax": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "ymax_by_z_0.18_0.24": [
+     0.000534,
+     0.000157,
+     0.000341,
+     0.000587,
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "palm": {
+    "hypothenar": {
+     "centre": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "span": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "volume_proxy": 0.0
+    },
+    "palm-heel": {
+     "centre": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "span": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "volume_proxy": 0.0
+    },
+    "palm_span": [
+     0.001231,
+     -0.000236,
+     0.0
+    ],
+    "thenar": {
+     "centre": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "long_axis_vs_thumb_deg": 2.338057,
+     "span": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "volume_proxy": 0.0
+    },
+    "thumb-base": {
+     "centre": [
+      -0.0011,
+      -0.00066,
+      0.0
+     ],
+     "span": [
+      0.005149,
+      0.004797,
+      0.004381
+     ],
+     "volume_proxy": 8.5e-05
+    },
+    "wrist": {
+     "centre": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "span": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "volume_proxy": 0.0
+    },
+    "wrist_palm_z_overlap": 0.0
+   },
+   "thumb": {
+    "across_over_deep_prox": 0.077745,
+    "belly_over_ip_joint": -0.012787,
+    "belly_over_mcp_joint": -0.003022,
+    "centre": [
+     -0.010851,
+     -0.011252,
+     -0.002639
+    ],
+    "path_length": 0.007846,
+    "prox_width_over_seg": 0.077951,
+    "ring_depths": [
+     0.001014,
+     0.002198,
+     0.002338,
+     0.003909,
+     0.003598,
+     0.004166,
+     0.003393,
+     0.004746,
+     0.004992
+    ],
+    "ring_widths": [
+     0.005977,
+     0.007015,
+     0.005915,
+     0.007194,
+     0.00619,
+     0.006861,
+     0.005671,
+     0.006808,
+     0.006471
+    ],
+    "span": [
+     -0.004095,
+     0.023326,
+     -0.00198
+    ],
+    "tip_over_prox_width": 0.055051,
+    "verts": 0
+   },
+   "thumb_style": {
+    "across_over_deep": [
+     0.077744,
+     0.058493,
+     0.057487
+    ],
+    "belly_over_ip_joint": -0.012787,
+    "belly_over_mcp_joint": -0.003022,
+    "chord_deviation_max": 0.004099,
+    "chord_deviation_over_length": 0.016135,
+    "ip_bend_deg": 3.696012,
+    "mcp_bend_deg": 2.416106,
+    "paddle_distal_over_prox": 0.026425,
+    "path_length": 0.007846,
+    "prox_width": 0.007015,
+    "ring_depths": [
+     0.001014,
+     0.002198,
+     0.002338,
+     0.003909,
+     0.003598,
+     0.004166,
+     0.003393,
+     0.004746,
+     0.004992
+    ],
+    "ring_widths": [
+     0.005977,
+     0.007015,
+     0.005915,
+     0.007194,
+     0.00619,
+     0.006861,
+     0.005671,
+     0.006808,
+     0.006471
+    ],
+    "span": [
+     -0.004095,
+     0.023326,
+     -0.00198
+    ],
+    "taper_step_max_drop": -0.008165,
+    "taper_step_min": 0.008165,
+    "tip_fullness_ring7_over_ring6": 0.059991,
+    "tip_over_prox_width": 0.055051
+   },
+   "verts": 0
+  },
+  "grip_0.8": {
+   "bbox_max": [
+    -0.000435,
+    0.000155,
+    0.0
+   ],
+   "bbox_min": [
+    0.0,
+    -0.004749,
+    0.0
+   ],
+   "bridge": {
+    "bbox_max": [
+     0.0,
+     0.000115,
+     0.004805
+    ],
+    "bbox_min": [
+     0.0,
+     -0.001625,
+     0.0
+    ],
+    "distal_head_y": [
+     0.023426,
+     0.004496,
+     0.016924,
+     -0.000141
+    ],
+    "distal_relief_mean": 0.004895,
+    "distal_valley_y": [
+     0.016286,
+     0.002027,
+     0.000533
+    ],
+    "faces": 0,
+    "max_slope_dy_dz": 0.149286,
+    "plate_frac": 0.0,
+    "present": null,
+    "span": [
+     0.0,
+     0.001739,
+     0.004805
+    ],
+    "verts": 0,
+    "ymax_by_z_bin": [
+     -4.7e-05,
+     -0.000138,
+     -0.000255,
+     -0.000245,
+     0.000213,
+     0.001509,
+     0.003565,
+     0.004496,
+     0.00151,
+     null
+    ]
+   },
+   "counts": {
+    "cuticle": 0,
+    "dorsal-bridge": 0,
+    "dorsal-metacarpal": 0,
+    "finger": 0,
+    "finger-base-pad": 0,
+    "finger-crease": 0,
+    "finger-groove": 0,
+    "fingertip-contact": 0,
+    "fingertip-pad": 0,
+    "hand-palm": 0,
+    "hypothenar": 0,
+    "keratin-bed": 0,
+    "knuckle": 0,
+    "knuckle-crease": 0,
+    "nail": 0,
+    "palm-crease": 0,
+    "palm-heel": 0,
+    "thenar": 0,
+    "thumb": 0,
+    "thumb-base": 0,
+    "thumb-contact-shadow": 0,
+    "thumb-knuckle": 0,
+    "thumb-nail": 0,
+    "webbing": 0,
+    "wrist": 0
+   },
+   "domes": {
+    "bridge_ymax": 0.000115,
+    "bridge_zmax": 0.004805,
+    "crest_bulge": 0.002608,
+    "crest_rise_over_proximal": 0.002005,
+    "distal_roll_drop": 0.003211,
+    "finger_z_protrusion": [
+     -0.004805,
+     -0.004805,
+     -0.004806,
+     -0.004805
+    ],
+    "finger_z_protrusion_max": -0.004805,
+    "head_profile_y_by_z": [
+     0.000173,
+     0.001945,
+     0.00395,
+     0.00074
+    ],
+    "head_y": [
+     0.023426,
+     0.004496,
+     0.016924,
+     -0.000141
+    ],
+    "plate_frac": 0.0,
+    "relief_mean": 0.004895,
+    "skin_over_mcp_mean": 0.011898,
+    "skin_over_mcp_min": 0.003357,
+    "valley_y": [
+     0.016286,
+     0.002027,
+     0.000533
+    ]
+   },
+   "dorsal": {
+    "adjacent_valley_depth_distal": 0.000693,
+    "adjacent_valley_depth_mid": 0.000416,
+    "centre_proximal": -0.002021,
+    "distal_plane_mean": 0.000797,
+    "distal_valley_mean": 9.8e-05,
+    "dorsal_relief_std": -0.000463,
+    "eminence_asymmetry": -0.000935,
+    "hypothenar_dorsal": 0.001338,
+    "hypothenar_relief": 0.003359,
+    "hypothenar_shoulder": 0.000494,
+    "knuckle_valley_depth": 0.000698,
+    "mc2_plane": -0.000514,
+    "mc3_plane": -0.000236,
+    "mid_plane_mean": 0.0003,
+    "mid_valley_depth": 0.000642,
+    "mid_valley_mean": -0.000341,
+    "palm_span": [
+     0.001221,
+     -0.000376,
+     0.0
+    ],
+    "palm_ymax": 0.000155,
+    "radial_border": 0.001103,
+    "thenar_dorsal": 0.000403,
+    "thenar_relief": 0.002424,
+    "thenar_shoulder": -0.000194,
+    "transverse_arch": -0.001089,
+    "ulnar_border": 0.000325,
+    "width_by_z": [
+     -0.004018,
+     -0.002632,
+     0.000496,
+     0.001607,
+     0.001943,
+     0.001539
+    ]
+   },
+   "faces": 0,
+   "mcp_overlap_mean": 0.0,
+   "mean_prox_width_over_length": 0.0,
+   "notch": {
+    "distal_coverage": 0.0,
+    "head_zmax": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "height_drop_palm_to_distal": 0.001344,
+    "notch_depth_mean": 0.0,
+    "pair_notch_mean": 0.0,
+    "valley_zmax": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "ymax_by_z_0.18_0.24": [
+     0.000724,
+     0.000545,
+     0.000819,
+     0.000187,
+     -0.000799,
+     -0.000938,
+     -0.000701
+    ]
+   },
+   "palm": {
+    "hypothenar": {
+     "centre": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "span": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "volume_proxy": 0.0
+    },
+    "palm-heel": {
+     "centre": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "span": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "volume_proxy": 0.0
+    },
+    "palm_span": [
+     0.001221,
+     -0.000376,
+     0.0
+    ],
+    "thenar": {
+     "centre": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "long_axis_vs_thumb_deg": 0.517141,
+     "span": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "volume_proxy": 0.0
+    },
+    "thumb-base": {
+     "centre": [
+      -0.000192,
+      -0.000115,
+      0.0
+     ],
+     "span": [
+      0.005402,
+      0.003207,
+      0.003085
+     ],
+     "volume_proxy": 7.3e-05
+    },
+    "wrist": {
+     "centre": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "span": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "volume_proxy": 0.0
+    },
+    "wrist_palm_z_overlap": 0.0
+   },
+   "thumb": {
+    "across_over_deep_prox": 0.067347,
+    "belly_over_ip_joint": -0.008138,
+    "belly_over_mcp_joint": 0.002866,
+    "centre": [
+     -0.001961,
+     -0.001921,
+     -0.000499
+    ],
+    "path_length": 0.003243,
+    "prox_width_over_seg": 0.076358,
+    "ring_depths": [
+     0.001548,
+     0.002435,
+     0.001448,
+     0.00267,
+     0.002628,
+     0.003595,
+     0.00301,
+     0.004542,
+     0.00498
+    ],
+    "ring_widths": [
+     0.006104,
+     0.006873,
+     0.005603,
+     0.00698,
+     0.005922,
+     0.006691,
+     0.005617,
+     0.006895,
+     0.006661
+    ],
+    "span": [
+     0.004272,
+     0.006726,
+     0.004999
+    ],
+    "tip_over_prox_width": 0.054265,
+    "verts": 0
+   },
+   "thumb_style": {
+    "across_over_deep": [
+     0.067356,
+     0.077147,
+     0.06466
+    ],
+    "belly_over_ip_joint": -0.008138,
+    "belly_over_mcp_joint": 0.002866,
+    "chord_deviation_max": 0.000354,
+    "chord_deviation_over_length": -0.001755,
+    "ip_bend_deg": -0.10809,
+    "mcp_bend_deg": -0.23898,
+    "paddle_distal_over_prox": 0.025004,
+    "path_length": 0.003243,
+    "prox_width": 0.006873,
+    "ring_depths": [
+     0.001548,
+     0.002435,
+     0.001448,
+     0.00267,
+     0.002628,
+     0.003595,
+     0.00301,
+     0.004542,
+     0.00498
+    ],
+    "ring_widths": [
+     0.006104,
+     0.006873,
+     0.005603,
+     0.00698,
+     0.005922,
+     0.006691,
+     0.005617,
+     0.006895,
+     0.006661
+    ],
+    "span": [
+     0.004272,
+     0.006726,
+     0.004999
+    ],
+    "taper_step_max_drop": -0.005276,
+    "taper_step_min": 0.005276,
+    "tip_fullness_ring7_over_ring6": 0.060018,
+    "tip_over_prox_width": 0.054265
+   },
+   "verts": 0
+  },
+  "grip_1.0": {
+   "bbox_max": [
+    0.0,
+    5.4e-05,
+    0.0
+   ],
+   "bbox_min": [
+    0.0,
+    -0.000545,
+    0.0
+   ],
+   "bridge": {
+    "bbox_max": [
+     0.0,
+     0.001403,
+     0.007017
+    ],
+    "bbox_min": [
+     0.0,
+     -0.002174,
+     0.0
+    ],
+    "distal_head_y": [
+     0.005689,
+     0.00653,
+     0.006015,
+     0.004653
+    ],
+    "distal_relief_mean": 0.001409,
+    "distal_valley_y": [
+     0.005359,
+     0.003144,
+     0.004437
+    ],
+    "faces": 0,
+    "max_slope_dy_dz": 0.211444,
+    "plate_frac": 0.0,
+    "present": null,
+    "span": [
+     0.0,
+     0.003577,
+     0.007017
+    ],
+    "verts": 0,
+    "ymax_by_z_bin": [
+     -4.9e-05,
+     -0.000168,
+     -0.000367,
+     -0.000466,
+     2.4e-05,
+     0.001844,
+     0.001024,
+     0.004995,
+     0.00653,
+     0.002302
+    ]
+   },
+   "counts": {
+    "cuticle": 0,
+    "dorsal-bridge": 0,
+    "dorsal-metacarpal": 0,
+    "finger": 0,
+    "finger-base-pad": 0,
+    "finger-crease": 0,
+    "finger-groove": 0,
+    "fingertip-contact": 0,
+    "fingertip-pad": 0,
+    "hand-palm": 0,
+    "hypothenar": 0,
+    "keratin-bed": 0,
+    "knuckle": 0,
+    "knuckle-crease": 0,
+    "nail": 0,
+    "palm-crease": 0,
+    "palm-heel": 0,
+    "thenar": 0,
+    "thumb": 0,
+    "thumb-base": 0,
+    "thumb-contact-shadow": 0,
+    "thumb-knuckle": 0,
+    "thumb-nail": 0,
+    "webbing": 0,
+    "wrist": 0
+   },
+   "domes": {
+    "bridge_ymax": 0.001403,
+    "bridge_zmax": 0.007017,
+    "crest_bulge": -0.002456,
+    "crest_rise_over_proximal": 0.003058,
+    "distal_roll_drop": -0.007972,
+    "finger_z_protrusion": [
+     -0.007018,
+     -0.007018,
+     -0.007017,
+     -0.007018
+    ],
+    "finger_z_protrusion_max": -0.007018,
+    "head_profile_y_by_z": [
+     1.2e-05,
+     0.001581,
+     0.004639,
+     0.01261
+    ],
+    "head_y": [
+     0.005689,
+     0.00653,
+     0.006015,
+     0.004653
+    ],
+    "plate_frac": 0.0,
+    "relief_mean": 0.001409,
+    "skin_over_mcp_mean": 0.00697,
+    "skin_over_mcp_min": 0.006956,
+    "valley_y": [
+     0.005359,
+     0.003144,
+     0.004437
+    ]
+   },
+   "dorsal": {
+    "adjacent_valley_depth_distal": 0.000764,
+    "adjacent_valley_depth_mid": 0.000394,
+    "centre_proximal": -0.002037,
+    "distal_plane_mean": 0.000808,
+    "distal_valley_mean": 5.7e-05,
+    "dorsal_relief_std": -0.000354,
+    "eminence_asymmetry": -0.000872,
+    "hypothenar_dorsal": 0.001273,
+    "hypothenar_relief": 0.003309,
+    "hypothenar_shoulder": 0.000324,
+    "knuckle_valley_depth": 0.000751,
+    "mc2_plane": -0.000431,
+    "mc3_plane": -0.000212,
+    "mid_plane_mean": 0.000207,
+    "mid_valley_depth": 0.000571,
+    "mid_valley_mean": -0.000362,
+    "palm_span": [
+     0.001213,
+     5.5e-05,
+     0.0
+    ],
+    "palm_ymax": 5.4e-05,
+    "radial_border": 0.00079,
+    "thenar_dorsal": 0.000402,
+    "thenar_relief": 0.002437,
+    "thenar_shoulder": -0.000202,
+    "transverse_arch": 0.000533,
+    "ulnar_border": -0.0025,
+    "width_by_z": [
+     -0.004016,
+     -0.002627,
+     0.000493,
+     0.001597,
+     0.001929,
+     0.001525
+    ]
+   },
+   "faces": 0,
+   "mcp_overlap_mean": 0.0,
+   "mean_prox_width_over_length": 0.0,
+   "notch": {
+    "distal_coverage": 0.0,
+    "head_zmax": [
+     0.005433,
+     0.007017,
+     0.006044,
+     0.004717
+    ],
+    "height_drop_palm_to_distal": -0.004277,
+    "notch_depth_mean": 0.000391,
+    "pair_notch_mean": 0.000634,
+    "valley_zmax": [
+     0.005631,
+     0.00569,
+     0.004914
+    ],
+    "ymax_by_z_0.18_0.24": [
+     0.003876,
+     0.005131,
+     0.005592,
+     0.006544,
+     0.009408,
+     0.007342,
+     0.007592
+    ]
+   },
+   "palm": {
+    "hypothenar": {
+     "centre": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "span": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "volume_proxy": 0.0
+    },
+    "palm-heel": {
+     "centre": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "span": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "volume_proxy": 0.0
+    },
+    "palm_span": [
+     0.001213,
+     5.5e-05,
+     0.0
+    ],
+    "thenar": {
+     "centre": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "long_axis_vs_thumb_deg": -0.000973,
+     "span": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "volume_proxy": 0.0
+    },
+    "thumb-base": {
+     "centre": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "span": [
+      0.005672,
+      0.00304,
+      0.003115
+     ],
+     "volume_proxy": 7.4e-05
+    },
+    "wrist": {
+     "centre": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "span": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "volume_proxy": 0.0
+    },
+    "wrist_palm_z_overlap": 0.0
+   },
+   "thumb": {
+    "across_over_deep_prox": 0.057258,
+    "belly_over_ip_joint": -0.006061,
+    "belly_over_mcp_joint": 0.006303,
+    "centre": [
+     -5.6e-05,
+     9.9e-05,
+     -2.5e-05
+    ],
+    "path_length": 0.000115,
+    "prox_width_over_seg": 0.073633,
+    "ring_depths": [
+     0.001995,
+     0.00267,
+     0.001595,
+     0.002266,
+     0.001979,
+     0.003074,
+     0.002643,
+     0.004315,
+     0.004918
+    ],
+    "ring_widths": [
+     0.006046,
+     0.006627,
+     0.005269,
+     0.006711,
+     0.005665,
+     0.006499,
+     0.00552,
+     0.006905,
+     0.006761
+    ],
+    "span": [
+     0.002546,
+     0.002944,
+     0.004968
+    ],
+    "tip_over_prox_width": 0.054065,
+    "verts": 0
+   },
+   "thumb_style": {
+    "across_over_deep": [
+     0.057266,
+     0.077216,
+     0.070791
+    ],
+    "belly_over_ip_joint": -0.006061,
+    "belly_over_mcp_joint": 0.006303,
+    "chord_deviation_max": -7e-06,
+    "chord_deviation_over_length": -5.9e-05,
+    "ip_bend_deg": -0.074338,
+    "mcp_bend_deg": 0.03312,
+    "paddle_distal_over_prox": 0.024487,
+    "path_length": 0.000115,
+    "prox_width": 0.006627,
+    "ring_depths": [
+     0.001995,
+     0.00267,
+     0.001595,
+     0.002266,
+     0.001979,
+     0.003074,
+     0.002643,
+     0.004315,
+     0.004918
+    ],
+    "ring_widths": [
+     0.006046,
+     0.006627,
+     0.005269,
+     0.006711,
+     0.005665,
+     0.006499,
+     0.00552,
+     0.006905,
+     0.006761
+    ],
+    "span": [
+     0.002546,
+     0.002944,
+     0.004968
+    ],
+    "taper_step_max_drop": -0.003965,
+    "taper_step_min": 0.003965,
+    "tip_fullness_ring7_over_ring6": 0.060005,
+    "tip_over_prox_width": 0.054065
+   },
+   "verts": 0
+  },
+  "lod": {
+   "detail_0.4": {
+    "bridge_verts": 0,
+    "faces": 0,
+    "verts": 0
+   },
+   "detail_0.6": {
+    "bridge_verts": 0,
+    "faces": 0,
+    "verts": 0
+   },
+   "detail_1.0": {
+    "bridge_verts": 0,
+    "faces": 0,
+    "verts": 0
+   }
+  }
+ },
+ "envelope_identical": true
+}

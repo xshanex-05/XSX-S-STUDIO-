@@ -1,0 +1,2423 @@
+{
+  "proof": "cycle3 dialogue timing, silent, synthetic test wav (sine bursts + silence, NOT voice)",
+  "line": "The city never sleeps. But tonight, it blinked.",
+  "ground_truth_spans": [
+    [
+      0.3,
+      1.55
+    ],
+    [
+      1.9,
+      2.8
+    ],
+    [
+      3.15,
+      4.45
+    ]
+  ],
+  "detected_spans": [
+    [
+      0.2985,
+      1.551
+    ],
+    [
+      1.8985,
+      2.801
+    ],
+    [
+      3.1485,
+      4.4535
+    ]
+  ],
+  "onset_error_ms": [
+    -1.5,
+    -1.5,
+    -1.5
+  ],
+  "align_report": {
+    "spans": [
+      [
+        0.2985,
+        1.551
+      ],
+      [
+        1.8985,
+        2.801
+      ],
+      [
+        3.1485,
+        4.4535
+      ]
+    ],
+    "onsets": [
+      0.2985,
+      1.8985,
+      3.1485
+    ],
+    "noise_floor": 0.0,
+    "peak": 0.53533,
+    "method": "phrase-to-span warp",
+    "aligned": true,
+    "phrases": 3
+  },
+  "script_timeline": {
+    "fps": 24,
+    "duration": 3.6212,
+    "coarticulation": 0.05,
+    "segments": [
+      {
+        "t_start": 0.0,
+        "t_end": 0.07,
+        "viseme": "I",
+        "weight": 0.65,
+        "jaw_open": 0.143,
+        "phoneme": "DH",
+        "word": "The city never sleeps.",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 0.07,
+        "t_end": 0.1384,
+        "viseme": "A",
+        "weight": 0.807,
+        "jaw_open": 0.686,
+        "phoneme": "AH",
+        "word": "The city never sleeps.",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 0.1384,
+        "t_end": 0.2334,
+        "viseme": "I",
+        "weight": 0.7,
+        "jaw_open": 0.154,
+        "phoneme": "S",
+        "word": "The city never sleeps.",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 0.2334,
+        "t_end": 0.3439,
+        "viseme": "I",
+        "weight": 1.0,
+        "jaw_open": 0.22,
+        "phoneme": "IH",
+        "word": "The city never sleeps.",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 0.3439,
+        "t_end": 0.4089,
+        "viseme": "E",
+        "weight": 0.6,
+        "jaw_open": 0.21,
+        "phoneme": "T",
+        "word": "The city never sleeps.",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 0.4089,
+        "t_end": 0.4845,
+        "viseme": "I",
+        "weight": 0.807,
+        "jaw_open": 0.178,
+        "phoneme": "IY",
+        "word": "The city never sleeps.",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 0.4845,
+        "t_end": 0.5595,
+        "viseme": "E",
+        "weight": 0.7,
+        "jaw_open": 0.245,
+        "phoneme": "N",
+        "word": "The city never sleeps.",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 0.5595,
+        "t_end": 0.6895,
+        "viseme": "E",
+        "weight": 1.0,
+        "jaw_open": 0.35,
+        "phoneme": "EH",
+        "word": "The city never sleeps.",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 0.6895,
+        "t_end": 0.7695,
+        "viseme": "FV",
+        "weight": 0.9,
+        "jaw_open": 0.162,
+        "phoneme": "V",
+        "word": "The city never sleeps.",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 0.7695,
+        "t_end": 0.8487,
+        "viseme": "E",
+        "weight": 0.765,
+        "jaw_open": 0.268,
+        "phoneme": "ER",
+        "word": "The city never sleeps.",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 0.8487,
+        "t_end": 0.9437,
+        "viseme": "I",
+        "weight": 0.7,
+        "jaw_open": 0.154,
+        "phoneme": "S",
+        "word": "The city never sleeps.",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 0.9437,
+        "t_end": 1.0137,
+        "viseme": "E",
+        "weight": 0.65,
+        "jaw_open": 0.227,
+        "phoneme": "L",
+        "word": "The city never sleeps.",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 1.0137,
+        "t_end": 1.1502,
+        "viseme": "I",
+        "weight": 1.0,
+        "jaw_open": 0.22,
+        "phoneme": "IY",
+        "word": "The city never sleeps.",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 1.1502,
+        "t_end": 1.2252,
+        "viseme": "MBP",
+        "weight": 1.0,
+        "jaw_open": 0.0,
+        "phoneme": "P",
+        "word": "The city never sleeps.",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 1.2252,
+        "t_end": 1.3202,
+        "viseme": "I",
+        "weight": 0.7,
+        "jaw_open": 0.154,
+        "phoneme": "S",
+        "word": "The city never sleeps.",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 1.3202,
+        "t_end": 1.7002,
+        "viseme": "rest",
+        "weight": 0.85,
+        "jaw_open": 0.0,
+        "phoneme": ".",
+        "word": "The city never sleeps.",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 1.7002,
+        "t_end": 1.7702,
+        "viseme": "MBP",
+        "weight": 1.0,
+        "jaw_open": 0.0,
+        "phoneme": "B",
+        "word": "But",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 1.7702,
+        "t_end": 1.8652,
+        "viseme": "A",
+        "weight": 0.95,
+        "jaw_open": 0.807,
+        "phoneme": "AH",
+        "word": "But",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 1.8652,
+        "t_end": 1.9302,
+        "viseme": "E",
+        "weight": 0.6,
+        "jaw_open": 0.21,
+        "phoneme": "T",
+        "word": "But",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 1.9482,
+        "t_end": 2.0132,
+        "viseme": "E",
+        "weight": 0.6,
+        "jaw_open": 0.21,
+        "phoneme": "T",
+        "word": "tonight",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 2.0132,
+        "t_end": 2.1282,
+        "viseme": "A",
+        "weight": 1.0,
+        "jaw_open": 0.85,
+        "phoneme": "AA",
+        "word": "tonight",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 2.1282,
+        "t_end": 2.2032,
+        "viseme": "E",
+        "weight": 0.7,
+        "jaw_open": 0.245,
+        "phoneme": "N",
+        "word": "tonight",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 2.2032,
+        "t_end": 2.2882,
+        "viseme": "I",
+        "weight": 0.9,
+        "jaw_open": 0.198,
+        "phoneme": "IH",
+        "word": "tonight",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 2.2882,
+        "t_end": 2.3532,
+        "viseme": "E",
+        "weight": 0.6,
+        "jaw_open": 0.21,
+        "phoneme": "T",
+        "word": "tonight",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 2.3532,
+        "t_end": 2.5332,
+        "viseme": "closed",
+        "weight": 0.85,
+        "jaw_open": 0.0,
+        "phoneme": ",",
+        "word": "",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 2.5332,
+        "t_end": 2.6182,
+        "viseme": "I",
+        "weight": 0.9,
+        "jaw_open": 0.198,
+        "phoneme": "IH",
+        "word": "it",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 2.6182,
+        "t_end": 2.6832,
+        "viseme": "E",
+        "weight": 0.6,
+        "jaw_open": 0.21,
+        "phoneme": "T",
+        "word": "it",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 2.7012,
+        "t_end": 2.7712,
+        "viseme": "MBP",
+        "weight": 1.0,
+        "jaw_open": 0.0,
+        "phoneme": "B",
+        "word": "blinked",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 2.7712,
+        "t_end": 2.8412,
+        "viseme": "E",
+        "weight": 0.65,
+        "jaw_open": 0.227,
+        "phoneme": "L",
+        "word": "blinked",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 2.8412,
+        "t_end": 2.9262,
+        "viseme": "I",
+        "weight": 0.9,
+        "jaw_open": 0.198,
+        "phoneme": "IH",
+        "word": "blinked",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 2.9262,
+        "t_end": 3.0112,
+        "viseme": "E",
+        "weight": 0.65,
+        "jaw_open": 0.227,
+        "phoneme": "NG",
+        "word": "blinked",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 3.0112,
+        "t_end": 3.0812,
+        "viseme": "E",
+        "weight": 0.55,
+        "jaw_open": 0.193,
+        "phoneme": "K",
+        "word": "blinked",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 3.0812,
+        "t_end": 3.1812,
+        "viseme": "E",
+        "weight": 0.95,
+        "jaw_open": 0.332,
+        "phoneme": "EH",
+        "word": "blinked",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 3.1812,
+        "t_end": 3.2412,
+        "viseme": "E",
+        "weight": 0.55,
+        "jaw_open": 0.193,
+        "phoneme": "D",
+        "word": "blinked",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 3.2412,
+        "t_end": 3.6212,
+        "viseme": "rest",
+        "weight": 0.85,
+        "jaw_open": 0.0,
+        "phoneme": ".",
+        "word": "",
+        "speaker": "detective"
+      }
+    ],
+    "dialogue_track": [
+      [
+        0.0,
+        "I"
+      ],
+      [
+        0.07,
+        "A"
+      ],
+      [
+        0.1384,
+        "I"
+      ],
+      [
+        0.3439,
+        "E"
+      ],
+      [
+        0.4089,
+        "I"
+      ],
+      [
+        0.4845,
+        "E"
+      ],
+      [
+        0.6895,
+        "FV"
+      ],
+      [
+        0.7695,
+        "E"
+      ],
+      [
+        0.8487,
+        "I"
+      ],
+      [
+        0.9437,
+        "E"
+      ],
+      [
+        1.0137,
+        "I"
+      ],
+      [
+        1.1502,
+        "MBP"
+      ],
+      [
+        1.2252,
+        "I"
+      ],
+      [
+        1.3202,
+        "rest"
+      ],
+      [
+        1.7002,
+        "MBP"
+      ],
+      [
+        1.7702,
+        "A"
+      ],
+      [
+        1.8652,
+        "E"
+      ],
+      [
+        2.0132,
+        "A"
+      ],
+      [
+        2.1282,
+        "E"
+      ],
+      [
+        2.2032,
+        "I"
+      ],
+      [
+        2.2882,
+        "E"
+      ],
+      [
+        2.3532,
+        "closed"
+      ],
+      [
+        2.5332,
+        "I"
+      ],
+      [
+        2.6182,
+        "E"
+      ],
+      [
+        2.7012,
+        "MBP"
+      ],
+      [
+        2.7712,
+        "E"
+      ],
+      [
+        2.8412,
+        "I"
+      ],
+      [
+        2.9262,
+        "E"
+      ],
+      [
+        3.2412,
+        "rest"
+      ]
+    ]
+  },
+  "aligned_timeline": {
+    "fps": 24,
+    "duration": 4.5735,
+    "coarticulation": 0.05,
+    "segments": [
+      {
+        "t_start": 0.0,
+        "t_end": 0.2485,
+        "viseme": "rest",
+        "weight": 0.8,
+        "jaw_open": 0.0,
+        "phoneme": "SIL",
+        "word": "",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 0.2485,
+        "t_end": 0.2985,
+        "viseme": "MBP",
+        "weight": 0.95,
+        "jaw_open": 0.0,
+        "phoneme": "MBP-boundary",
+        "word": "",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 0.2985,
+        "t_end": 0.3649,
+        "viseme": "I",
+        "weight": 0.65,
+        "jaw_open": 0.143,
+        "phoneme": "DH",
+        "word": "The city never sleeps.",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 0.3649,
+        "t_end": 0.4298,
+        "viseme": "A",
+        "weight": 0.807,
+        "jaw_open": 0.686,
+        "phoneme": "AH",
+        "word": "The city never sleeps.",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 0.4298,
+        "t_end": 0.5199,
+        "viseme": "I",
+        "weight": 0.7,
+        "jaw_open": 0.154,
+        "phoneme": "S",
+        "word": "The city never sleeps.",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 0.5199,
+        "t_end": 0.6248,
+        "viseme": "I",
+        "weight": 1.0,
+        "jaw_open": 0.22,
+        "phoneme": "IH",
+        "word": "The city never sleeps.",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 0.6248,
+        "t_end": 0.6864,
+        "viseme": "E",
+        "weight": 0.6,
+        "jaw_open": 0.21,
+        "phoneme": "T",
+        "word": "The city never sleeps.",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 0.6864,
+        "t_end": 0.7582,
+        "viseme": "I",
+        "weight": 0.807,
+        "jaw_open": 0.178,
+        "phoneme": "IY",
+        "word": "The city never sleeps.",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 0.7582,
+        "t_end": 0.8293,
+        "viseme": "E",
+        "weight": 0.7,
+        "jaw_open": 0.245,
+        "phoneme": "N",
+        "word": "The city never sleeps.",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 0.8293,
+        "t_end": 0.9526,
+        "viseme": "E",
+        "weight": 1.0,
+        "jaw_open": 0.35,
+        "phoneme": "EH",
+        "word": "The city never sleeps.",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 0.9526,
+        "t_end": 1.0285,
+        "viseme": "FV",
+        "weight": 0.9,
+        "jaw_open": 0.162,
+        "phoneme": "V",
+        "word": "The city never sleeps.",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 1.0285,
+        "t_end": 1.1037,
+        "viseme": "E",
+        "weight": 0.765,
+        "jaw_open": 0.268,
+        "phoneme": "ER",
+        "word": "The city never sleeps.",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 1.1037,
+        "t_end": 1.1938,
+        "viseme": "I",
+        "weight": 0.7,
+        "jaw_open": 0.154,
+        "phoneme": "S",
+        "word": "The city never sleeps.",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 1.1938,
+        "t_end": 1.2602,
+        "viseme": "E",
+        "weight": 0.65,
+        "jaw_open": 0.227,
+        "phoneme": "L",
+        "word": "The city never sleeps.",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 1.2602,
+        "t_end": 1.3897,
+        "viseme": "I",
+        "weight": 1.0,
+        "jaw_open": 0.22,
+        "phoneme": "IY",
+        "word": "The city never sleeps.",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 1.3897,
+        "t_end": 1.4609,
+        "viseme": "MBP",
+        "weight": 1.0,
+        "jaw_open": 0.0,
+        "phoneme": "P",
+        "word": "The city never sleeps.",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 1.4609,
+        "t_end": 1.551,
+        "viseme": "I",
+        "weight": 0.7,
+        "jaw_open": 0.154,
+        "phoneme": "S",
+        "word": "The city never sleeps.",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 1.551,
+        "t_end": 1.8985,
+        "viseme": "rest",
+        "weight": 0.8,
+        "jaw_open": 0.0,
+        "phoneme": "SIL",
+        "word": "",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 1.8985,
+        "t_end": 1.9952,
+        "viseme": "MBP",
+        "weight": 1.0,
+        "jaw_open": 0.0,
+        "phoneme": "B",
+        "word": "But",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 1.9952,
+        "t_end": 2.1265,
+        "viseme": "A",
+        "weight": 0.95,
+        "jaw_open": 0.807,
+        "phoneme": "AH",
+        "word": "But",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 2.1265,
+        "t_end": 2.2164,
+        "viseme": "E",
+        "weight": 0.6,
+        "jaw_open": 0.21,
+        "phoneme": "T",
+        "word": "But",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 2.2164,
+        "t_end": 2.2413,
+        "viseme": "rest",
+        "weight": 0.8,
+        "jaw_open": 0.0,
+        "phoneme": "SIL",
+        "word": "",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 2.2413,
+        "t_end": 2.3311,
+        "viseme": "E",
+        "weight": 0.6,
+        "jaw_open": 0.21,
+        "phoneme": "T",
+        "word": "tonight",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 2.3311,
+        "t_end": 2.49,
+        "viseme": "A",
+        "weight": 1.0,
+        "jaw_open": 0.85,
+        "phoneme": "AA",
+        "word": "tonight",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 2.49,
+        "t_end": 2.5937,
+        "viseme": "E",
+        "weight": 0.7,
+        "jaw_open": 0.245,
+        "phoneme": "N",
+        "word": "tonight",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 2.5937,
+        "t_end": 2.7112,
+        "viseme": "I",
+        "weight": 0.9,
+        "jaw_open": 0.198,
+        "phoneme": "IH",
+        "word": "tonight",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 2.7112,
+        "t_end": 2.801,
+        "viseme": "E",
+        "weight": 0.6,
+        "jaw_open": 0.21,
+        "phoneme": "T",
+        "word": "tonight",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 2.801,
+        "t_end": 3.0985,
+        "viseme": "rest",
+        "weight": 0.8,
+        "jaw_open": 0.0,
+        "phoneme": "SIL",
+        "word": "",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 3.0985,
+        "t_end": 3.1485,
+        "viseme": "MBP",
+        "weight": 0.95,
+        "jaw_open": 0.0,
+        "phoneme": "MBP-boundary",
+        "word": "",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 3.1485,
+        "t_end": 3.3052,
+        "viseme": "I",
+        "weight": 0.9,
+        "jaw_open": 0.198,
+        "phoneme": "IH",
+        "word": "it",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 3.3052,
+        "t_end": 3.425,
+        "viseme": "E",
+        "weight": 0.6,
+        "jaw_open": 0.21,
+        "phoneme": "T",
+        "word": "it",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 3.425,
+        "t_end": 3.4582,
+        "viseme": "rest",
+        "weight": 0.8,
+        "jaw_open": 0.0,
+        "phoneme": "SIL",
+        "word": "",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 3.4582,
+        "t_end": 3.5872,
+        "viseme": "MBP",
+        "weight": 1.0,
+        "jaw_open": 0.0,
+        "phoneme": "B",
+        "word": "blinked",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 3.5872,
+        "t_end": 3.7162,
+        "viseme": "E",
+        "weight": 0.65,
+        "jaw_open": 0.227,
+        "phoneme": "L",
+        "word": "blinked",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 3.7162,
+        "t_end": 3.8729,
+        "viseme": "I",
+        "weight": 0.9,
+        "jaw_open": 0.198,
+        "phoneme": "IH",
+        "word": "blinked",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 3.8729,
+        "t_end": 4.0296,
+        "viseme": "E",
+        "weight": 0.65,
+        "jaw_open": 0.227,
+        "phoneme": "NG",
+        "word": "blinked",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 4.0296,
+        "t_end": 4.1586,
+        "viseme": "E",
+        "weight": 0.55,
+        "jaw_open": 0.193,
+        "phoneme": "K",
+        "word": "blinked",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 4.1586,
+        "t_end": 4.3429,
+        "viseme": "E",
+        "weight": 0.95,
+        "jaw_open": 0.332,
+        "phoneme": "EH",
+        "word": "blinked",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 4.3429,
+        "t_end": 4.4535,
+        "viseme": "E",
+        "weight": 0.55,
+        "jaw_open": 0.193,
+        "phoneme": "D",
+        "word": "blinked",
+        "speaker": "detective"
+      },
+      {
+        "t_start": 4.4535,
+        "t_end": 4.5735,
+        "viseme": "closed",
+        "weight": 0.85,
+        "jaw_open": 0.0,
+        "phoneme": "SIL-end",
+        "word": "",
+        "speaker": ""
+      }
+    ],
+    "dialogue_track": [
+      [
+        0.0,
+        "rest"
+      ],
+      [
+        0.2485,
+        "MBP"
+      ],
+      [
+        0.2985,
+        "I"
+      ],
+      [
+        0.3649,
+        "A"
+      ],
+      [
+        0.4298,
+        "I"
+      ],
+      [
+        0.6248,
+        "E"
+      ],
+      [
+        0.6864,
+        "I"
+      ],
+      [
+        0.7582,
+        "E"
+      ],
+      [
+        0.9526,
+        "FV"
+      ],
+      [
+        1.0285,
+        "E"
+      ],
+      [
+        1.1037,
+        "I"
+      ],
+      [
+        1.1938,
+        "E"
+      ],
+      [
+        1.2602,
+        "I"
+      ],
+      [
+        1.3897,
+        "MBP"
+      ],
+      [
+        1.4609,
+        "I"
+      ],
+      [
+        1.551,
+        "rest"
+      ],
+      [
+        1.8985,
+        "MBP"
+      ],
+      [
+        1.9952,
+        "A"
+      ],
+      [
+        2.1265,
+        "E"
+      ],
+      [
+        2.2164,
+        "rest"
+      ],
+      [
+        2.2413,
+        "E"
+      ],
+      [
+        2.3311,
+        "A"
+      ],
+      [
+        2.49,
+        "E"
+      ],
+      [
+        2.5937,
+        "I"
+      ],
+      [
+        2.7112,
+        "E"
+      ],
+      [
+        2.801,
+        "rest"
+      ],
+      [
+        3.0985,
+        "MBP"
+      ],
+      [
+        3.1485,
+        "I"
+      ],
+      [
+        3.3052,
+        "E"
+      ],
+      [
+        3.425,
+        "rest"
+      ],
+      [
+        3.4582,
+        "MBP"
+      ],
+      [
+        3.5872,
+        "E"
+      ],
+      [
+        3.7162,
+        "I"
+      ],
+      [
+        3.8729,
+        "E"
+      ],
+      [
+        4.4535,
+        "closed"
+      ]
+    ]
+  },
+  "aligned_frames_24fps": [
+    {
+      "frame": 0,
+      "t": 0.0,
+      "viseme": "rest",
+      "weight": 0.4,
+      "jaw_open": 0.0,
+      "weights": {
+        "rest": 0.4
+      }
+    },
+    {
+      "frame": 1,
+      "t": 0.0417,
+      "viseme": "rest",
+      "weight": 0.8,
+      "jaw_open": 0.0,
+      "weights": {
+        "rest": 0.8
+      }
+    },
+    {
+      "frame": 2,
+      "t": 0.0833,
+      "viseme": "rest",
+      "weight": 0.8,
+      "jaw_open": 0.0,
+      "weights": {
+        "rest": 0.8
+      }
+    },
+    {
+      "frame": 3,
+      "t": 0.125,
+      "viseme": "rest",
+      "weight": 0.8,
+      "jaw_open": 0.0,
+      "weights": {
+        "rest": 0.8
+      }
+    },
+    {
+      "frame": 4,
+      "t": 0.1667,
+      "viseme": "rest",
+      "weight": 0.8,
+      "jaw_open": 0.0,
+      "weights": {
+        "rest": 0.8
+      }
+    },
+    {
+      "frame": 5,
+      "t": 0.2083,
+      "viseme": "rest",
+      "weight": 0.8,
+      "jaw_open": 0.0,
+      "weights": {
+        "rest": 0.8
+      }
+    },
+    {
+      "frame": 6,
+      "t": 0.25,
+      "viseme": "MBP",
+      "weight": 0.5716,
+      "jaw_open": 0.0,
+      "weights": {
+        "rest": 0.364,
+        "MBP": 0.572
+      }
+    },
+    {
+      "frame": 7,
+      "t": 0.2917,
+      "viseme": "MBP",
+      "weight": 0.7771,
+      "jaw_open": 0.0127,
+      "weights": {
+        "MBP": 0.777,
+        "I": 0.164
+      }
+    },
+    {
+      "frame": 8,
+      "t": 0.3333,
+      "viseme": "I",
+      "weight": 0.65,
+      "jaw_open": 0.1096,
+      "weights": {
+        "I": 0.65
+      }
+    },
+    {
+      "frame": 9,
+      "t": 0.375,
+      "viseme": "A",
+      "weight": 0.6895,
+      "jaw_open": 0.6079,
+      "weights": {
+        "I": 0.099,
+        "A": 0.69
+      }
+    },
+    {
+      "frame": 10,
+      "t": 0.4167,
+      "viseme": "A",
+      "weight": 0.7504,
+      "jaw_open": 0.6597,
+      "weights": {
+        "A": 0.75,
+        "I": 0.1
+      }
+    },
+    {
+      "frame": 11,
+      "t": 0.4583,
+      "viseme": "I",
+      "weight": 0.7,
+      "jaw_open": 0.154,
+      "weights": {
+        "I": 0.7
+      }
+    },
+    {
+      "frame": 12,
+      "t": 0.5,
+      "viseme": "I",
+      "weight": 0.6799,
+      "jaw_open": 0.1189,
+      "weights": {
+        "I": 0.68
+      }
+    },
+    {
+      "frame": 13,
+      "t": 0.5417,
+      "viseme": "I",
+      "weight": 0.9878,
+      "jaw_open": 0.155,
+      "weights": {
+        "I": 0.988
+      }
+    },
+    {
+      "frame": 14,
+      "t": 0.5833,
+      "viseme": "I",
+      "weight": 1.0,
+      "jaw_open": 0.1821,
+      "weights": {
+        "I": 1.0
+      }
+    },
+    {
+      "frame": 15,
+      "t": 0.625,
+      "viseme": "I",
+      "weight": 0.4929,
+      "jaw_open": 0.2155,
+      "weights": {
+        "I": 0.493,
+        "E": 0.306
+      }
+    },
+    {
+      "frame": 16,
+      "t": 0.6667,
+      "viseme": "E",
+      "weight": 0.6,
+      "jaw_open": 0.2109,
+      "weights": {
+        "E": 0.6,
+        "I": 0.004
+      }
+    },
+    {
+      "frame": 17,
+      "t": 0.7083,
+      "viseme": "I",
+      "weight": 0.8075,
+      "jaw_open": 0.1777,
+      "weights": {
+        "I": 0.807
+      }
+    },
+    {
+      "frame": 18,
+      "t": 0.75,
+      "viseme": "I",
+      "weight": 0.6223,
+      "jaw_open": 0.1411,
+      "weights": {
+        "I": 0.622,
+        "E": 0.159
+      }
+    },
+    {
+      "frame": 19,
+      "t": 0.7917,
+      "viseme": "E",
+      "weight": 0.7,
+      "jaw_open": 0.1752,
+      "weights": {
+        "E": 0.7
+      }
+    },
+    {
+      "frame": 20,
+      "t": 0.8333,
+      "viseme": "E",
+      "weight": 0.6197,
+      "jaw_open": 0.2021,
+      "weights": {
+        "E": 0.62
+      }
+    },
+    {
+      "frame": 21,
+      "t": 0.875,
+      "viseme": "E",
+      "weight": 1.0,
+      "jaw_open": 0.35,
+      "weights": {
+        "E": 1.0
+      }
+    },
+    {
+      "frame": 22,
+      "t": 0.9167,
+      "viseme": "E",
+      "weight": 1.0,
+      "jaw_open": 0.35,
+      "weights": {
+        "E": 1.0
+      }
+    },
+    {
+      "frame": 23,
+      "t": 0.9583,
+      "viseme": "FV",
+      "weight": 0.7681,
+      "jaw_open": 0.2146,
+      "weights": {
+        "E": 0.332,
+        "FV": 0.768
+      }
+    },
+    {
+      "frame": 24,
+      "t": 1.0,
+      "viseme": "FV",
+      "weight": 0.9,
+      "jaw_open": 0.1168,
+      "weights": {
+        "FV": 0.9
+      }
+    },
+    {
+      "frame": 25,
+      "t": 1.0417,
+      "viseme": "E",
+      "weight": 0.6788,
+      "jaw_open": 0.178,
+      "weights": {
+        "FV": 0.01,
+        "E": 0.679
+      }
+    },
+    {
+      "frame": 26,
+      "t": 1.0833,
+      "viseme": "E",
+      "weight": 0.7597,
+      "jaw_open": 0.2697,
+      "weights": {
+        "E": 0.76,
+        "I": 0.017
+      }
+    },
+    {
+      "frame": 27,
+      "t": 1.125,
+      "viseme": "I",
+      "weight": 0.6892,
+      "jaw_open": 0.1516,
+      "weights": {
+        "I": 0.689
+      }
+    },
+    {
+      "frame": 28,
+      "t": 1.1667,
+      "viseme": "I",
+      "weight": 0.7,
+      "jaw_open": 0.154,
+      "weights": {
+        "I": 0.7
+      }
+    },
+    {
+      "frame": 29,
+      "t": 1.2083,
+      "viseme": "E",
+      "weight": 0.6175,
+      "jaw_open": 0.1902,
+      "weights": {
+        "I": 0.079,
+        "E": 0.617
+      }
+    },
+    {
+      "frame": 30,
+      "t": 1.25,
+      "viseme": "E",
+      "weight": 0.5531,
+      "jaw_open": 0.1693,
+      "weights": {
+        "E": 0.553,
+        "I": 0.211
+      }
+    },
+    {
+      "frame": 31,
+      "t": 1.2917,
+      "viseme": "I",
+      "weight": 1.0,
+      "jaw_open": 0.1744,
+      "weights": {
+        "I": 1.0
+      }
+    },
+    {
+      "frame": 32,
+      "t": 1.3333,
+      "viseme": "I",
+      "weight": 1.0,
+      "jaw_open": 0.22,
+      "weights": {
+        "I": 1.0
+      }
+    },
+    {
+      "frame": 33,
+      "t": 1.375,
+      "viseme": "I",
+      "weight": 0.8905,
+      "jaw_open": 0.1959,
+      "weights": {
+        "I": 0.891
+      }
+    },
+    {
+      "frame": 34,
+      "t": 1.4167,
+      "viseme": "MBP",
+      "weight": 1.0,
+      "jaw_open": 0.0,
+      "weights": {
+        "MBP": 1.0
+      }
+    },
+    {
+      "frame": 35,
+      "t": 1.4583,
+      "viseme": "MBP",
+      "weight": 0.6257,
+      "jaw_open": 0.0501,
+      "weights": {
+        "MBP": 0.626,
+        "I": 0.297
+      }
+    },
+    {
+      "frame": 36,
+      "t": 1.5,
+      "viseme": "I",
+      "weight": 0.7,
+      "jaw_open": 0.1105,
+      "weights": {
+        "I": 0.7
+      }
+    },
+    {
+      "frame": 37,
+      "t": 1.5417,
+      "viseme": "I",
+      "weight": 0.5369,
+      "jaw_open": 0.0938,
+      "weights": {
+        "I": 0.537,
+        "rest": 0.186
+      }
+    },
+    {
+      "frame": 38,
+      "t": 1.5833,
+      "viseme": "rest",
+      "weight": 0.8,
+      "jaw_open": 0.0,
+      "weights": {
+        "rest": 0.8
+      }
+    },
+    {
+      "frame": 39,
+      "t": 1.625,
+      "viseme": "rest",
+      "weight": 0.8,
+      "jaw_open": 0.0,
+      "weights": {
+        "rest": 0.8
+      }
+    },
+    {
+      "frame": 40,
+      "t": 1.6667,
+      "viseme": "rest",
+      "weight": 0.8,
+      "jaw_open": 0.0,
+      "weights": {
+        "rest": 0.8
+      }
+    },
+    {
+      "frame": 41,
+      "t": 1.7083,
+      "viseme": "rest",
+      "weight": 0.8,
+      "jaw_open": 0.0,
+      "weights": {
+        "rest": 0.8
+      }
+    },
+    {
+      "frame": 42,
+      "t": 1.75,
+      "viseme": "rest",
+      "weight": 0.8,
+      "jaw_open": 0.0,
+      "weights": {
+        "rest": 0.8
+      }
+    },
+    {
+      "frame": 43,
+      "t": 1.7917,
+      "viseme": "rest",
+      "weight": 0.8,
+      "jaw_open": 0.0,
+      "weights": {
+        "rest": 0.8
+      }
+    },
+    {
+      "frame": 44,
+      "t": 1.8333,
+      "viseme": "rest",
+      "weight": 0.8,
+      "jaw_open": 0.0,
+      "weights": {
+        "rest": 0.8
+      }
+    },
+    {
+      "frame": 45,
+      "t": 1.875,
+      "viseme": "rest",
+      "weight": 0.7979,
+      "jaw_open": 0.0,
+      "weights": {
+        "rest": 0.798
+      }
+    },
+    {
+      "frame": 46,
+      "t": 1.9167,
+      "viseme": "MBP",
+      "weight": 1.0,
+      "jaw_open": 0.0,
+      "weights": {
+        "rest": 0.041,
+        "MBP": 1.0
+      }
+    },
+    {
+      "frame": 47,
+      "t": 1.9583,
+      "viseme": "MBP",
+      "weight": 1.0,
+      "jaw_open": 0.0,
+      "weights": {
+        "MBP": 1.0
+      }
+    },
+    {
+      "frame": 48,
+      "t": 2.0,
+      "viseme": "A",
+      "weight": 0.6089,
+      "jaw_open": 0.5175,
+      "weights": {
+        "MBP": 0.27,
+        "A": 0.609
+      }
+    },
+    {
+      "frame": 49,
+      "t": 2.0417,
+      "viseme": "A",
+      "weight": 0.95,
+      "jaw_open": 0.8075,
+      "weights": {
+        "A": 0.95
+      }
+    },
+    {
+      "frame": 50,
+      "t": 2.0833,
+      "viseme": "A",
+      "weight": 0.95,
+      "jaw_open": 0.7345,
+      "weights": {
+        "A": 0.95
+      }
+    },
+    {
+      "frame": 51,
+      "t": 2.125,
+      "viseme": "A",
+      "weight": 0.5189,
+      "jaw_open": 0.3855,
+      "weights": {
+        "A": 0.519,
+        "E": 0.272
+      }
+    },
+    {
+      "frame": 52,
+      "t": 2.1667,
+      "viseme": "E",
+      "weight": 0.6,
+      "jaw_open": 0.1579,
+      "weights": {
+        "E": 0.6
+      }
+    },
+    {
+      "frame": 53,
+      "t": 2.2083,
+      "viseme": "E",
+      "weight": 0.4398,
+      "jaw_open": 0.1539,
+      "weights": {
+        "E": 0.44
+      }
+    },
+    {
+      "frame": 54,
+      "t": 2.25,
+      "viseme": "E",
+      "weight": 0.451,
+      "jaw_open": 0.1578,
+      "weights": {
+        "E": 0.451
+      }
+    },
+    {
+      "frame": 55,
+      "t": 2.2917,
+      "viseme": "E",
+      "weight": 0.6,
+      "jaw_open": 0.21,
+      "weights": {
+        "E": 0.6
+      }
+    },
+    {
+      "frame": 56,
+      "t": 2.3333,
+      "viseme": "A",
+      "weight": 0.5671,
+      "jaw_open": 0.466,
+      "weights": {
+        "E": 0.26,
+        "A": 0.567
+      }
+    },
+    {
+      "frame": 57,
+      "t": 2.375,
+      "viseme": "A",
+      "weight": 1.0,
+      "jaw_open": 0.6009,
+      "weights": {
+        "A": 1.0
+      }
+    },
+    {
+      "frame": 58,
+      "t": 2.4167,
+      "viseme": "A",
+      "weight": 1.0,
+      "jaw_open": 0.6749,
+      "weights": {
+        "A": 1.0
+      }
+    },
+    {
+      "frame": 59,
+      "t": 2.4583,
+      "viseme": "A",
+      "weight": 1.0,
+      "jaw_open": 0.85,
+      "weights": {
+        "A": 1.0
+      }
+    },
+    {
+      "frame": 60,
+      "t": 2.5,
+      "viseme": "E",
+      "weight": 0.5482,
+      "jaw_open": 0.3762,
+      "weights": {
+        "A": 0.217,
+        "E": 0.548
+      }
+    },
+    {
+      "frame": 61,
+      "t": 2.5417,
+      "viseme": "E",
+      "weight": 0.7,
+      "jaw_open": 0.245,
+      "weights": {
+        "E": 0.7
+      }
+    },
+    {
+      "frame": 62,
+      "t": 2.5833,
+      "viseme": "E",
+      "weight": 0.555,
+      "jaw_open": 0.1779,
+      "weights": {
+        "E": 0.555,
+        "I": 0.186
+      }
+    },
+    {
+      "frame": 63,
+      "t": 2.625,
+      "viseme": "I",
+      "weight": 0.9,
+      "jaw_open": 0.1419,
+      "weights": {
+        "I": 0.9
+      }
+    },
+    {
+      "frame": 64,
+      "t": 2.6667,
+      "viseme": "I",
+      "weight": 0.9,
+      "jaw_open": 0.177,
+      "weights": {
+        "I": 0.9
+      }
+    },
+    {
+      "frame": 65,
+      "t": 2.7083,
+      "viseme": "I",
+      "weight": 0.5261,
+      "jaw_open": 0.203,
+      "weights": {
+        "I": 0.526,
+        "E": 0.249
+      }
+    },
+    {
+      "frame": 66,
+      "t": 2.75,
+      "viseme": "E",
+      "weight": 0.6,
+      "jaw_open": 0.21,
+      "weights": {
+        "E": 0.6
+      }
+    },
+    {
+      "frame": 67,
+      "t": 2.7917,
+      "viseme": "E",
+      "weight": 0.4602,
+      "jaw_open": 0.1419,
+      "weights": {
+        "E": 0.46,
+        "rest": 0.186
+      }
+    },
+    {
+      "frame": 68,
+      "t": 2.8333,
+      "viseme": "rest",
+      "weight": 0.8,
+      "jaw_open": 0.0,
+      "weights": {
+        "rest": 0.8
+      }
+    },
+    {
+      "frame": 69,
+      "t": 2.875,
+      "viseme": "rest",
+      "weight": 0.8,
+      "jaw_open": 0.0,
+      "weights": {
+        "rest": 0.8
+      }
+    },
+    {
+      "frame": 70,
+      "t": 2.9167,
+      "viseme": "rest",
+      "weight": 0.8,
+      "jaw_open": 0.0,
+      "weights": {
+        "rest": 0.8
+      }
+    },
+    {
+      "frame": 71,
+      "t": 2.9583,
+      "viseme": "rest",
+      "weight": 0.8,
+      "jaw_open": 0.0,
+      "weights": {
+        "rest": 0.8
+      }
+    },
+    {
+      "frame": 72,
+      "t": 3.0,
+      "viseme": "rest",
+      "weight": 0.8,
+      "jaw_open": 0.0,
+      "weights": {
+        "rest": 0.8
+      }
+    },
+    {
+      "frame": 73,
+      "t": 3.0417,
+      "viseme": "rest",
+      "weight": 0.8,
+      "jaw_open": 0.0,
+      "weights": {
+        "rest": 0.8
+      }
+    },
+    {
+      "frame": 74,
+      "t": 3.0833,
+      "viseme": "rest",
+      "weight": 0.7193,
+      "jaw_open": 0.0,
+      "weights": {
+        "rest": 0.719
+      }
+    },
+    {
+      "frame": 75,
+      "t": 3.125,
+      "viseme": "MBP",
+      "weight": 0.95,
+      "jaw_open": 0.0,
+      "weights": {
+        "MBP": 0.95
+      }
+    },
+    {
+      "frame": 76,
+      "t": 3.1667,
+      "viseme": "I",
+      "weight": 0.8542,
+      "jaw_open": 0.1349,
+      "weights": {
+        "I": 0.854
+      }
+    },
+    {
+      "frame": 77,
+      "t": 3.2083,
+      "viseme": "I",
+      "weight": 0.9,
+      "jaw_open": 0.1835,
+      "weights": {
+        "I": 0.9
+      }
+    },
+    {
+      "frame": 78,
+      "t": 3.25,
+      "viseme": "I",
+      "weight": 0.9,
+      "jaw_open": 0.198,
+      "weights": {
+        "I": 0.9
+      }
+    },
+    {
+      "frame": 79,
+      "t": 3.2917,
+      "viseme": "I",
+      "weight": 0.7792,
+      "jaw_open": 0.1996,
+      "weights": {
+        "I": 0.779,
+        "E": 0.081
+      }
+    },
+    {
+      "frame": 80,
+      "t": 3.3333,
+      "viseme": "E",
+      "weight": 0.6,
+      "jaw_open": 0.1926,
+      "weights": {
+        "E": 0.6
+      }
+    },
+    {
+      "frame": 81,
+      "t": 3.375,
+      "viseme": "E",
+      "weight": 0.6,
+      "jaw_open": 0.151,
+      "weights": {
+        "E": 0.6
+      }
+    },
+    {
+      "frame": 82,
+      "t": 3.4167,
+      "viseme": "E",
+      "weight": 0.4442,
+      "jaw_open": 0.1158,
+      "weights": {
+        "E": 0.444,
+        "rest": 0.015
+      }
+    },
+    {
+      "frame": 83,
+      "t": 3.4583,
+      "viseme": "MBP",
+      "weight": 0.5117,
+      "jaw_open": 0.0,
+      "weights": {
+        "rest": 0.39,
+        "MBP": 0.512
+      }
+    },
+    {
+      "frame": 84,
+      "t": 3.5,
+      "viseme": "MBP",
+      "weight": 1.0,
+      "jaw_open": 0.0,
+      "weights": {
+        "MBP": 1.0
+      }
+    },
+    {
+      "frame": 85,
+      "t": 3.5417,
+      "viseme": "MBP",
+      "weight": 1.0,
+      "jaw_open": 0.0,
+      "weights": {
+        "MBP": 1.0
+      }
+    },
+    {
+      "frame": 86,
+      "t": 3.5833,
+      "viseme": "MBP",
+      "weight": 0.6884,
+      "jaw_open": 0.0723,
+      "weights": {
+        "MBP": 0.688,
+        "E": 0.25
+      }
+    },
+    {
+      "frame": 87,
+      "t": 3.625,
+      "viseme": "E",
+      "weight": 0.65,
+      "jaw_open": 0.1626,
+      "weights": {
+        "E": 0.65
+      }
+    },
+    {
+      "frame": 88,
+      "t": 3.6667,
+      "viseme": "E",
+      "weight": 0.65,
+      "jaw_open": 0.182,
+      "weights": {
+        "E": 0.65
+      }
+    },
+    {
+      "frame": 89,
+      "t": 3.7083,
+      "viseme": "E",
+      "weight": 0.4735,
+      "jaw_open": 0.2195,
+      "weights": {
+        "E": 0.474,
+        "I": 0.244
+      }
+    },
+    {
+      "frame": 90,
+      "t": 3.75,
+      "viseme": "I",
+      "weight": 0.9,
+      "jaw_open": 0.198,
+      "weights": {
+        "I": 0.9
+      }
+    },
+    {
+      "frame": 91,
+      "t": 3.7917,
+      "viseme": "I",
+      "weight": 0.9,
+      "jaw_open": 0.198,
+      "weights": {
+        "I": 0.9
+      }
+    },
+    {
+      "frame": 92,
+      "t": 3.8333,
+      "viseme": "I",
+      "weight": 0.9,
+      "jaw_open": 0.1509,
+      "weights": {
+        "I": 0.9
+      }
+    },
+    {
+      "frame": 93,
+      "t": 3.875,
+      "viseme": "I",
+      "weight": 0.393,
+      "jaw_open": 0.1539,
+      "weights": {
+        "I": 0.393,
+        "E": 0.366
+      }
+    },
+    {
+      "frame": 94,
+      "t": 3.9167,
+      "viseme": "E",
+      "weight": 0.65,
+      "jaw_open": 0.2014,
+      "weights": {
+        "E": 0.65
+      }
+    },
+    {
+      "frame": 95,
+      "t": 3.9583,
+      "viseme": "E",
+      "weight": 0.65,
+      "jaw_open": 0.2275,
+      "weights": {
+        "E": 0.65
+      }
+    },
+    {
+      "frame": 96,
+      "t": 4.0,
+      "viseme": "E",
+      "weight": 0.65,
+      "jaw_open": 0.2275,
+      "weights": {
+        "E": 0.65
+      }
+    },
+    {
+      "frame": 97,
+      "t": 4.0417,
+      "viseme": "E",
+      "weight": 0.4592,
+      "jaw_open": 0.1545,
+      "weights": {
+        "E": 0.459
+      }
+    },
+    {
+      "frame": 98,
+      "t": 4.0833,
+      "viseme": "E",
+      "weight": 0.55,
+      "jaw_open": 0.1403,
+      "weights": {
+        "E": 0.55
+      }
+    },
+    {
+      "frame": 99,
+      "t": 4.125,
+      "viseme": "E",
+      "weight": 0.55,
+      "jaw_open": 0.1412,
+      "weights": {
+        "E": 0.55
+      }
+    },
+    {
+      "frame": 100,
+      "t": 4.1667,
+      "viseme": "E",
+      "weight": 0.6973,
+      "jaw_open": 0.2425,
+      "weights": {
+        "E": 0.697
+      }
+    },
+    {
+      "frame": 101,
+      "t": 4.2083,
+      "viseme": "E",
+      "weight": 0.95,
+      "jaw_open": 0.3325,
+      "weights": {
+        "E": 0.95
+      }
+    },
+    {
+      "frame": 102,
+      "t": 4.25,
+      "viseme": "E",
+      "weight": 0.95,
+      "jaw_open": 0.3325,
+      "weights": {
+        "E": 0.95
+      }
+    },
+    {
+      "frame": 103,
+      "t": 4.2917,
+      "viseme": "E",
+      "weight": 0.95,
+      "jaw_open": 0.2855,
+      "weights": {
+        "E": 0.95
+      }
+    },
+    {
+      "frame": 104,
+      "t": 4.3333,
+      "viseme": "E",
+      "weight": 0.7345,
+      "jaw_open": 0.1846,
+      "weights": {
+        "E": 0.735
+      }
+    },
+    {
+      "frame": 105,
+      "t": 4.375,
+      "viseme": "E",
+      "weight": 0.55,
+      "jaw_open": 0.1491,
+      "weights": {
+        "E": 0.55
+      }
+    },
+    {
+      "frame": 106,
+      "t": 4.4167,
+      "viseme": "E",
+      "weight": 0.55,
+      "jaw_open": 0.1925,
+      "weights": {
+        "E": 0.55
+      }
+    },
+    {
+      "frame": 107,
+      "t": 4.4583,
+      "viseme": "closed",
+      "weight": 0.6871,
+      "jaw_open": 0.0242,
+      "weights": {
+        "E": 0.196,
+        "closed": 0.687
+      }
+    },
+    {
+      "frame": 108,
+      "t": 4.5,
+      "viseme": "closed",
+      "weight": 0.85,
+      "jaw_open": 0.0,
+      "weights": {
+        "closed": 0.85
+      }
+    },
+    {
+      "frame": 109,
+      "t": 4.5417,
+      "viseme": "closed",
+      "weight": 0.85,
+      "jaw_open": 0.0,
+      "weights": {
+        "closed": 0.85
+      }
+    },
+    {
+      "frame": 110,
+      "t": 4.5833,
+      "viseme": "closed",
+      "weight": 0.067,
+      "jaw_open": 0.0,
+      "weights": {
+        "closed": 0.067
+      }
+    }
+  ],
+  "romanised_burmese_example": {
+    "text": "ma-ga-lar-bar / kyaung-tha hma",
+    "segments": [
+      {
+        "t_start": 0.0,
+        "t_end": 0.085,
+        "viseme": "MBP",
+        "weight": 1.0,
+        "jaw_open": 0.0,
+        "phoneme": "M",
+        "word": "ma-ga-lar-bar",
+        "speaker": ""
+      },
+      {
+        "t_start": 0.085,
+        "t_end": 0.18,
+        "viseme": "A",
+        "weight": 0.95,
+        "jaw_open": 0.807,
+        "phoneme": "AH",
+        "word": "ma-ga-lar-bar",
+        "speaker": ""
+      },
+      {
+        "t_start": 0.18,
+        "t_end": 0.245,
+        "viseme": "E",
+        "weight": 0.5,
+        "jaw_open": 0.175,
+        "phoneme": "G",
+        "word": "ma-ga-lar-bar",
+        "speaker": ""
+      },
+      {
+        "t_start": 0.245,
+        "t_end": 0.34,
+        "viseme": "A",
+        "weight": 0.95,
+        "jaw_open": 0.807,
+        "phoneme": "AH",
+        "word": "ma-ga-lar-bar",
+        "speaker": ""
+      },
+      {
+        "t_start": 0.34,
+        "t_end": 0.41,
+        "viseme": "E",
+        "weight": 0.65,
+        "jaw_open": 0.227,
+        "phoneme": "L",
+        "word": "ma-ga-lar-bar",
+        "speaker": ""
+      },
+      {
+        "t_start": 0.41,
+        "t_end": 0.525,
+        "viseme": "A",
+        "weight": 1.0,
+        "jaw_open": 0.85,
+        "phoneme": "AA",
+        "word": "ma-ga-lar-bar",
+        "speaker": ""
+      },
+      {
+        "t_start": 0.525,
+        "t_end": 0.595,
+        "viseme": "MBP",
+        "weight": 1.0,
+        "jaw_open": 0.0,
+        "phoneme": "B",
+        "word": "ma-ga-lar-bar",
+        "speaker": ""
+      },
+      {
+        "t_start": 0.595,
+        "t_end": 0.7445,
+        "viseme": "A",
+        "weight": 1.0,
+        "jaw_open": 0.85,
+        "phoneme": "AA",
+        "word": "ma-ga-lar-bar",
+        "speaker": ""
+      },
+      {
+        "t_start": 0.7445,
+        "t_end": 1.0245,
+        "viseme": "rest",
+        "weight": 0.8,
+        "jaw_open": 0.0,
+        "phoneme": "LINE_GAP",
+        "word": "",
+        "speaker": ""
+      },
+      {
+        "t_start": 1.0245,
+        "t_end": 1.0945,
+        "viseme": "E",
+        "weight": 0.55,
+        "jaw_open": 0.193,
+        "phoneme": "K",
+        "word": "kyaung-tha hma",
+        "speaker": ""
+      },
+      {
+        "t_start": 1.0945,
+        "t_end": 1.1595,
+        "viseme": "I",
+        "weight": 0.7,
+        "jaw_open": 0.154,
+        "phoneme": "Y",
+        "word": "kyaung-tha hma",
+        "speaker": ""
+      },
+      {
+        "t_start": 1.1595,
+        "t_end": 1.2503,
+        "viseme": "A",
+        "weight": 0.95,
+        "jaw_open": 0.807,
+        "phoneme": "AW",
+        "word": "kyaung-tha hma",
+        "speaker": ""
+      },
+      {
+        "t_start": 1.2503,
+        "t_end": 1.3245,
+        "viseme": "U",
+        "weight": 0.95,
+        "jaw_open": 0.209,
+        "phoneme": "AW",
+        "word": "kyaung-tha hma",
+        "speaker": ""
+      },
+      {
+        "t_start": 1.3245,
+        "t_end": 1.4095,
+        "viseme": "E",
+        "weight": 0.65,
+        "jaw_open": 0.227,
+        "phoneme": "NG",
+        "word": "kyaung-tha hma",
+        "speaker": ""
+      },
+      {
+        "t_start": 1.4095,
+        "t_end": 1.4745,
+        "viseme": "E",
+        "weight": 0.6,
+        "jaw_open": 0.21,
+        "phoneme": "T",
+        "word": "kyaung-tha hma",
+        "speaker": ""
+      },
+      {
+        "t_start": 1.4745,
+        "t_end": 1.5695,
+        "viseme": "A",
+        "weight": 0.95,
+        "jaw_open": 0.807,
+        "phoneme": "AH",
+        "word": "kyaung-tha hma",
+        "speaker": ""
+      },
+      {
+        "t_start": 1.5695,
+        "t_end": 1.6545,
+        "viseme": "MBP",
+        "weight": 1.0,
+        "jaw_open": 0.0,
+        "phoneme": "M",
+        "word": "kyaung-tha hma",
+        "speaker": ""
+      },
+      {
+        "t_start": 1.6545,
+        "t_end": 1.778,
+        "viseme": "A",
+        "weight": 0.95,
+        "jaw_open": 0.807,
+        "phoneme": "AH",
+        "word": "kyaung-tha hma",
+        "speaker": ""
+      },
+      {
+        "t_start": 1.778,
+        "t_end": 2.058,
+        "viseme": "rest",
+        "weight": 0.8,
+        "jaw_open": 0.0,
+        "phoneme": "LINE_GAP",
+        "word": "",
+        "speaker": ""
+      }
+    ]
+  }
+}

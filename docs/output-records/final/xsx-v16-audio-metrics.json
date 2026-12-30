@@ -1,0 +1,18 @@
+{
+ "method": "ffmpeg loudnorm analysis pass (loudnorm=print_format=json) on delivered file",
+ "target_lufs": -14.0,
+ "tp_ceiling_dbtp": -1.5,
+ "delivered": {
+  "input_i": "-14.26",
+  "input_tp": "-1.87",
+  "input_lra": "9.50",
+  "input_thresh": "-24.44",
+  "output_i": "-24.90",
+  "output_tp": "-11.89",
+  "output_lra": "5.90",
+  "output_thresh": "-34.99",
+  "normalization_type": "dynamic",
+  "target_offset": "0.90"
+ },
+ "gain_db": 0.15
+}

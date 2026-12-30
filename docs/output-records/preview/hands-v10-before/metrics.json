@@ -1,0 +1,1320 @@
+{
+ "body": {
+  "envelope": {
+   "bbox_max": [
+    0.777265,
+    5.4071,
+    0.620547
+   ],
+   "bbox_min": [
+    -0.775817,
+    -0.006,
+    -0.37018
+   ],
+   "faces": 42968,
+   "finger_count": 0,
+   "grip_finger_count": 8,
+   "mesh_count": 220,
+   "verts": 23670
+  },
+  "stand": {
+   "bbox_max": [
+    0.769219,
+    5.4071,
+    0.584212
+   ],
+   "bbox_min": [
+    -0.769219,
+    -0.006,
+    -0.37018
+   ],
+   "faces": 57100,
+   "finger_count": 8,
+   "grip_finger_count": 0,
+   "mesh_count": 286,
+   "verts": 31424
+  },
+  "walk": {
+   "bbox_max": [
+    0.840734,
+    5.430063,
+    0.790412
+   ],
+   "bbox_min": [
+    -0.741349,
+    -0.006,
+    -0.533745
+   ],
+   "faces": 57100,
+   "finger_count": 8,
+   "grip_finger_count": 0,
+   "mesh_count": 286,
+   "verts": 31424
+  }
+ },
+ "envelope": {
+  "counts": {
+   "cuticle": 10,
+   "envelope-address": 2,
+   "envelope-flap": 2,
+   "envelope-prop": 1,
+   "envelope-seal": 1,
+   "grip-contact-shadow": 20,
+   "grip-finger": 8,
+   "grip-fingertip-pad": 10,
+   "grip-hypothenar": 2,
+   "grip-keratin-bed": 10,
+   "grip-knuckle": 28,
+   "grip-nail": 10,
+   "grip-palm": 2,
+   "grip-thenar": 2,
+   "grip-thumb": 2,
+   "grip-webbing": 6,
+   "grip-wrist": 2
+  },
+  "faces": 24484,
+  "mesh_count": 118,
+  "sha256": "6cba7ae96165e527283b3ce6f7eca1b3de6d4f59cc618d584f50806f6f0f8e17",
+  "verts": 13614
+ },
+ "grip_0.05": {
+  "bbox_max": [
+   0.189574,
+   0.029919,
+   0.438549
+  ],
+  "bbox_min": [
+   -0.090625,
+   -0.05743,
+   -0.085
+  ],
+  "counts": {
+   "cuticle": 5,
+   "dorsal-metacarpal": 1,
+   "finger": 4,
+   "finger-base-pad": 4,
+   "finger-crease": 8,
+   "fingertip-pad": 5,
+   "hand-palm": 1,
+   "hypothenar": 1,
+   "keratin-bed": 5,
+   "knuckle": 12,
+   "knuckle-crease": 8,
+   "nail": 4,
+   "palm-crease": 22,
+   "palm-heel": 1,
+   "thenar": 1,
+   "thumb": 1,
+   "thumb-base": 1,
+   "thumb-knuckle": 2,
+   "thumb-nail": 1,
+   "webbing": 4,
+   "wrist": 1
+  },
+  "dorsal_lum_std": 1.276545,
+  "faces": 19308,
+  "finger_profiles": [
+   {
+    "dip_constriction": 1.010468,
+    "pip_constriction": 0.996572,
+    "ring_radii": [
+     0.021,
+     0.02003,
+     0.018805,
+     0.017711,
+     0.016298,
+     0.014548,
+     0.0126,
+     0.009072,
+     0.004536
+    ],
+    "seg": 16,
+    "taper_dist_mid": 0.821429,
+    "taper_mid_prox": 0.884211,
+    "tip_round": 0.36
+   },
+   {
+    "dip_constriction": 1.010468,
+    "pip_constriction": 0.996572,
+    "ring_radii": [
+     0.022,
+     0.020984,
+     0.019701,
+     0.018554,
+     0.017074,
+     0.015241,
+     0.0132,
+     0.009504,
+     0.004752
+    ],
+    "seg": 16,
+    "taper_dist_mid": 0.821429,
+    "taper_mid_prox": 0.884211,
+    "tip_round": 0.36
+   },
+   {
+    "dip_constriction": 1.010468,
+    "pip_constriction": 0.996572,
+    "ring_radii": [
+     0.021,
+     0.02003,
+     0.018805,
+     0.017711,
+     0.016298,
+     0.014548,
+     0.0126,
+     0.009072,
+     0.004536
+    ],
+    "seg": 16,
+    "taper_dist_mid": 0.821429,
+    "taper_mid_prox": 0.884211,
+    "tip_round": 0.36
+   },
+   {
+    "dip_constriction": 1.010468,
+    "pip_constriction": 0.996572,
+    "ring_radii": [
+     0.0175,
+     0.016692,
+     0.015671,
+     0.014759,
+     0.013582,
+     0.012123,
+     0.0105,
+     0.00756,
+     0.00378
+    ],
+    "seg": 16,
+    "taper_dist_mid": 0.821429,
+    "taper_mid_prox": 0.884211,
+    "tip_round": 0.36
+   }
+  ],
+  "finger_ymin": [
+   -0.051668,
+   -0.05743,
+   -0.053123,
+   -0.040788
+  ],
+  "finger_zmax": [
+   0.405247,
+   0.438549,
+   0.416498,
+   0.352549
+  ],
+  "joints": {
+   "dip": [
+    {
+     "aspect_z_x": 1.1104,
+     "lum_range": 6.576824,
+     "lum_std": 2.015548,
+     "plate_frac": 0.292857,
+     "span": [
+      0.029231,
+      0.015738,
+      0.032458
+     ],
+     "verts": 280,
+     "ymax": -0.010605,
+     "zmax": 0.363544
+    },
+    {
+     "aspect_z_x": 1.111357,
+     "lum_range": 6.576824,
+     "lum_std": 2.015548,
+     "plate_frac": 0.292857,
+     "span": [
+      0.030667,
+      0.016488,
+      0.034082
+     ],
+     "verts": 280,
+     "ymax": -0.013748,
+     "zmax": 0.393288
+    },
+    {
+     "aspect_z_x": 1.111357,
+     "lum_range": 6.576824,
+     "lum_std": 2.015548,
+     "plate_frac": 0.292857,
+     "span": [
+      0.029273,
+      0.015738,
+      0.032533
+     ],
+     "verts": 280,
+     "ymax": -0.011657,
+     "zmax": 0.373789
+    },
+    {
+     "aspect_z_x": 1.1104,
+     "lum_range": 6.576824,
+     "lum_std": 2.015548,
+     "plate_frac": 0.292857,
+     "span": [
+      0.024359,
+      0.013115,
+      0.027048
+     ],
+     "verts": 280,
+     "ymax": -0.00649,
+     "zmax": 0.317472
+    }
+   ],
+   "mcp": [
+    {
+     "aspect_z_x": 1.323529,
+     "lum_range": 6.7018,
+     "lum_std": 1.950518,
+     "plate_frac": 0.303571,
+     "span": [
+      0.042511,
+      0.018733,
+      0.056264
+     ],
+     "verts": 280,
+     "ymax": 0.00794,
+     "zmax": 0.228132
+    },
+    {
+     "aspect_z_x": 1.323529,
+     "lum_range": 6.7018,
+     "lum_std": 1.950518,
+     "plate_frac": 0.303571,
+     "span": [
+      0.048901,
+      0.021549,
+      0.064722
+     ],
+     "verts": 280,
+     "ymax": 0.009231,
+     "zmax": 0.243361
+    },
+    {
+     "aspect_z_x": 1.323529,
+     "lum_range": 6.7018,
+     "lum_std": 1.950518,
+     "plate_frac": 0.235714,
+     "span": [
+      0.043344,
+      0.0191,
+      0.057367
+     ],
+     "verts": 280,
+     "ymax": 0.006978,
+     "zmax": 0.232684
+    },
+    {
+     "aspect_z_x": 1.323529,
+     "lum_range": 6.7018,
+     "lum_std": 1.950518,
+     "plate_frac": 0.303571,
+     "span": [
+      0.029174,
+      0.012856,
+      0.038613
+     ],
+     "verts": 280,
+     "ymax": 0.005331,
+     "zmax": 0.207306
+    }
+   ],
+   "pip": [
+    {
+     "aspect_z_x": 1.219743,
+     "lum_range": 6.775323,
+     "lum_std": 2.079743,
+     "plate_frac": 0.292857,
+     "span": [
+      0.034794,
+      0.017131,
+      0.04244
+     ],
+     "verts": 280,
+     "ymax": 0.007865,
+     "zmax": 0.309812
+    },
+    {
+     "aspect_z_x": 1.220184,
+     "lum_range": 6.775323,
+     "lum_std": 2.079743,
+     "plate_frac": 0.292857,
+     "span": [
+      0.038271,
+      0.018806,
+      0.046697
+     ],
+     "verts": 280,
+     "ymax": 0.007682,
+     "zmax": 0.333082
+    },
+    {
+     "aspect_z_x": 1.220184,
+     "lum_range": 6.775323,
+     "lum_std": 2.079743,
+     "plate_frac": 0.292857,
+     "span": [
+      0.035202,
+      0.017299,
+      0.042953
+     ],
+     "verts": 280,
+     "ymax": 0.007502,
+     "zmax": 0.318229
+    },
+    {
+     "aspect_z_x": 1.219743,
+     "lum_range": 6.775323,
+     "lum_std": 2.079743,
+     "plate_frac": 0.292857,
+     "span": [
+      0.026313,
+      0.012955,
+      0.032095
+     ],
+     "verts": 280,
+     "ymax": 0.007085,
+     "zmax": 0.273712
+    }
+   ]
+  },
+  "mesh_count": 92,
+  "metacarpal_stripe_diff_lum": 1.332136,
+  "nails": [
+   {
+    "centre": [
+     0.082506,
+     -0.020682,
+     0.374317
+    ],
+    "span": [
+     0.02163,
+     0.015887,
+     0.029432
+    ],
+    "verts": 96
+   },
+   {
+    "centre": [
+     0.028005,
+     -0.024599,
+     0.405239
+    ],
+    "span": [
+     0.022665,
+     0.016732,
+     0.031933
+    ],
+    "verts": 96
+   },
+   {
+    "centre": [
+     -0.027663,
+     -0.021925,
+     0.385027
+    ],
+    "span": [
+     0.021636,
+     0.016098,
+     0.030109
+    ],
+    "verts": 96
+   },
+   {
+    "centre": [
+     -0.08009,
+     -0.015,
+     0.326854
+    ],
+    "span": [
+     0.018036,
+     0.014195,
+     0.024579
+    ],
+    "verts": 96
+   }
+  ],
+  "palm_dorsal": {
+   "centre_proximal": 0.029445,
+   "distal_plane_mean": 0.017305,
+   "distal_valley_mean": 0.018782,
+   "dorsal_relief_std": 0.004984,
+   "eminence_asymmetry": 0.006137,
+   "hypothenar_dorsal": 0.019416,
+   "hypothenar_relief": -0.010029,
+   "hypothenar_shoulder": 0.004081,
+   "knuckle_valley_depth": -0.001477,
+   "mc2_plane": 0.025891,
+   "mc3_plane": 0.025442,
+   "mid_plane_mean": 0.021303,
+   "mid_valley_depth": -0.002191,
+   "mid_valley_mean": 0.023495,
+   "radial_border": 0.013426,
+   "thenar_dorsal": 0.025553,
+   "thenar_relief": -0.003892,
+   "thenar_shoulder": 0.007341,
+   "transverse_arch": 0.014812,
+   "ulnar_border": 0.008283
+  },
+  "palm_length_width_ratio": 1.516697,
+  "palm_verts": 750,
+  "thumb_xmin": 0.030776,
+  "thumb_ymin": -0.044887,
+  "verts": 10684,
+  "verts_by_name": {
+   "cuticle": 360,
+   "dorsal-metacarpal": 176,
+   "finger": 584,
+   "finger-base-pad": 280,
+   "finger-crease": 480,
+   "fingertip-pad": 400,
+   "hand-palm": 750,
+   "hypothenar": 176,
+   "keratin-bed": 480,
+   "knuckle": 3360,
+   "knuckle-crease": 480,
+   "nail": 384,
+   "palm-crease": 1056,
+   "palm-heel": 176,
+   "thenar": 176,
+   "thumb": 146,
+   "thumb-base": 108,
+   "thumb-knuckle": 560,
+   "thumb-nail": 96,
+   "webbing": 280,
+   "wrist": 176
+  }
+ },
+ "grip_0.55": {
+  "bbox_max": [
+   0.118471,
+   0.03064,
+   0.302123
+  ],
+  "bbox_min": [
+   -0.089521,
+   -0.161061,
+   -0.085
+  ],
+  "counts": {
+   "cuticle": 5,
+   "dorsal-metacarpal": 1,
+   "finger": 4,
+   "finger-base-pad": 4,
+   "finger-crease": 8,
+   "fingertip-pad": 5,
+   "hand-palm": 1,
+   "hypothenar": 1,
+   "keratin-bed": 5,
+   "knuckle": 12,
+   "knuckle-crease": 8,
+   "nail": 4,
+   "palm-crease": 22,
+   "palm-heel": 1,
+   "thenar": 1,
+   "thumb": 1,
+   "thumb-base": 1,
+   "thumb-knuckle": 2,
+   "thumb-nail": 1,
+   "webbing": 4,
+   "wrist": 1
+  },
+  "dorsal_lum_std": 1.779288,
+  "faces": 19308,
+  "finger_profiles": [
+   {
+    "dip_constriction": 1.010468,
+    "pip_constriction": 0.996572,
+    "ring_radii": [
+     0.021,
+     0.02003,
+     0.018806,
+     0.017711,
+     0.016298,
+     0.014548,
+     0.0126,
+     0.009072,
+     0.004536
+    ],
+    "seg": 16,
+    "taper_dist_mid": 0.821429,
+    "taper_mid_prox": 0.884211,
+    "tip_round": 0.36
+   },
+   {
+    "dip_constriction": 1.010468,
+    "pip_constriction": 0.996572,
+    "ring_radii": [
+     0.022,
+     0.020984,
+     0.019701,
+     0.018554,
+     0.017074,
+     0.015241,
+     0.0132,
+     0.009504,
+     0.004752
+    ],
+    "seg": 16,
+    "taper_dist_mid": 0.821429,
+    "taper_mid_prox": 0.884211,
+    "tip_round": 0.36
+   },
+   {
+    "dip_constriction": 1.010468,
+    "pip_constriction": 0.996572,
+    "ring_radii": [
+     0.021,
+     0.02003,
+     0.018806,
+     0.017711,
+     0.016298,
+     0.014548,
+     0.0126,
+     0.009072,
+     0.004536
+    ],
+    "seg": 16,
+    "taper_dist_mid": 0.821429,
+    "taper_mid_prox": 0.884211,
+    "tip_round": 0.36
+   },
+   {
+    "dip_constriction": 1.010468,
+    "pip_constriction": 0.996572,
+    "ring_radii": [
+     0.0175,
+     0.016692,
+     0.015671,
+     0.014759,
+     0.013582,
+     0.012123,
+     0.0105,
+     0.00756,
+     0.00378
+    ],
+    "seg": 16,
+    "taper_dist_mid": 0.821429,
+    "taper_mid_prox": 0.884211,
+    "tip_round": 0.36
+   }
+  ],
+  "finger_ymin": [
+   -0.143336,
+   -0.161061,
+   -0.148538,
+   -0.113509
+  ],
+  "finger_zmax": [
+   0.281649,
+   0.300011,
+   0.288439,
+   0.253395
+  ],
+  "joints": {
+   "dip": [
+    {
+     "aspect_z_x": 0.569487,
+     "lum_range": 6.576824,
+     "lum_std": 2.015548,
+     "plate_frac": 0.253571,
+     "span": [
+      0.029316,
+      0.032072,
+      0.016695
+     ],
+     "verts": 280,
+     "ymax": -0.093817,
+     "zmax": 0.257394
+    },
+    {
+     "aspect_z_x": 0.569321,
+     "lum_range": 6.576824,
+     "lum_std": 2.015548,
+     "plate_frac": 0.253571,
+     "span": [
+      0.030686,
+      0.0336,
+      0.01747
+     ],
+     "verts": 280,
+     "ymax": -0.108562,
+     "zmax": 0.272731
+    },
+    {
+     "aspect_z_x": 0.569321,
+     "lum_range": 6.576824,
+     "lum_std": 2.015548,
+     "plate_frac": 0.253571,
+     "span": [
+      0.029291,
+      0.032072,
+      0.016676
+     ],
+     "verts": 280,
+     "ymax": -0.098588,
+     "zmax": 0.263474
+    },
+    {
+     "aspect_z_x": 0.569487,
+     "lum_range": 6.576824,
+     "lum_std": 2.015548,
+     "plate_frac": 0.253571,
+     "span": [
+      0.02443,
+      0.026727,
+      0.013912
+     ],
+     "verts": 280,
+     "ymax": -0.071845,
+     "zmax": 0.234414
+    }
+   ],
+   "mcp": [
+    {
+     "aspect_z_x": 1.323529,
+     "lum_range": 6.7018,
+     "lum_std": 1.950518,
+     "plate_frac": 0.303571,
+     "span": [
+      0.042511,
+      0.018733,
+      0.056264
+     ],
+     "verts": 280,
+     "ymax": 0.00794,
+     "zmax": 0.228132
+    },
+    {
+     "aspect_z_x": 1.323529,
+     "lum_range": 6.7018,
+     "lum_std": 1.950518,
+     "plate_frac": 0.303571,
+     "span": [
+      0.048901,
+      0.021549,
+      0.064722
+     ],
+     "verts": 280,
+     "ymax": 0.009231,
+     "zmax": 0.243361
+    },
+    {
+     "aspect_z_x": 1.323529,
+     "lum_range": 6.7018,
+     "lum_std": 1.950518,
+     "plate_frac": 0.235714,
+     "span": [
+      0.043344,
+      0.0191,
+      0.057367
+     ],
+     "verts": 280,
+     "ymax": 0.006978,
+     "zmax": 0.232684
+    },
+    {
+     "aspect_z_x": 1.323529,
+     "lum_range": 6.7018,
+     "lum_std": 1.950518,
+     "plate_frac": 0.303571,
+     "span": [
+      0.029174,
+      0.012856,
+      0.038613
+     ],
+     "verts": 280,
+     "ymax": 0.005331,
+     "zmax": 0.207306
+    }
+   ],
+   "pip": [
+    {
+     "aspect_z_x": 0.931085,
+     "lum_range": 6.775323,
+     "lum_std": 2.079743,
+     "plate_frac": 0.292857,
+     "span": [
+      0.034903,
+      0.031551,
+      0.032497
+     ],
+     "verts": 280,
+     "ymax": -0.035022,
+     "zmax": 0.28263
+    },
+    {
+     "aspect_z_x": 0.932338,
+     "lum_range": 6.775323,
+     "lum_std": 2.079743,
+     "plate_frac": 0.292857,
+     "span": [
+      0.038297,
+      0.034636,
+      0.035705
+     ],
+     "verts": 280,
+     "ymax": -0.041261,
+     "zmax": 0.302123
+    },
+    {
+     "aspect_z_x": 0.932338,
+     "lum_range": 6.775323,
+     "lum_std": 2.079743,
+     "plate_frac": 0.292857,
+     "span": [
+      0.035226,
+      0.031859,
+      0.032843
+     ],
+     "verts": 280,
+     "ymax": -0.037744,
+     "zmax": 0.289638
+    },
+    {
+     "aspect_z_x": 0.931085,
+     "lum_range": 6.775323,
+     "lum_std": 2.079743,
+     "plate_frac": 0.292857,
+     "span": [
+      0.026395,
+      0.02386,
+      0.024576
+     ],
+     "verts": 280,
+     "ymax": -0.027008,
+     "zmax": 0.252331
+    }
+   ]
+  },
+  "mesh_count": 92,
+  "metacarpal_stripe_diff_lum": 2.191819,
+  "nails": [
+   {
+    "centre": [
+     0.071474,
+     -0.131049,
+     0.230096
+    ],
+    "span": [
+     0.021643,
+     0.016561,
+     0.029119
+    ],
+    "verts": 96
+   },
+   {
+    "centre": [
+     0.023873,
+     -0.147795,
+     0.243428
+    ],
+    "span": [
+     0.022662,
+     0.017472,
+     0.03154
+    ],
+    "verts": 96
+   },
+   {
+    "centre": [
+     -0.023849,
+     -0.136026,
+     0.235752
+    ],
+    "span": [
+     0.021632,
+     0.016789,
+     0.029743
+    ],
+    "verts": 96
+   },
+   {
+    "centre": [
+     -0.071274,
+     -0.103307,
+     0.211566
+    ],
+    "span": [
+     0.018043,
+     0.01474,
+     0.024331
+    ],
+    "verts": 96
+   }
+  ],
+  "palm_dorsal": {
+   "centre_proximal": 0.029848,
+   "distal_plane_mean": 0.013113,
+   "distal_valley_mean": 0.014502,
+   "dorsal_relief_std": 0.005608,
+   "eminence_asymmetry": 0.00785,
+   "hypothenar_dorsal": 0.018517,
+   "hypothenar_relief": -0.011331,
+   "hypothenar_shoulder": 0.010064,
+   "knuckle_valley_depth": -0.001389,
+   "mc2_plane": 0.025326,
+   "mc3_plane": 0.024262,
+   "mid_plane_mean": 0.019642,
+   "mid_valley_depth": -0.002275,
+   "mid_valley_mean": 0.021917,
+   "radial_border": 0.011652,
+   "thenar_dorsal": 0.026367,
+   "thenar_relief": -0.003481,
+   "thenar_shoulder": 0.010456,
+   "transverse_arch": 0.016047,
+   "ulnar_border": 0.005843
+  },
+  "palm_length_width_ratio": 1.537985,
+  "palm_verts": 750,
+  "thumb_xmin": 0.024709,
+  "thumb_ymin": -0.141596,
+  "verts": 10684,
+  "verts_by_name": {
+   "cuticle": 360,
+   "dorsal-metacarpal": 176,
+   "finger": 584,
+   "finger-base-pad": 280,
+   "finger-crease": 480,
+   "fingertip-pad": 400,
+   "hand-palm": 750,
+   "hypothenar": 176,
+   "keratin-bed": 480,
+   "knuckle": 3360,
+   "knuckle-crease": 480,
+   "nail": 384,
+   "palm-crease": 1056,
+   "palm-heel": 176,
+   "thenar": 176,
+   "thumb": 146,
+   "thumb-base": 108,
+   "thumb-knuckle": 560,
+   "thumb-nail": 96,
+   "webbing": 280,
+   "wrist": 176
+  }
+ },
+ "grip_1.0": {
+  "bbox_max": [
+   0.106096,
+   0.031345,
+   0.273
+  ],
+  "bbox_min": [
+   -0.093377,
+   -0.130098,
+   -0.085
+  ],
+  "counts": {
+   "cuticle": 5,
+   "dorsal-metacarpal": 1,
+   "finger": 4,
+   "finger-base-pad": 4,
+   "finger-crease": 8,
+   "finger-groove": 3,
+   "fingertip-contact": 4,
+   "fingertip-pad": 5,
+   "hand-palm": 1,
+   "hypothenar": 1,
+   "keratin-bed": 5,
+   "knuckle": 12,
+   "knuckle-crease": 8,
+   "nail": 4,
+   "palm-crease": 22,
+   "palm-heel": 1,
+   "thenar": 1,
+   "thumb": 1,
+   "thumb-base": 1,
+   "thumb-contact-shadow": 1,
+   "thumb-knuckle": 2,
+   "thumb-nail": 1,
+   "webbing": 4,
+   "wrist": 1
+  },
+  "dorsal_lum_std": 2.225803,
+  "faces": 20096,
+  "finger_profiles": [
+   {
+    "dip_constriction": 1.010468,
+    "pip_constriction": 0.996572,
+    "ring_radii": [
+     0.021,
+     0.02003,
+     0.018805,
+     0.017711,
+     0.016298,
+     0.014548,
+     0.0126,
+     0.009072,
+     0.004536
+    ],
+    "seg": 16,
+    "taper_dist_mid": 0.821429,
+    "taper_mid_prox": 0.884211,
+    "tip_round": 0.36
+   },
+   {
+    "dip_constriction": 1.010468,
+    "pip_constriction": 0.996572,
+    "ring_radii": [
+     0.022,
+     0.020984,
+     0.019701,
+     0.018554,
+     0.017074,
+     0.015241,
+     0.0132,
+     0.009504,
+     0.004752
+    ],
+    "seg": 16,
+    "taper_dist_mid": 0.821429,
+    "taper_mid_prox": 0.884211,
+    "tip_round": 0.36
+   },
+   {
+    "dip_constriction": 1.010468,
+    "pip_constriction": 0.996572,
+    "ring_radii": [
+     0.021,
+     0.02003,
+     0.018805,
+     0.017711,
+     0.016298,
+     0.014548,
+     0.0126,
+     0.009072,
+     0.004536
+    ],
+    "seg": 16,
+    "taper_dist_mid": 0.821429,
+    "taper_mid_prox": 0.884211,
+    "tip_round": 0.36
+   },
+   {
+    "dip_constriction": 1.010468,
+    "pip_constriction": 0.996572,
+    "ring_radii": [
+     0.0175,
+     0.016692,
+     0.015671,
+     0.014759,
+     0.013582,
+     0.012123,
+     0.0105,
+     0.00756,
+     0.00378
+    ],
+    "seg": 16,
+    "taper_dist_mid": 0.821429,
+    "taper_mid_prox": 0.884211,
+    "tip_round": 0.36
+   }
+  ],
+  "finger_ymin": [
+   -0.08795,
+   -0.098675,
+   -0.091665,
+   -0.069855
+  ],
+  "finger_zmax": [
+   0.233074,
+   0.245223,
+   0.237714,
+   0.2146
+  ],
+  "joints": {
+   "dip": [
+    {
+     "aspect_z_x": 1.121042,
+     "lum_range": 6.576824,
+     "lum_std": 2.015548,
+     "plate_frac": 0.253571,
+     "span": [
+      0.029272,
+      0.015211,
+      0.032815
+     ],
+     "verts": 280,
+     "ymax": -0.058645,
+     "zmax": 0.18049
+    },
+    {
+     "aspect_z_x": 1.121256,
+     "lum_range": 6.576824,
+     "lum_std": 2.015548,
+     "plate_frac": 0.253571,
+     "span": [
+      0.030665,
+      0.015936,
+      0.034383
+     ],
+     "verts": 280,
+     "ymax": -0.067308,
+     "zmax": 0.185028
+    },
+    {
+     "aspect_z_x": 1.121256,
+     "lum_range": 6.576824,
+     "lum_std": 2.015548,
+     "plate_frac": 0.253571,
+     "span": [
+      0.029271,
+      0.015211,
+      0.032821
+     ],
+     "verts": 280,
+     "ymax": -0.062114,
+     "zmax": 0.183109
+    },
+    {
+     "aspect_z_x": 1.121042,
+     "lum_range": 6.576824,
+     "lum_std": 2.015548,
+     "plate_frac": 0.253571,
+     "span": [
+      0.024394,
+      0.012676,
+      0.027346
+     ],
+     "verts": 280,
+     "ymax": -0.045926,
+     "zmax": 0.17407
+    }
+   ],
+   "mcp": [
+    {
+     "aspect_z_x": 1.323529,
+     "lum_range": 6.7018,
+     "lum_std": 1.950518,
+     "plate_frac": 0.303571,
+     "span": [
+      0.044211,
+      0.019482,
+      0.058515
+     ],
+     "verts": 280,
+     "ymax": 0.008017,
+     "zmax": 0.229257
+    },
+    {
+     "aspect_z_x": 1.323529,
+     "lum_range": 6.7018,
+     "lum_std": 1.950518,
+     "plate_frac": 0.303571,
+     "span": [
+      0.050857,
+      0.022411,
+      0.067311
+     ],
+     "verts": 280,
+     "ymax": 0.00932,
+     "zmax": 0.244655
+    },
+    {
+     "aspect_z_x": 1.323529,
+     "lum_range": 6.7018,
+     "lum_std": 1.950518,
+     "plate_frac": 0.303571,
+     "span": [
+      0.045078,
+      0.019864,
+      0.059662
+     ],
+     "verts": 280,
+     "ymax": 0.005057,
+     "zmax": 0.231831
+    },
+    {
+     "aspect_z_x": 1.323529,
+     "lum_range": 6.7018,
+     "lum_std": 1.950518,
+     "plate_frac": 0.303571,
+     "span": [
+      0.030341,
+      0.01337,
+      0.040157
+     ],
+     "verts": 280,
+     "ymax": 0.000384,
+     "zmax": 0.204079
+    }
+   ],
+   "pip": [
+    {
+     "aspect_z_x": 0.518454,
+     "lum_range": 6.775323,
+     "lum_std": 2.079743,
+     "plate_frac": 0.292857,
+     "span": [
+      0.034901,
+      0.042041,
+      0.018094
+     ],
+     "verts": 280,
+     "ymax": -0.05278,
+     "zmax": 0.231881
+    },
+    {
+     "aspect_z_x": 0.518849,
+     "lum_range": 6.775323,
+     "lum_std": 2.079743,
+     "plate_frac": 0.292857,
+     "span": [
+      0.038289,
+      0.046151,
+      0.019866
+     ],
+     "verts": 280,
+     "ymax": -0.061578,
+     "zmax": 0.244652
+    },
+    {
+     "aspect_z_x": 0.518849,
+     "lum_range": 6.775323,
+     "lum_std": 2.079743,
+     "plate_frac": 0.292857,
+     "span": [
+      0.035219,
+      0.042451,
+      0.018273
+     ],
+     "verts": 280,
+     "ymax": -0.056532,
+     "zmax": 0.236568
+    },
+    {
+     "aspect_z_x": 0.518454,
+     "lum_range": 6.775323,
+     "lum_std": 2.079743,
+     "plate_frac": 0.292857,
+     "span": [
+      0.026393,
+      0.031793,
+      0.013684
+     ],
+     "verts": 280,
+     "ymax": -0.04117,
+     "zmax": 0.212445
+    }
+   ]
+  },
+  "mesh_count": 100,
+  "metacarpal_stripe_diff_lum": 2.820366,
+  "nails": [
+   {
+    "centre": [
+     0.069455,
+     -0.040369,
+     0.152281
+    ],
+    "span": [
+     0.02166,
+     0.031234,
+     0.010386
+    ],
+    "verts": 96
+   },
+   {
+    "centre": [
+     0.02311,
+     -0.047352,
+     0.15565
+    ],
+    "span": [
+     0.022664,
+     0.033882,
+     0.010388
+    ],
+    "verts": 96
+   },
+   {
+    "centre": [
+     -0.023143,
+     -0.043358,
+     0.154918
+    ],
+    "span": [
+     0.021634,
+     0.031896,
+     0.010388
+    ],
+    "verts": 96
+   },
+   {
+    "centre": [
+     -0.069676,
+     -0.030653,
+     0.150074
+    ],
+    "span": [
+     0.018057,
+     0.025936,
+     0.010386
+    ],
+    "verts": 96
+   }
+  ],
+  "palm_dorsal": {
+   "centre_proximal": 0.030212,
+   "distal_plane_mean": 0.010419,
+   "distal_valley_mean": 0.010835,
+   "dorsal_relief_std": 0.005823,
+   "eminence_asymmetry": 0.009771,
+   "hypothenar_dorsal": 0.01699,
+   "hypothenar_relief": -0.013222,
+   "hypothenar_shoulder": 0.01269,
+   "knuckle_valley_depth": -0.000416,
+   "mc2_plane": 0.024828,
+   "mc3_plane": 0.023192,
+   "mid_plane_mean": 0.018352,
+   "mid_valley_depth": -0.00215,
+   "mid_valley_mean": 0.020502,
+   "radial_border": 0.010478,
+   "thenar_dorsal": 0.026761,
+   "thenar_relief": -0.003451,
+   "thenar_shoulder": 0.012836,
+   "transverse_arch": 0.015815,
+   "ulnar_border": 0.005912
+  },
+  "palm_length_width_ratio": 1.557662,
+  "palm_verts": 750,
+  "thumb_xmin": -0.063026,
+  "thumb_ymin": -0.130098,
+  "verts": 11152,
+  "verts_by_name": {
+   "cuticle": 360,
+   "dorsal-metacarpal": 176,
+   "finger": 584,
+   "finger-base-pad": 280,
+   "finger-crease": 480,
+   "finger-groove": 168,
+   "fingertip-contact": 240,
+   "fingertip-pad": 400,
+   "hand-palm": 750,
+   "hypothenar": 176,
+   "keratin-bed": 480,
+   "knuckle": 3360,
+   "knuckle-crease": 480,
+   "nail": 384,
+   "palm-crease": 1056,
+   "palm-heel": 176,
+   "thenar": 176,
+   "thumb": 146,
+   "thumb-base": 108,
+   "thumb-contact-shadow": 60,
+   "thumb-knuckle": 560,
+   "thumb-nail": 96,
+   "webbing": 280,
+   "wrist": 176
+  }
+ },
+ "hand_build_ms": {
+  "grip_0.05": 178.069839,
+  "grip_1.0": 191.225345
+ },
+ "lod": {
+  "detail_supported": false
+ }
+}

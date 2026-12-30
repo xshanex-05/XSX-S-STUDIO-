@@ -1,0 +1,69 @@
+XSX Studio v7.3 dialogue timing sheet (silent proof)
+Line: "The city never sleeps. But tonight, it blinked."
+Audio: SYNTHETIC sine bursts + silence, NOT voice.
+Ground-truth spans: [(0.3, 1.55), (1.9, 2.8), (3.15, 4.45)]
+Detected spans:     [(0.2985, 1.551), (1.8985, 2.801), (3.1485, 4.4535)]
+Onset error ms (detected - ground truth): -1.5, -1.5, -1.5
+
+  start     end viseme   weight   jaw  phoneme  word
+  0.000   0.248 rest       0.80  0.00  SIL      
+  0.248   0.298 MBP        0.95  0.00  MBP-boundary 
+  0.298   0.365 I          0.65  0.14  DH       The city never sleeps.
+  0.365   0.430 A          0.81  0.69  AH       The city never sleeps.
+  0.430   0.520 I          0.70  0.15  S        The city never sleeps.
+  0.520   0.625 I          1.00  0.22  IH       The city never sleeps.
+  0.625   0.686 E          0.60  0.21  T        The city never sleeps.
+  0.686   0.758 I          0.81  0.18  IY       The city never sleeps.
+  0.758   0.829 E          0.70  0.24  N        The city never sleeps.
+  0.829   0.953 E          1.00  0.35  EH       The city never sleeps.
+  0.953   1.029 FV         0.90  0.16  V        The city never sleeps.
+  1.029   1.104 E          0.77  0.27  ER       The city never sleeps.
+  1.104   1.194 I          0.70  0.15  S        The city never sleeps.
+  1.194   1.260 E          0.65  0.23  L        The city never sleeps.
+  1.260   1.390 I          1.00  0.22  IY       The city never sleeps.
+  1.390   1.461 MBP        1.00  0.00  P        The city never sleeps.
+  1.461   1.551 I          0.70  0.15  S        The city never sleeps.
+  1.551   1.899 rest       0.80  0.00  SIL      
+  1.899   1.995 MBP        1.00  0.00  B        But
+  1.995   2.127 A          0.95  0.81  AH       But
+  2.127   2.216 E          0.60  0.21  T        But
+  2.216   2.241 rest       0.80  0.00  SIL      
+  2.241   2.331 E          0.60  0.21  T        tonight
+  2.331   2.490 A          1.00  0.85  AA       tonight
+  2.490   2.594 E          0.70  0.24  N        tonight
+  2.594   2.711 I          0.90  0.20  IH       tonight
+  2.711   2.801 E          0.60  0.21  T        tonight
+  2.801   3.099 rest       0.80  0.00  SIL      
+  3.099   3.148 MBP        0.95  0.00  MBP-boundary 
+  3.148   3.305 I          0.90  0.20  IH       it
+  3.305   3.425 E          0.60  0.21  T        it
+  3.425   3.458 rest       0.80  0.00  SIL      
+  3.458   3.587 MBP        1.00  0.00  B        blinked
+  3.587   3.716 E          0.65  0.23  L        blinked
+  3.716   3.873 I          0.90  0.20  IH       blinked
+  3.873   4.030 E          0.65  0.23  NG       blinked
+  4.030   4.159 E          0.55  0.19  K        blinked
+  4.159   4.343 E          0.95  0.33  EH       blinked
+  4.343   4.454 E          0.55  0.19  D        blinked
+  4.454   4.574 closed     0.85  0.00  SIL-end  
+
+Romanised Burmese fallback example (ma-ga-lar-bar / kyaung-tha hma):
+  0.000   0.085 MBP        1.00  0.00  M
+  0.085   0.180 A          0.95  0.81  AH
+  0.180   0.245 E          0.50  0.17  G
+  0.245   0.340 A          0.95  0.81  AH
+  0.340   0.410 E          0.65  0.23  L
+  0.410   0.525 A          1.00  0.85  AA
+  0.525   0.595 MBP        1.00  0.00  B
+  0.595   0.744 A          1.00  0.85  AA
+  0.744   1.024 rest       0.80  0.00  LINE_GAP
+  1.024   1.095 E          0.55  0.19  K
+  1.095   1.159 I          0.70  0.15  Y
+  1.159   1.250 A          0.95  0.81  AW
+  1.250   1.325 U          0.95  0.21  AW
+  1.325   1.409 E          0.65  0.23  NG
+  1.409   1.474 E          0.60  0.21  T
+  1.474   1.569 A          0.95  0.81  AH
+  1.569   1.654 MBP        1.00  0.00  M
+  1.654   1.778 A          0.95  0.81  AH
+  1.778   2.058 rest       0.80  0.00  LINE_GAP

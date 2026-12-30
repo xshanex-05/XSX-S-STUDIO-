@@ -1,0 +1,576 @@
+{
+ "body_envelope_pose": {
+  "coat_button_width": 0.074177,
+  "coat_buttons": 3,
+  "coat_hem_y": 2.031117,
+  "coat_skirt_width": 1.301622,
+  "finite": true,
+  "lapel_front_z": 0.515838,
+  "lapel_span_x": 0.644751,
+  "meshes": 297,
+  "shoe_min_y": 0.0,
+  "shoe_width_total": 0.803928,
+  "shoulder_outer_width": 1.654761,
+  "span": [
+   1.654761,
+   6.092085,
+   1.084801
+  ],
+  "torso_chest_width": 1.206612,
+  "torso_waist_width": 0.927396,
+  "verts": 59262,
+  "width_over_height": 0.271625
+ },
+ "body_stand": {
+  "coat_button_width": 0.074177,
+  "coat_buttons": 3,
+  "coat_hem_y": 2.031117,
+  "coat_skirt_width": 1.301622,
+  "finite": true,
+  "lapel_front_z": 0.515838,
+  "lapel_span_x": 0.644751,
+  "meshes": 365,
+  "shoe_min_y": 0.0,
+  "shoe_width_total": 0.803928,
+  "shoulder_outer_width": 1.619164,
+  "span": [
+   1.632728,
+   6.092085,
+   1.048331
+  ],
+  "torso_chest_width": 1.206612,
+  "torso_waist_width": 0.927396,
+  "verts": 58760,
+  "width_over_height": 0.268008
+ },
+ "deformation": {
+  "grip_sweep_max_step": 0.055177,
+  "grip_sweep_span_steps": [
+   0.035442,
+   0.055177,
+   0.051592,
+   0.031362,
+   0.018143,
+   0.014619,
+   0.011577,
+   0.014826,
+   0.00653,
+   0.000293
+  ],
+  "poses": {
+   "alt_girl": {
+    "finite": true,
+    "min_y": 0.0,
+    "span": [
+     1.595815,
+     5.980576,
+     1.762123
+    ]
+   },
+   "crouch_twist": {
+    "finite": true,
+    "min_y": 0.0,
+    "span": [
+     1.692958,
+     5.854085,
+     2.5197
+    ]
+   },
+   "envelope": {
+    "finite": true,
+    "min_y": 0.0,
+    "span": [
+     1.654761,
+     6.092085,
+     1.084801
+    ]
+   },
+   "raise_fist": {
+    "finite": true,
+    "min_y": 0.0,
+    "span": [
+     1.536889,
+     6.092085,
+     2.242625
+    ]
+   }
+  },
+  "walk": [
+   {
+    "finite": true,
+    "phase": 0.0,
+    "shoe_min_y": 0.0
+   },
+   {
+    "finite": true,
+    "phase": 0.785398,
+    "shoe_min_y": 0.0
+   },
+   {
+    "finite": true,
+    "phase": 1.570796,
+    "shoe_min_y": 0.0
+   },
+   {
+    "finite": true,
+    "phase": 2.356194,
+    "shoe_min_y": 0.0
+   },
+   {
+    "finite": true,
+    "phase": 3.141593,
+    "shoe_min_y": 0.0
+   },
+   {
+    "finite": true,
+    "phase": 3.926991,
+    "shoe_min_y": 0.0
+   },
+   {
+    "finite": true,
+    "phase": 4.712389,
+    "shoe_min_y": 0.0
+   },
+   {
+    "finite": true,
+    "phase": 5.497787,
+    "shoe_min_y": 0.0
+   }
+  ],
+  "walk_shoe_min_y_range": [
+   0.0,
+   0.0
+  ]
+ },
+ "envelope": {
+  "counts": {
+   "cuticle": 10,
+   "envelope-address": 2,
+   "envelope-flap": 2,
+   "envelope-prop": 1,
+   "envelope-seal": 1,
+   "grip-contact-shadow": 20,
+   "grip-finger": 8,
+   "grip-fingertip-pad": 10,
+   "grip-hypothenar": 2,
+   "grip-keratin-bed": 10,
+   "grip-knuckle": 28,
+   "grip-nail": 10,
+   "grip-palm": 2,
+   "grip-thenar": 2,
+   "grip-thumb": 2,
+   "grip-webbing": 6,
+   "grip-wrist": 2
+  },
+  "finger_front_diameters": [
+   0.046371,
+   0.048334,
+   0.046585,
+   0.039649
+  ],
+  "finger_gap_max": 0.018883,
+  "finger_gap_mean": 0.016024,
+  "finger_spacing": [
+   0.062,
+   0.062,
+   0.062
+  ],
+  "finite": true,
+  "span": [
+   0.793672,
+   0.485397,
+   0.219008
+  ],
+  "thumb_prox_width": 0.059046,
+  "thumb_span": [
+   0.230924,
+   0.174319,
+   0.107404
+  ],
+  "verts": 11742
+ },
+ "grip_0.05": {
+  "counts": {
+   "cuticle": 5,
+   "dorsal-bridge": 1,
+   "dorsal-metacarpal": 1,
+   "finger": 4,
+   "finger-base-pad": 4,
+   "finger-crease": 8,
+   "fingertip-pad": 5,
+   "hand-palm": 1,
+   "hypothenar": 1,
+   "keratin-bed": 5,
+   "knuckle": 12,
+   "knuckle-crease": 8,
+   "nail": 4,
+   "palm-crease": 22,
+   "palm-heel": 1,
+   "thenar": 1,
+   "thumb": 1,
+   "thumb-base": 1,
+   "thumb-knuckle": 2,
+   "thumb-nail": 1,
+   "webbing": 4,
+   "wrist": 1
+  },
+  "distal_over_prox_mean": 0.7709,
+  "dorsal": {
+   "adjacent_valley_depth_distal": -0.000133,
+   "adjacent_valley_depth_mid": -0.000113,
+   "centre_proximal": 0.028868,
+   "distal_plane_mean": 0.01984,
+   "distal_valley_mean": 0.020937,
+   "dorsal_relief_std": 0.003155,
+   "eminence_asymmetry": 0.004244,
+   "hypothenar_dorsal": 0.026271,
+   "hypothenar_relief": -0.002596,
+   "hypothenar_shoulder": 0.007115,
+   "knuckle_valley_depth": -0.001098,
+   "mc2_plane": 0.026825,
+   "mc3_plane": 0.02687,
+   "mid_plane_mean": 0.024728,
+   "mid_valley_depth": -0.00082,
+   "mid_valley_mean": 0.025548,
+   "palm_span": [
+    0.197154,
+    0.068925,
+    0.264
+   ],
+   "palm_ymax": 0.030851,
+   "radial_border": 0.019987,
+   "thenar_dorsal": 0.030515,
+   "thenar_relief": 0.001647,
+   "thenar_shoulder": 0.009976,
+   "transverse_arch": 0.00897,
+   "ulnar_border": 0.015768,
+   "width_by_z": [
+    0.125334,
+    0.165245,
+    0.192948,
+    0.19708,
+    0.192109,
+    0.127263
+   ]
+  },
+  "finger_distal_widths": [
+   0.042132,
+   0.044123,
+   0.042176,
+   0.03565
+  ],
+  "finger_lengths_z": [
+   0.194489,
+   0.215699,
+   0.201234,
+   0.157614
+  ],
+  "finger_prox_widths": [
+   0.054649,
+   0.057239,
+   0.054714,
+   0.046242
+  ],
+  "finger_tip_widths": [
+   0.031839,
+   0.033343,
+   0.031872,
+   0.026941
+  ],
+  "finite": true,
+  "interfinger_gap_mean": -0.001405,
+  "palm_span": [
+   0.197154,
+   0.068925,
+   0.264
+  ],
+  "prox_width_over_length_mean": 0.277909,
+  "span": [
+   0.278227,
+   0.090513,
+   0.510664
+  ],
+  "thumb_prox_width": 0.061143,
+  "thumb_span": [
+   0.158047,
+   0.077757,
+   0.214475
+  ],
+  "verts": 7264
+ },
+ "grip_0.55": {
+  "counts": {
+   "cuticle": 5,
+   "dorsal-bridge": 1,
+   "dorsal-metacarpal": 1,
+   "finger": 4,
+   "finger-base-pad": 4,
+   "finger-crease": 8,
+   "finger-groove": 3,
+   "fingertip-contact": 4,
+   "fingertip-pad": 5,
+   "hand-palm": 1,
+   "hypothenar": 1,
+   "keratin-bed": 5,
+   "knuckle": 12,
+   "knuckle-crease": 8,
+   "nail": 4,
+   "palm-crease": 22,
+   "palm-heel": 1,
+   "thenar": 1,
+   "thumb": 1,
+   "thumb-base": 1,
+   "thumb-contact-shadow": 1,
+   "thumb-knuckle": 2,
+   "thumb-nail": 1,
+   "webbing": 4,
+   "wrist": 1
+  },
+  "distal_over_prox_mean": 0.770441,
+  "dorsal": {
+   "adjacent_valley_depth_distal": -0.000224,
+   "adjacent_valley_depth_mid": 0.000102,
+   "centre_proximal": 0.029492,
+   "distal_plane_mean": 0.014816,
+   "distal_valley_mean": 0.016609,
+   "dorsal_relief_std": 0.00395,
+   "eminence_asymmetry": 0.005863,
+   "hypothenar_dorsal": 0.025399,
+   "hypothenar_relief": -0.004093,
+   "hypothenar_shoulder": 0.012446,
+   "knuckle_valley_depth": -0.001793,
+   "mc2_plane": 0.026185,
+   "mc3_plane": 0.025709,
+   "mid_plane_mean": 0.023221,
+   "mid_valley_depth": -0.000807,
+   "mid_valley_mean": 0.024028,
+   "palm_span": [
+    0.194424,
+    0.076484,
+    0.264
+   ],
+   "palm_ymax": 0.031637,
+   "radial_border": 0.018244,
+   "thenar_dorsal": 0.031262,
+   "thenar_relief": 0.00177,
+   "thenar_shoulder": 0.013293,
+   "transverse_arch": 0.010994,
+   "ulnar_border": 0.011662,
+   "width_by_z": [
+    0.125158,
+    0.164315,
+    0.190775,
+    0.194202,
+    0.18859,
+    0.124393
+   ]
+  },
+  "finger_distal_widths": [
+   0.039002,
+   0.040853,
+   0.039051,
+   0.033002
+  ],
+  "finger_lengths_z": [
+   0.099135,
+   0.108204,
+   0.101942,
+   0.081826
+  ],
+  "finger_prox_widths": [
+   0.050644,
+   0.053004,
+   0.050666,
+   0.042852
+  ],
+  "finger_tip_widths": [
+   0.029474,
+   0.030873,
+   0.029511,
+   0.024939
+  ],
+  "finite": true,
+  "interfinger_gap_mean": 0.001886,
+  "palm_span": [
+   0.194424,
+   0.076484,
+   0.264
+  ],
+  "prox_width_over_length_mean": 0.505355,
+  "span": [
+   0.223168,
+   0.192368,
+   0.384648
+  ],
+  "thumb_prox_width": 0.066742,
+  "thumb_span": [
+   0.089405,
+   0.173578,
+   0.202381
+  ],
+  "verts": 7590
+ },
+ "grip_1.0": {
+  "counts": {
+   "cuticle": 5,
+   "dorsal-bridge": 1,
+   "dorsal-metacarpal": 1,
+   "finger": 4,
+   "finger-base-pad": 4,
+   "finger-crease": 8,
+   "finger-groove": 3,
+   "fingertip-contact": 4,
+   "fingertip-pad": 5,
+   "hand-palm": 1,
+   "hypothenar": 1,
+   "keratin-bed": 5,
+   "knuckle": 12,
+   "knuckle-crease": 8,
+   "nail": 4,
+   "palm-crease": 22,
+   "palm-heel": 1,
+   "thenar": 1,
+   "thumb": 1,
+   "thumb-base": 1,
+   "thumb-contact-shadow": 1,
+   "thumb-knuckle": 2,
+   "thumb-nail": 1,
+   "webbing": 4,
+   "wrist": 1
+  },
+  "distal_over_prox_mean": 0.770834,
+  "domes": {
+   "bridge_ymax": 0.021322,
+   "bridge_zmax": 0.248075,
+   "crest_bulge": 0.001922,
+   "crest_rise_over_proximal": -0.001373,
+   "distal_roll_drop": 0.005216,
+   "finger_z_protrusion": [
+    -0.009212,
+    0.00349,
+    -0.004414,
+    -0.028849
+   ],
+   "finger_z_protrusion_max": 0.00349,
+   "head_profile_y_by_z": [
+    0.019288,
+    0.018595,
+    0.017222,
+    0.012006
+   ],
+   "head_y": [
+    0.015848,
+    0.017793,
+    0.017331,
+    0.012838
+   ],
+   "plate_frac": 0.008163,
+   "relief_mean": 0.002379,
+   "skin_over_mcp_mean": 0.017038,
+   "skin_over_mcp_min": 0.014738,
+   "valley_y": [
+    0.01394,
+    0.014306,
+    0.012474
+   ]
+  },
+  "dorsal": {
+   "adjacent_valley_depth_distal": 0.000841,
+   "adjacent_valley_depth_mid": 0.000232,
+   "centre_proximal": 0.030051,
+   "distal_plane_mean": 0.012007,
+   "distal_valley_mean": 0.012641,
+   "dorsal_relief_std": 0.004412,
+   "eminence_asymmetry": 0.007291,
+   "hypothenar_dorsal": 0.024675,
+   "hypothenar_relief": -0.005376,
+   "hypothenar_shoulder": 0.016446,
+   "knuckle_valley_depth": -0.000634,
+   "mc2_plane": 0.025631,
+   "mc3_plane": 0.024682,
+   "mid_plane_mean": 0.021815,
+   "mid_valley_depth": -0.000882,
+   "mid_valley_mean": 0.022697,
+   "palm_span": [
+    0.19201,
+    0.086061,
+    0.264
+   ],
+   "palm_ymax": 0.032375,
+   "radial_border": 0.016829,
+   "thenar_dorsal": 0.031966,
+   "thenar_relief": 0.001915,
+   "thenar_shoulder": 0.016261,
+   "transverse_arch": 0.012886,
+   "ulnar_border": 0.007712,
+   "width_by_z": [
+    0.125,
+    0.163478,
+    0.188819,
+    0.191655,
+    0.185424,
+    0.12181
+   ]
+  },
+  "finger_distal_widths": [
+   0.039057,
+   0.04086,
+   0.039057,
+   0.033048
+  ],
+  "finger_lengths_z": [
+   0.098804,
+   0.107827,
+   0.100946,
+   0.080428
+  ],
+  "finger_prox_widths": [
+   0.050669,
+   0.053007,
+   0.050669,
+   0.042873
+  ],
+  "finger_tip_widths": [
+   0.029515,
+   0.030877,
+   0.029515,
+   0.024974
+  ],
+  "finite": true,
+  "interfinger_gap_mean": 0.001401,
+  "palm_span": [
+   0.19201,
+   0.086061,
+   0.264
+  ],
+  "prox_width_over_length_mean": 0.509855,
+  "span": [
+   0.215345,
+   0.165626,
+   0.356455
+  ],
+  "thumb_prox_width": 0.071339,
+  "thumb_span": [
+   0.157385,
+   0.14822,
+   0.161072
+  ],
+  "verts": 7590
+ },
+ "v13_baseline": {
+  "body_height": 6.098,
+  "body_width": 1.51,
+  "coat_hem_y": 2.234,
+  "envelope_finger_diameter": 0.043,
+  "envelope_finger_spacing": 0.079,
+  "fist_relief": 0.003023,
+  "palm_span": [
+   0.183997,
+   0.064968,
+   0.276
+  ],
+  "torso_width": 1.116,
+  "valley_distal_open": 0.001258,
+  "valley_mid_open": 0.000555
+ }
+}

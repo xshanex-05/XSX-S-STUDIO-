@@ -1,0 +1,34 @@
+{
+  "id": "01-kite-front",
+  "file": "~/workspace/your_files/xsx-studio-part1/xsx_studio/shorts/output/batch4/xsx-b4-01-kite-front.mp4",
+  "poster": "~/workspace/your_files/xsx-studio-part1/xsx_studio/shorts/output/batch4/xsx-b4-01-kite-front-poster.png",
+  "duration": 6.0,
+  "loudnorm_pre": {
+    "input_i": -16.08,
+    "input_tp": -7.5,
+    "input_lra": 2.7
+  },
+  "loudnorm_final": {
+    "input_i": -14.02,
+    "input_tp": -5.43,
+    "input_lra": 2.7
+  },
+  "loudnorm_corrected": false,
+  "caption_info": {
+    "hook_fontsize": 92,
+    "hook_box": [
+      237,
+      214,
+      474,
+      260
+    ],
+    "sub_y": 1386,
+    "safe": {
+      "left": 64,
+      "right_rail": 196,
+      "top": 214,
+      "bottom_ui": 470
+    }
+  },
+  "pass_loudnorm": true
+}

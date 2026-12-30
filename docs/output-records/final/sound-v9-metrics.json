@@ -1,0 +1,1059 @@
+{
+  "note": "Synthesized procedural sound, NOT ear-verified. Before = v8 proof wav measured with the same suite (including the v9 width gate; the siren stem gate needs stems, so it appears only for v9). Masking proxy has no isolated stems for the before file; v9 stem ratios (duck-aware) are in after_v9.masking_stems_db. Outro window metrics include walk-off footsteps and horn tail, not the siren alone. Demo mux loudnorm target -14 LUFS / -1 dBTP unchanged; in-render normalisation still lands on -14 LUFS, now with a 4x-oversampled true-peak limiter.",
+  "before_v8": {
+    "duration_s": 14.0,
+    "integrated_lufs": -14.0134,
+    "true_peak_dbtp": -1.5446,
+    "sample_peak_dbfs": -2.1121,
+    "dc_offset": 0.0,
+    "clipped_samples": 0,
+    "lra_lu": 9.5087,
+    "lra_low_lufs": -19.1664,
+    "lra_high_lufs": -9.6577,
+    "st_p10": -19.1664,
+    "st_p50": -14.3094,
+    "st_p95": -9.6577,
+    "whole": {
+      "band_shares": {
+        "sub_20_60": 0.0376,
+        "bass_60_250": 0.2739,
+        "mud_250_500": 0.112,
+        "mid_500_2k": 0.3253,
+        "presence_2k_5k": 0.1809,
+        "harsh_5k_10k": 0.0624,
+        "air_10k_16k": 0.0079
+      },
+      "centroid_hz": 1516.1504,
+      "rolloff85_hz": 3064.4286,
+      "spectral_slope_db_oct": -4.1486,
+      "spectral_flatness": 0.3015,
+      "mud_share": 0.112,
+      "harsh_share": 0.2433,
+      "sub_share": 0.0376,
+      "correlation": 0.3933,
+      "width_side_mid": 0.6599,
+      "mono_loss_db": -1.5699,
+      "balance_db": 0.0015,
+      "band_mono_loss_db": {
+        "sub_20_60": -0.1366,
+        "bass_60_250": -0.6378,
+        "mud_250_500": -1.3339,
+        "mid_500_2k": -1.8858,
+        "presence_2k_5k": -2.184,
+        "harsh_5k_10k": -2.2508,
+        "air_10k_16k": -2.249
+      },
+      "crest_db": 16.2032,
+      "peak_dbfs": -2.1121,
+      "rms_dbfs": -18.3153,
+      "onset_contrast_db": 13.6299,
+      "envelope_cv": 0.7196,
+      "modulation_share_4_25hz": 0.2463
+    },
+    "events": {
+      "intro_steps": {
+        "window_s": [
+          0.3,
+          2.1
+        ],
+        "band_shares": {
+          "sub_20_60": 0.0219,
+          "bass_60_250": 0.1251,
+          "mud_250_500": 0.0758,
+          "mid_500_2k": 0.3812,
+          "presence_2k_5k": 0.3098,
+          "harsh_5k_10k": 0.0792,
+          "air_10k_16k": 0.0071
+        },
+        "centroid_hz": 2055.5163,
+        "rolloff85_hz": 4052.7778,
+        "spectral_slope_db_oct": -3.8019,
+        "spectral_flatness": 0.3314,
+        "mud_share": 0.0758,
+        "harsh_share": 0.3889,
+        "sub_share": 0.0219,
+        "correlation": 0.6405,
+        "width_side_mid": 0.4681,
+        "mono_loss_db": -0.8605,
+        "balance_db": -0.0565,
+        "band_mono_loss_db": {
+          "sub_20_60": -0.0245,
+          "bass_60_250": -0.2332,
+          "mud_250_500": -0.5335,
+          "mid_500_2k": -0.9684,
+          "presence_2k_5k": -1.0189,
+          "harsh_5k_10k": -1.1139,
+          "air_10k_16k": -1.4381
+        },
+        "crest_db": 20.6363,
+        "peak_dbfs": -4.5567,
+        "rms_dbfs": -25.193,
+        "onset_contrast_db": 8.4036,
+        "envelope_cv": 0.3041,
+        "modulation_share_4_25hz": 0.6223
+      },
+      "train_pass": {
+        "window_s": [
+          3.8,
+          4.9
+        ],
+        "band_shares": {
+          "sub_20_60": 0.0042,
+          "bass_60_250": 0.2629,
+          "mud_250_500": 0.0705,
+          "mid_500_2k": 0.2996,
+          "presence_2k_5k": 0.2581,
+          "harsh_5k_10k": 0.0958,
+          "air_10k_16k": 0.0088
+        },
+        "centroid_hz": 1960.1703,
+        "rolloff85_hz": 4027.2727,
+        "spectral_slope_db_oct": -3.3248,
+        "spectral_flatness": 0.366,
+        "mud_share": 0.0705,
+        "harsh_share": 0.3539,
+        "sub_share": 0.0042,
+        "correlation": 0.3125,
+        "width_side_mid": 0.7238,
+        "mono_loss_db": -1.8294,
+        "balance_db": -0.0923,
+        "band_mono_loss_db": {
+          "sub_20_60": -0.4668,
+          "bass_60_250": -0.4736,
+          "mud_250_500": -0.8646,
+          "mid_500_2k": -2.0917,
+          "presence_2k_5k": -2.5274,
+          "harsh_5k_10k": -2.5732,
+          "air_10k_16k": -2.7449
+        },
+        "crest_db": 10.3825,
+        "peak_dbfs": -2.1121,
+        "rms_dbfs": -12.4946,
+        "onset_contrast_db": 3.038,
+        "envelope_cv": 0.1169,
+        "modulation_share_4_25hz": 0.541
+      },
+      "paper": {
+        "window_s": [
+          6.3,
+          7.15
+        ],
+        "band_shares": {
+          "sub_20_60": 0.018,
+          "bass_60_250": 0.0766,
+          "mud_250_500": 0.0431,
+          "mid_500_2k": 0.3842,
+          "presence_2k_5k": 0.3272,
+          "harsh_5k_10k": 0.124,
+          "air_10k_16k": 0.0269
+        },
+        "centroid_hz": 2705.2897,
+        "rolloff85_hz": 5005.8824,
+        "spectral_slope_db_oct": -2.856,
+        "spectral_flatness": 0.4007,
+        "mud_share": 0.0431,
+        "harsh_share": 0.4511,
+        "sub_share": 0.018,
+        "correlation": 0.8976,
+        "width_side_mid": 0.2326,
+        "mono_loss_db": -0.2288,
+        "balance_db": -0.175,
+        "band_mono_loss_db": {
+          "sub_20_60": -0.0153,
+          "bass_60_250": -0.1715,
+          "mud_250_500": -0.2584,
+          "mid_500_2k": -0.2407,
+          "presence_2k_5k": -0.2251,
+          "harsh_5k_10k": -0.2487,
+          "air_10k_16k": -0.2722
+        },
+        "crest_db": 14.3021,
+        "peak_dbfs": -9.9115,
+        "rms_dbfs": -24.2136,
+        "onset_contrast_db": 4.7799,
+        "envelope_cv": 0.311,
+        "modulation_share_4_25hz": 0.2652
+      },
+      "rain_ref": {
+        "window_s": [
+          7.35,
+          8.35
+        ],
+        "band_shares": {
+          "sub_20_60": 0.0291,
+          "bass_60_250": 0.0978,
+          "mud_250_500": 0.0468,
+          "mid_500_2k": 0.4398,
+          "presence_2k_5k": 0.2963,
+          "harsh_5k_10k": 0.0814,
+          "air_10k_16k": 0.0088
+        },
+        "centroid_hz": 2103.5057,
+        "rolloff85_hz": 3946.0,
+        "spectral_slope_db_oct": -3.6664,
+        "spectral_flatness": 0.3265,
+        "mud_share": 0.0468,
+        "harsh_share": 0.3777,
+        "sub_share": 0.0291,
+        "correlation": 0.4801,
+        "width_side_mid": 0.5927,
+        "mono_loss_db": -1.3074,
+        "balance_db": 0.1126,
+        "band_mono_loss_db": {
+          "sub_20_60": -0.0298,
+          "bass_60_250": -0.2034,
+          "mud_250_500": -0.8082,
+          "mid_500_2k": -1.2547,
+          "presence_2k_5k": -1.7225,
+          "harsh_5k_10k": -1.9393,
+          "air_10k_16k": -2.1259
+        },
+        "crest_db": 14.8984,
+        "peak_dbfs": -11.9031,
+        "rms_dbfs": -26.8016,
+        "onset_contrast_db": 3.876,
+        "envelope_cv": 0.1297,
+        "modulation_share_4_25hz": 0.5625
+      },
+      "thunder": {
+        "window_s": [
+          8.73,
+          11.0
+        ],
+        "band_shares": {
+          "sub_20_60": 0.0549,
+          "bass_60_250": 0.32,
+          "mud_250_500": 0.1993,
+          "mid_500_2k": 0.3694,
+          "presence_2k_5k": 0.0445,
+          "harsh_5k_10k": 0.0108,
+          "air_10k_16k": 0.0012
+        },
+        "centroid_hz": 680.7294,
+        "rolloff85_hz": 1066.9604,
+        "spectral_slope_db_oct": -6.9244,
+        "spectral_flatness": 0.0943,
+        "mud_share": 0.1993,
+        "harsh_share": 0.0552,
+        "sub_share": 0.0549,
+        "correlation": 0.3678,
+        "width_side_mid": 0.6799,
+        "mono_loss_db": -1.6504,
+        "balance_db": 0.2253,
+        "band_mono_loss_db": {
+          "sub_20_60": -0.126,
+          "bass_60_250": -1.1512,
+          "mud_250_500": -1.7393,
+          "mid_500_2k": -2.2016,
+          "presence_2k_5k": -1.9455,
+          "harsh_5k_10k": -1.7621,
+          "air_10k_16k": -1.7424
+        },
+        "crest_db": 13.6492,
+        "peak_dbfs": -2.126,
+        "rms_dbfs": -15.7752,
+        "onset_contrast_db": 6.6134,
+        "envelope_cv": 0.3891,
+        "modulation_share_4_25hz": 0.235
+      },
+      "outro_siren": {
+        "window_s": [
+          12.5,
+          13.7
+        ],
+        "band_shares": {
+          "sub_20_60": 0.03,
+          "bass_60_250": 0.2232,
+          "mud_250_500": 0.0391,
+          "mid_500_2k": 0.451,
+          "presence_2k_5k": 0.1938,
+          "harsh_5k_10k": 0.0569,
+          "air_10k_16k": 0.0061
+        },
+        "centroid_hz": 1571.3285,
+        "rolloff85_hz": 3114.1667,
+        "spectral_slope_db_oct": -3.9835,
+        "spectral_flatness": 0.2644,
+        "mud_share": 0.0391,
+        "harsh_share": 0.2506,
+        "sub_share": 0.03,
+        "correlation": 0.7371,
+        "width_side_mid": 0.3891,
+        "mono_loss_db": -0.6122,
+        "balance_db": -0.0878,
+        "band_mono_loss_db": {
+          "sub_20_60": -0.0122,
+          "bass_60_250": -0.1712,
+          "mud_250_500": -0.4893,
+          "mid_500_2k": -0.6447,
+          "presence_2k_5k": -0.9334,
+          "harsh_5k_10k": -1.0229,
+          "air_10k_16k": -1.2023
+        },
+        "crest_db": 17.429,
+        "peak_dbfs": -8.9614,
+        "rms_dbfs": -26.3904,
+        "onset_contrast_db": 8.9722,
+        "envelope_cv": 0.4361,
+        "modulation_share_4_25hz": 0.5127
+      }
+    },
+    "masking_proxy_db": {
+      "intro_steps": {
+        "sub_20_60": 0.3775,
+        "bass_60_250": 2.6763,
+        "mud_250_500": 3.7049,
+        "mid_500_2k": 0.9873,
+        "presence_2k_5k": 1.8017,
+        "harsh_5k_10k": 1.4876,
+        "air_10k_16k": 0.6488
+      },
+      "train_pass": {
+        "sub_20_60": 5.924,
+        "bass_60_250": 18.6013,
+        "mud_250_500": 16.0868,
+        "mid_500_2k": 12.6395,
+        "presence_2k_5k": 13.7075,
+        "harsh_5k_10k": 15.0153,
+        "air_10k_16k": 14.3261
+      },
+      "paper": {
+        "sub_20_60": 0.5127,
+        "bass_60_250": 1.529,
+        "mud_250_500": 2.2286,
+        "mid_500_2k": 2.0009,
+        "presence_2k_5k": 3.0185,
+        "harsh_5k_10k": 4.4132,
+        "air_10k_16k": 7.4436
+      },
+      "thunder": {
+        "sub_20_60": 13.7892,
+        "bass_60_250": 16.1732,
+        "mud_250_500": 17.3206,
+        "mid_500_2k": 10.2686,
+        "presence_2k_5k": 2.791,
+        "harsh_5k_10k": 2.2344,
+        "air_10k_16k": 2.2545
+      },
+      "outro_siren": {
+        "sub_20_60": 0.5486,
+        "bass_60_250": 3.9949,
+        "mud_250_500": -0.3716,
+        "mid_500_2k": 0.5202,
+        "presence_2k_5k": -1.4329,
+        "harsh_5k_10k": -1.1484,
+        "air_10k_16k": -1.2126
+      },
+      "footsteps_mean": {
+        "mid_500_2k": 3.4222,
+        "presence_2k_5k": 2.066,
+        "harsh_5k_10k": 1.8428
+      },
+      "footsteps_min": {
+        "mid_500_2k": 1.5479,
+        "presence_2k_5k": 0.0378,
+        "harsh_5k_10k": 0.9356
+      }
+    },
+    "masking_excess_db": {
+      "intro_steps": {
+        "sub_20_60": -10.4189,
+        "bass_60_250": -0.6958,
+        "mud_250_500": 1.2932,
+        "mid_500_2k": -5.9303,
+        "presence_2k_5k": -2.889,
+        "harsh_5k_10k": -3.8878,
+        "air_10k_16k": -7.9282
+      },
+      "train_pass": {
+        "sub_20_60": 4.642,
+        "bass_60_250": 18.5409,
+        "mud_250_500": 15.9786,
+        "mid_500_2k": 12.3963,
+        "presence_2k_5k": 13.5185,
+        "harsh_5k_10k": 14.8763,
+        "air_10k_16k": 14.1627
+      },
+      "paper": {
+        "sub_20_60": -9.0206,
+        "bass_60_250": -3.7469,
+        "mud_250_500": -1.7358,
+        "mid_500_2k": -2.3269,
+        "presence_2k_5k": 0.0164,
+        "harsh_5k_10k": 2.4616,
+        "air_10k_16k": 6.581
+      },
+      "thunder": {
+        "sub_20_60": 13.6038,
+        "bass_60_250": 16.0671,
+        "mud_250_500": 17.2393,
+        "mid_500_2k": 9.8398,
+        "presence_2k_5k": -0.4502,
+        "harsh_5k_10k": -1.7211,
+        "air_10k_16k": -1.6714
+      },
+      "outro_siren": {
+        "sub_20_60": -8.7084,
+        "bass_60_250": 1.7868,
+        "mud_250_500": -20.0,
+        "mid_500_2k": -8.9539,
+        "presence_2k_5k": -20.0,
+        "harsh_5k_10k": -20.0,
+        "air_10k_16k": -20.0
+      },
+      "footsteps_mean": {
+        "mid_500_2k": 0.7881,
+        "presence_2k_5k": -2.1526,
+        "harsh_5k_10k": -2.7691
+      },
+      "footsteps_min": {
+        "mid_500_2k": -3.6835,
+        "presence_2k_5k": -20.0,
+        "harsh_5k_10k": -6.1906
+      }
+    },
+    "thunder_sub_share": 0.0549,
+    "thunder_crack_sub_share": 0.1696
+  },
+  "after_v9": {
+    "duration_s": 14.0,
+    "integrated_lufs": -14.0127,
+    "true_peak_dbtp": -1.6872,
+    "sample_peak_dbfs": -2.1442,
+    "dc_offset": 0.0,
+    "clipped_samples": 0,
+    "lra_lu": 9.5029,
+    "lra_low_lufs": -19.1833,
+    "lra_high_lufs": -9.6804,
+    "st_p10": -19.1833,
+    "st_p50": -14.2487,
+    "st_p95": -9.6804,
+    "whole": {
+      "band_shares": {
+        "sub_20_60": 0.0375,
+        "bass_60_250": 0.2738,
+        "mud_250_500": 0.1118,
+        "mid_500_2k": 0.3255,
+        "presence_2k_5k": 0.181,
+        "harsh_5k_10k": 0.0624,
+        "air_10k_16k": 0.0079
+      },
+      "centroid_hz": 1517.2231,
+      "rolloff85_hz": 3068.5,
+      "spectral_slope_db_oct": -4.1473,
+      "spectral_flatness": 0.3016,
+      "mud_share": 0.1118,
+      "harsh_share": 0.2435,
+      "sub_share": 0.0375,
+      "correlation": 0.3703,
+      "width_side_mid": 0.6779,
+      "mono_loss_db": -1.6423,
+      "balance_db": -0.0006,
+      "band_mono_loss_db": {
+        "sub_20_60": -0.1638,
+        "bass_60_250": -0.8272,
+        "mud_250_500": -1.5224,
+        "mid_500_2k": -1.9157,
+        "presence_2k_5k": -2.1834,
+        "harsh_5k_10k": -2.2503,
+        "air_10k_16k": -2.2482
+      },
+      "crest_db": 16.142,
+      "peak_dbfs": -2.1442,
+      "rms_dbfs": -18.2862,
+      "onset_contrast_db": 13.5384,
+      "envelope_cv": 0.7192,
+      "modulation_share_4_25hz": 0.2435
+    },
+    "events": {
+      "intro_steps": {
+        "window_s": [
+          0.3,
+          2.1
+        ],
+        "band_shares": {
+          "sub_20_60": 0.0219,
+          "bass_60_250": 0.1251,
+          "mud_250_500": 0.0758,
+          "mid_500_2k": 0.3812,
+          "presence_2k_5k": 0.3098,
+          "harsh_5k_10k": 0.0792,
+          "air_10k_16k": 0.0071
+        },
+        "centroid_hz": 2055.4765,
+        "rolloff85_hz": 4052.7778,
+        "spectral_slope_db_oct": -3.802,
+        "spectral_flatness": 0.3314,
+        "mud_share": 0.0758,
+        "harsh_share": 0.3889,
+        "sub_share": 0.0219,
+        "correlation": 0.6328,
+        "width_side_mid": 0.4742,
+        "mono_loss_db": -0.881,
+        "balance_db": -0.0515,
+        "band_mono_loss_db": {
+          "sub_20_60": -0.0296,
+          "bass_60_250": -0.3037,
+          "mud_250_500": -0.6167,
+          "mid_500_2k": -0.9854,
+          "presence_2k_5k": -1.0189,
+          "harsh_5k_10k": -1.1139,
+          "air_10k_16k": -1.4382
+        },
+        "crest_db": 20.6089,
+        "peak_dbfs": -4.5968,
+        "rms_dbfs": -25.2058,
+        "onset_contrast_db": 8.374,
+        "envelope_cv": 0.3032,
+        "modulation_share_4_25hz": 0.6228
+      },
+      "train_pass": {
+        "window_s": [
+          3.8,
+          4.9
+        ],
+        "band_shares": {
+          "sub_20_60": 0.0042,
+          "bass_60_250": 0.263,
+          "mud_250_500": 0.0705,
+          "mid_500_2k": 0.2996,
+          "presence_2k_5k": 0.2581,
+          "harsh_5k_10k": 0.0958,
+          "air_10k_16k": 0.0088
+        },
+        "centroid_hz": 1960.0065,
+        "rolloff85_hz": 4026.3636,
+        "spectral_slope_db_oct": -3.3252,
+        "spectral_flatness": 0.366,
+        "mud_share": 0.0705,
+        "harsh_share": 0.3539,
+        "sub_share": 0.0042,
+        "correlation": 0.2992,
+        "width_side_mid": 0.7344,
+        "mono_loss_db": -1.8735,
+        "balance_db": -0.0893,
+        "band_mono_loss_db": {
+          "sub_20_60": -0.5565,
+          "bass_60_250": -0.6173,
+          "mud_250_500": -0.9932,
+          "mid_500_2k": -2.1198,
+          "presence_2k_5k": -2.5274,
+          "harsh_5k_10k": -2.5731,
+          "air_10k_16k": -2.7448
+        },
+        "crest_db": 10.3531,
+        "peak_dbfs": -2.1442,
+        "rms_dbfs": -12.4973,
+        "onset_contrast_db": 3.0019,
+        "envelope_cv": 0.1157,
+        "modulation_share_4_25hz": 0.54
+      },
+      "paper": {
+        "window_s": [
+          6.3,
+          7.15
+        ],
+        "band_shares": {
+          "sub_20_60": 0.018,
+          "bass_60_250": 0.0766,
+          "mud_250_500": 0.0431,
+          "mid_500_2k": 0.3842,
+          "presence_2k_5k": 0.3272,
+          "harsh_5k_10k": 0.124,
+          "air_10k_16k": 0.0269
+        },
+        "centroid_hz": 2705.2644,
+        "rolloff85_hz": 5005.8824,
+        "spectral_slope_db_oct": -2.8561,
+        "spectral_flatness": 0.4007,
+        "mud_share": 0.0431,
+        "harsh_share": 0.4511,
+        "sub_share": 0.018,
+        "correlation": 0.8935,
+        "width_side_mid": 0.2374,
+        "mono_loss_db": -0.2382,
+        "balance_db": -0.1984,
+        "band_mono_loss_db": {
+          "sub_20_60": -0.0186,
+          "bass_60_250": -0.2275,
+          "mud_250_500": -0.3025,
+          "mid_500_2k": -0.2451,
+          "presence_2k_5k": -0.2251,
+          "harsh_5k_10k": -0.2487,
+          "air_10k_16k": -0.2722
+        },
+        "crest_db": 14.3052,
+        "peak_dbfs": -9.9323,
+        "rms_dbfs": -24.2375,
+        "onset_contrast_db": 4.7995,
+        "envelope_cv": 0.3109,
+        "modulation_share_4_25hz": 0.2645
+      },
+      "rain_ref": {
+        "window_s": [
+          7.35,
+          8.35
+        ],
+        "band_shares": {
+          "sub_20_60": 0.0291,
+          "bass_60_250": 0.0978,
+          "mud_250_500": 0.0468,
+          "mid_500_2k": 0.4398,
+          "presence_2k_5k": 0.2963,
+          "harsh_5k_10k": 0.0814,
+          "air_10k_16k": 0.0088
+        },
+        "centroid_hz": 2103.493,
+        "rolloff85_hz": 3946.0,
+        "spectral_slope_db_oct": -3.6664,
+        "spectral_flatness": 0.3265,
+        "mud_share": 0.0468,
+        "harsh_share": 0.3777,
+        "sub_share": 0.0291,
+        "correlation": 0.4737,
+        "width_side_mid": 0.5977,
+        "mono_loss_db": -1.3264,
+        "balance_db": 0.1187,
+        "band_mono_loss_db": {
+          "sub_20_60": -0.0361,
+          "bass_60_250": -0.2663,
+          "mud_250_500": -0.9351,
+          "mid_500_2k": -1.2732,
+          "presence_2k_5k": -1.7226,
+          "harsh_5k_10k": -1.9394,
+          "air_10k_16k": -2.1259
+        },
+        "crest_db": 14.9568,
+        "peak_dbfs": -11.8584,
+        "rms_dbfs": -26.8152,
+        "onset_contrast_db": 3.8546,
+        "envelope_cv": 0.1295,
+        "modulation_share_4_25hz": 0.5632
+      },
+      "thunder": {
+        "window_s": [
+          8.73,
+          11.0
+        ],
+        "band_shares": {
+          "sub_20_60": 0.0549,
+          "bass_60_250": 0.3198,
+          "mud_250_500": 0.1994,
+          "mid_500_2k": 0.3695,
+          "presence_2k_5k": 0.0445,
+          "harsh_5k_10k": 0.0108,
+          "air_10k_16k": 0.0012
+        },
+        "centroid_hz": 681.0179,
+        "rolloff85_hz": 1067.4009,
+        "spectral_slope_db_oct": -6.9237,
+        "spectral_flatness": 0.0943,
+        "mud_share": 0.1994,
+        "harsh_share": 0.0553,
+        "sub_share": 0.0549,
+        "correlation": 0.3205,
+        "width_side_mid": 0.7175,
+        "mono_loss_db": -1.8034,
+        "balance_db": 0.2325,
+        "band_mono_loss_db": {
+          "sub_20_60": -0.151,
+          "bass_60_250": -1.4712,
+          "mud_250_500": -1.9769,
+          "mid_500_2k": -2.2569,
+          "presence_2k_5k": -1.9446,
+          "harsh_5k_10k": -1.7615,
+          "air_10k_16k": -1.7408
+        },
+        "crest_db": 13.5122,
+        "peak_dbfs": -2.1664,
+        "rms_dbfs": -15.6786,
+        "onset_contrast_db": 6.4989,
+        "envelope_cv": 0.3861,
+        "modulation_share_4_25hz": 0.2397
+      },
+      "outro_siren": {
+        "window_s": [
+          12.5,
+          13.7
+        ],
+        "band_shares": {
+          "sub_20_60": 0.0303,
+          "bass_60_250": 0.2254,
+          "mud_250_500": 0.0378,
+          "mid_500_2k": 0.4591,
+          "presence_2k_5k": 0.1868,
+          "harsh_5k_10k": 0.0547,
+          "air_10k_16k": 0.0058
+        },
+        "centroid_hz": 1537.0884,
+        "rolloff85_hz": 3038.3333,
+        "spectral_slope_db_oct": -4.0137,
+        "spectral_flatness": 0.2558,
+        "mud_share": 0.0378,
+        "harsh_share": 0.2415,
+        "sub_share": 0.0303,
+        "correlation": 0.7398,
+        "width_side_mid": 0.3867,
+        "mono_loss_db": -0.6052,
+        "balance_db": -0.0582,
+        "band_mono_loss_db": {
+          "sub_20_60": -0.0148,
+          "bass_60_250": -0.2239,
+          "mud_250_500": -0.5609,
+          "mid_500_2k": -0.6256,
+          "presence_2k_5k": -0.9017,
+          "harsh_5k_10k": -0.9901,
+          "air_10k_16k": -1.1647
+        },
+        "crest_db": 17.3604,
+        "peak_dbfs": -9.039,
+        "rms_dbfs": -26.3994,
+        "onset_contrast_db": 9.0765,
+        "envelope_cv": 0.4401,
+        "modulation_share_4_25hz": 0.4899
+      }
+    },
+    "masking_proxy_db": {
+      "intro_steps": {
+        "sub_20_60": 0.3787,
+        "bass_60_250": 2.6772,
+        "mud_250_500": 3.7058,
+        "mid_500_2k": 0.9883,
+        "presence_2k_5k": 1.8026,
+        "harsh_5k_10k": 1.4885,
+        "air_10k_16k": 0.6497
+      },
+      "train_pass": {
+        "sub_20_60": 5.933,
+        "bass_60_250": 18.6126,
+        "mud_250_500": 16.0997,
+        "mid_500_2k": 12.6501,
+        "presence_2k_5k": 13.7179,
+        "harsh_5k_10k": 15.0261,
+        "air_10k_16k": 14.3364
+      },
+      "paper": {
+        "sub_20_60": 0.5024,
+        "bass_60_250": 1.5187,
+        "mud_250_500": 2.2181,
+        "mid_500_2k": 1.9905,
+        "presence_2k_5k": 3.0082,
+        "harsh_5k_10k": 4.4029,
+        "air_10k_16k": 7.433
+      },
+      "thunder": {
+        "sub_20_60": 13.8974,
+        "bass_60_250": 16.2807,
+        "mud_250_500": 17.4313,
+        "mid_500_2k": 10.3804,
+        "presence_2k_5k": 2.9049,
+        "harsh_5k_10k": 2.3488,
+        "air_10k_16k": 2.369
+      },
+      "outro_siren": {
+        "sub_20_60": 0.5991,
+        "bass_60_250": 4.0418,
+        "mud_250_500": -0.5062,
+        "mid_500_2k": 0.6019,
+        "presence_2k_5k": -1.5875,
+        "harsh_5k_10k": -1.3089,
+        "air_10k_16k": -1.3987
+      },
+      "footsteps_mean": {
+        "mid_500_2k": 3.5123,
+        "presence_2k_5k": 2.0525,
+        "harsh_5k_10k": 1.8262
+      },
+      "footsteps_min": {
+        "mid_500_2k": 1.5493,
+        "presence_2k_5k": -0.0011,
+        "harsh_5k_10k": 0.8955
+      }
+    },
+    "masking_excess_db": {
+      "intro_steps": {
+        "sub_20_60": -10.4042,
+        "bass_60_250": -0.6938,
+        "mud_250_500": 1.2948,
+        "mid_500_2k": -5.9255,
+        "presence_2k_5k": -2.8865,
+        "harsh_5k_10k": -3.885,
+        "air_10k_16k": -7.922
+      },
+      "train_pass": {
+        "sub_20_60": 4.654,
+        "bass_60_250": 18.5524,
+        "mud_250_500": 15.9917,
+        "mid_500_2k": 12.4076,
+        "presence_2k_5k": 13.5294,
+        "harsh_5k_10k": 14.8874,
+        "air_10k_16k": 14.1734
+      },
+      "paper": {
+        "sub_20_60": -9.1134,
+        "bass_60_250": -3.7818,
+        "mud_250_500": -1.7619,
+        "mid_500_2k": -2.3549,
+        "presence_2k_5k": -0.0042,
+        "harsh_5k_10k": 2.4454,
+        "air_10k_16k": 6.568
+      },
+      "thunder": {
+        "sub_20_60": 13.7167,
+        "bass_60_250": 16.1772,
+        "mud_250_500": 17.3521,
+        "mid_500_2k": 9.9631,
+        "presence_2k_5k": -0.2134,
+        "harsh_5k_10k": -1.4422,
+        "air_10k_16k": -1.394
+      },
+      "outro_siren": {
+        "sub_20_60": -8.2997,
+        "bass_60_250": 1.8645,
+        "mud_250_500": -20.0,
+        "mid_500_2k": -8.278,
+        "presence_2k_5k": -20.0,
+        "harsh_5k_10k": -20.0,
+        "air_10k_16k": -20.0
+      },
+      "footsteps_mean": {
+        "mid_500_2k": 0.952,
+        "presence_2k_5k": -2.1883,
+        "harsh_5k_10k": -2.8172
+      },
+      "footsteps_min": {
+        "mid_500_2k": -3.6787,
+        "presence_2k_5k": -20.0,
+        "harsh_5k_10k": -6.402
+      }
+    },
+    "masking_stems_db": {
+      "intro_steps": {
+        "sub_20_60": 39.3098,
+        "bass_60_250": 13.3007,
+        "mud_250_500": 1.1628,
+        "mid_500_2k": -2.7948,
+        "presence_2k_5k": -0.9101,
+        "harsh_5k_10k": -1.2284,
+        "air_10k_16k": -2.849
+      },
+      "train_pass": {
+        "sub_20_60": 46.5605,
+        "bass_60_250": 31.747,
+        "mud_250_500": 16.6457,
+        "mid_500_2k": 12.9651,
+        "presence_2k_5k": 14.6445,
+        "harsh_5k_10k": 16.2534,
+        "air_10k_16k": 15.3042
+      },
+      "paper": {
+        "sub_20_60": 42.1624,
+        "bass_60_250": 14.7032,
+        "mud_250_500": 4.1203,
+        "mid_500_2k": 3.4353,
+        "presence_2k_5k": 5.3131,
+        "harsh_5k_10k": 6.6788,
+        "air_10k_16k": 9.218
+      },
+      "thunder": {
+        "sub_20_60": 55.6009,
+        "bass_60_250": 25.5107,
+        "mud_250_500": 14.0711,
+        "mid_500_2k": 8.1188,
+        "presence_2k_5k": -4.0653,
+        "harsh_5k_10k": -9.7464,
+        "air_10k_16k": -9.3518
+      },
+      "outro_siren": {
+        "sub_20_60": 42.4931,
+        "bass_60_250": 17.9052,
+        "mud_250_500": -1.3901,
+        "mid_500_2k": 0.8697,
+        "presence_2k_5k": -1.9928,
+        "harsh_5k_10k": -1.4756,
+        "air_10k_16k": -2.439
+      },
+      "footsteps_mean": {
+        "mid_500_2k": 4.8882,
+        "presence_2k_5k": 3.3837,
+        "harsh_5k_10k": 3.1527
+      },
+      "footsteps_min": {
+        "mid_500_2k": 0.1299,
+        "presence_2k_5k": 2.1465,
+        "harsh_5k_10k": 2.0777
+      }
+    },
+    "thunder_sub_share": 0.0549,
+    "thunder_crack_sub_share": 0.1696,
+    "reverb": {
+      "rt60_broadband_s": 1.8799,
+      "rt60_by_band_s": {
+        "90_420": 2.0136,
+        "420_1600": 1.7306,
+        "1600_5000": 1.4996,
+        "5000_11000": 1.1136
+      }
+    }
+  },
+  "gates_v9": {
+    "integrated_lufs": {
+      "value": -14.0127,
+      "threshold": "(-14.5, -13.5)",
+      "pass": true,
+      "why": "platform loudness target -14 LUFS"
+    },
+    "true_peak_dbtp": {
+      "value": -1.6872,
+      "threshold": "-1.0",
+      "pass": true,
+      "why": "AAC encode headroom"
+    },
+    "lra_lu": {
+      "value": 9.5029,
+      "threshold": "7.0",
+      "pass": true,
+      "why": "dynamics restored toward v3's 9.1 (v4 fell to 5.9)"
+    },
+    "thunder_sub_share": {
+      "value": 0.0549,
+      "threshold": "0.25",
+      "pass": true,
+      "why": "sub support only over the roll; v2 was 0.85"
+    },
+    "thunder_crack_sub_share": {
+      "value": 0.1696,
+      "threshold": "0.25",
+      "pass": true,
+      "why": "sub support only at the strike; v4 measured 0.33"
+    },
+    "clipped_samples": {
+      "value": 0,
+      "threshold": "0",
+      "pass": true,
+      "why": "no hard clipping"
+    },
+    "worst_event_correlation": {
+      "value": 0.2992,
+      "threshold": "> -0.35",
+      "pass": true,
+      "why": "phone-speaker mono fold-down must not cancel"
+    },
+    "worst_event_mono_loss_db": {
+      "value": -1.8735,
+      "threshold": "> -3.0 dB",
+      "pass": true,
+      "why": "no event loses >3 dB summed to mono (v5 thunder -3.50, train -2.94)"
+    },
+    "rain_spectral_slope_db_oct": {
+      "value": -3.6664,
+      "threshold": "between -5.2 and -3.2",
+      "pass": true,
+      "why": "rain PSD between pink (-3.0) and brown (-6.0), not a dull mid wall"
+    },
+    "siren_masking_mid_proxy_db": {
+      "value": 0.6019,
+      "threshold": "> -0.5 dB vs rain ref",
+      "pass": true,
+      "why": "distant siren not buried under the rain bed (v5 -1.10 dB)"
+    },
+    "width_side_mid": {
+      "value": 0.6779,
+      "threshold": ">= 0.62",
+      "pass": true,
+      "why": "street stays wide while mono-safe (v8 0.66)"
+    },
+    "siren_masking_mid_stem_db": {
+      "value": 0.8697,
+      "threshold": "> 0.3 dB vs rain stem",
+      "pass": true,
+      "why": "arc-independent siren audibility (v8 stem +0.39 dB)"
+    },
+    "paper_masking_hf_stem_db": {
+      "value": 6.6788,
+      "threshold": "> 0 dB vs rain stem",
+      "pass": true,
+      "why": "envelope crinkle over the ducked rain bed"
+    },
+    "footstep_masking_presence_stem_db": {
+      "value": 3.3837,
+      "threshold": "> -3 dB vs rain stem",
+      "pass": true,
+      "why": "wet slap comparable to bed in presence band"
+    }
+  },
+  "gates_v8": {
+    "integrated_lufs": {
+      "value": -14.0134,
+      "threshold": "(-14.5, -13.5)",
+      "pass": true,
+      "why": "platform loudness target -14 LUFS"
+    },
+    "true_peak_dbtp": {
+      "value": -1.5446,
+      "threshold": "-1.0",
+      "pass": true,
+      "why": "AAC encode headroom"
+    },
+    "lra_lu": {
+      "value": 9.5087,
+      "threshold": "7.0",
+      "pass": true,
+      "why": "dynamics restored toward v3's 9.1 (v4 fell to 5.9)"
+    },
+    "thunder_sub_share": {
+      "value": 0.0549,
+      "threshold": "0.25",
+      "pass": true,
+      "why": "sub support only over the roll; v2 was 0.85"
+    },
+    "thunder_crack_sub_share": {
+      "value": 0.1696,
+      "threshold": "0.25",
+      "pass": true,
+      "why": "sub support only at the strike; v4 measured 0.33"
+    },
+    "clipped_samples": {
+      "value": 0,
+      "threshold": "0",
+      "pass": true,
+      "why": "no hard clipping"
+    },
+    "worst_event_correlation": {
+      "value": 0.3125,
+      "threshold": "> -0.35",
+      "pass": true,
+      "why": "phone-speaker mono fold-down must not cancel"
+    },
+    "worst_event_mono_loss_db": {
+      "value": -1.8294,
+      "threshold": "> -3.0 dB",
+      "pass": true,
+      "why": "no event loses >3 dB summed to mono (v5 thunder -3.50, train -2.94)"
+    },
+    "rain_spectral_slope_db_oct": {
+      "value": -3.6664,
+      "threshold": "between -5.2 and -3.2",
+      "pass": true,
+      "why": "rain PSD between pink (-3.0) and brown (-6.0), not a dull mid wall"
+    },
+    "siren_masking_mid_proxy_db": {
+      "value": 0.5202,
+      "threshold": "> -0.5 dB vs rain ref",
+      "pass": true,
+      "why": "distant siren not buried under the rain bed (v5 -1.10 dB)"
+    },
+    "width_side_mid": {
+      "value": 0.6599,
+      "threshold": ">= 0.62",
+      "pass": true,
+      "why": "street stays wide while mono-safe (v8 0.66)"
+    },
+    "paper_masking_hf_excess_db": {
+      "value": 2.4616,
+      "threshold": "> 1.5 dB excess over bed",
+      "pass": true,
+      "why": "envelope crinkle over rain (proxy, no stems)"
+    }
+  }
+}

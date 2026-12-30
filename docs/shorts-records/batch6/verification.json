@@ -1,0 +1,289 @@
+{
+  "batch": 6,
+  "hero": "blender/output/hero6/hero6-kite.mp4",
+  "target": {
+    "lufs": -14.0,
+    "true_peak_max": -1.5,
+    "resolution": [
+      1080,
+      1920
+    ],
+    "fps": 30
+  },
+  "safe_area": {
+    "left": 64,
+    "right_rail": 196,
+    "top": 214,
+    "bottom_ui": 470
+  },
+  "variants": [
+    {
+      "id": "01-kite-front",
+      "file": "xsx-b6-01-kite-front.mp4",
+      "hook": "IT FLEW|AT LAST",
+      "caption": "top",
+      "caption_info": {
+        "hook_fontsize": 92,
+        "hook_box": [
+          237,
+          214,
+          474,
+          260
+        ],
+        "sub_y": 1386,
+        "safe": {
+          "left": 64,
+          "right_rail": 196,
+          "top": 214,
+          "bottom_ui": 470
+        }
+      },
+      "speed": 1.0,
+      "punch": 1.0,
+      "zoom": null,
+      "focal": [
+        0.5,
+        0.45
+      ],
+      "sound": [
+        [
+          "wind",
+          -12
+        ],
+        [
+          "sting",
+          -10,
+          {
+            "at": 2.55
+          }
+        ]
+      ],
+      "duration": 6.0,
+      "loudnorm_pre": {
+        "input_i": -16.08,
+        "input_tp": -7.5,
+        "input_lra": 2.7
+      },
+      "loudnorm_final": {
+        "input_i": -14.02,
+        "input_tp": -5.43,
+        "input_lra": 2.7
+      },
+      "loudnorm_corrected": false,
+      "poster": "xsx-b6-01-kite-front-poster.png",
+      "size_bytes": 3013018,
+      "sha256": "fcfccfb08b7b6481f7a1cfaff3ea9a4406f76e5d645ed30e3805112bc70e6128",
+      "checks": {
+        "resolution": true,
+        "fps": true,
+        "duration": true,
+        "audio": true,
+        "loudness": true,
+        "true_peak": true
+      },
+      "pass_all": true
+    },
+    {
+      "id": "02-catch-wind",
+      "file": "xsx-b6-02-catch-wind.mp4",
+      "hook": "CATCH|THE WIND",
+      "caption": "lower",
+      "caption_info": {
+        "hook_fontsize": 92,
+        "hook_box": [
+          184,
+          1070,
+          580,
+          260
+        ],
+        "sub_y": 1386,
+        "safe": {
+          "left": 64,
+          "right_rail": 196,
+          "top": 214,
+          "bottom_ui": 470
+        }
+      },
+      "speed": 0.85,
+      "punch": 1.25,
+      "zoom": null,
+      "focal": [
+        0.48,
+        0.42
+      ],
+      "sound": [
+        [
+          "wind",
+          -11
+        ],
+        [
+          "footsteps",
+          -16,
+          {
+            "interval": 0.5
+          }
+        ]
+      ],
+      "duration": 6.0,
+      "loudnorm_pre": {
+        "input_i": -15.8,
+        "input_tp": -7.5,
+        "input_lra": 2.1
+      },
+      "loudnorm_final": {
+        "input_i": -14.01,
+        "input_tp": -5.65,
+        "input_lra": 2.1
+      },
+      "loudnorm_corrected": false,
+      "poster": "xsx-b6-02-catch-wind-poster.png",
+      "size_bytes": 3228850,
+      "sha256": "7b8eb7c9a1af326d96f16742b616ff85db919a0b4984f4ef66f8069d6f480c04",
+      "checks": {
+        "resolution": true,
+        "fps": true,
+        "duration": true,
+        "audio": true,
+        "loudness": true,
+        "true_peak": true
+      },
+      "pass_all": true
+    },
+    {
+      "id": "03-one-sky",
+      "file": "xsx-b6-03-one-sky.mp4",
+      "hook": "ONE SKY|ONE CHANCE",
+      "caption": "top",
+      "caption_info": {
+        "hook_fontsize": 92,
+        "hook_box": [
+          110,
+          214,
+          729,
+          260
+        ],
+        "sub_y": 1386,
+        "safe": {
+          "left": 64,
+          "right_rail": 196,
+          "top": 214,
+          "bottom_ui": 470
+        }
+      },
+      "speed": 0.8,
+      "punch": null,
+      "zoom": [
+        1.0,
+        1.18
+      ],
+      "focal": [
+        0.5,
+        0.45
+      ],
+      "sound": [
+        [
+          "wind",
+          -13
+        ],
+        [
+          "sting",
+          -10,
+          {
+            "at": "end-1.2"
+          }
+        ]
+      ],
+      "duration": 6.0,
+      "loudnorm_pre": {
+        "input_i": -15.84,
+        "input_tp": -7.5,
+        "input_lra": 1.2
+      },
+      "loudnorm_final": {
+        "input_i": -14.01,
+        "input_tp": -5.67,
+        "input_lra": 1.1
+      },
+      "loudnorm_corrected": false,
+      "poster": "xsx-b6-03-one-sky-poster.png",
+      "size_bytes": 3544890,
+      "sha256": "3da8a87afc8815c114591f706ed2da3a14839c0c61e252c7d6229ff457a545fb",
+      "checks": {
+        "resolution": true,
+        "fps": true,
+        "duration": true,
+        "audio": true,
+        "loudness": true,
+        "true_peak": true
+      },
+      "pass_all": true
+    },
+    {
+      "id": "04-dont-let-go",
+      "file": "xsx-b6-04-dont-let-go.mp4",
+      "hook": "DO NOT|LET GO",
+      "caption": "lower",
+      "caption_info": {
+        "hook_fontsize": 92,
+        "hook_box": [
+          244,
+          1070,
+          461,
+          260
+        ],
+        "sub_y": 1386,
+        "safe": {
+          "left": 64,
+          "right_rail": 196,
+          "top": 214,
+          "bottom_ui": 470
+        }
+      },
+      "speed": 0.9,
+      "punch": 1.32,
+      "zoom": null,
+      "focal": [
+        0.52,
+        0.42
+      ],
+      "sound": [
+        [
+          "wind",
+          -12
+        ],
+        [
+          "sting",
+          -10,
+          {
+            "at": 2.2
+          }
+        ]
+      ],
+      "duration": 6.0,
+      "loudnorm_pre": {
+        "input_i": -16.13,
+        "input_tp": -7.5,
+        "input_lra": 2.7
+      },
+      "loudnorm_final": {
+        "input_i": -14.01,
+        "input_tp": -5.31,
+        "input_lra": 2.7
+      },
+      "loudnorm_corrected": false,
+      "poster": "xsx-b6-04-dont-let-go-poster.png",
+      "size_bytes": 3196017,
+      "sha256": "abaca357a350baa28bdc70c411e6b103b758345a950a8048e357776a2b60c255",
+      "checks": {
+        "resolution": true,
+        "fps": true,
+        "duration": true,
+        "audio": true,
+        "loudness": true,
+        "true_peak": true
+      },
+      "pass_all": true
+    }
+  ],
+  "all_pass": true
+}
