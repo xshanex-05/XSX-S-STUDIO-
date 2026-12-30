@@ -39,6 +39,13 @@ Two production routes, both in this repo:
      handmade clay/felt puppet worlds, stop-motion on twos,
      replacement faces, spring cloth chains, light cascades.
      Reusable system: `blender/handmade_system.py`.
+   - **Leap 3 "The Day Keeper"**: heavy lighting + visual background
+     system (`blender/lighting_presets.py` 9 mood presets,
+     `blender/lighting_system.py` sky/rig/atmosphere/layered
+     backdrop/particles, `blender/grade_post.py` post grade) proven
+     by one cliff-top set transforming dawn → golden → dusk → night
+     from a preset timeline alone. Report:
+     `docs/reports/LEAP3-day-keeper-report.md`.
 
 Full history: `DEVELOPMENT_LOG.md`, then `docs/STATUS-2026-12-30.md`
 for everything after 28 Dec. Reports: `docs/reports/`.
@@ -51,7 +58,7 @@ for everything after 28 Dec. Reports: `docs/reports/`.
 | --- | --- |
 | `main.py`, `core/`, `character/`, `rendering/`, `scene/`, `animation/`, `audio/`, `physics/`, `rig/`, `presets/`, `story/` | Code engine |
 | `production/` | Multi-story production layer (cast, sets, kit, score, stories, render) |
-| `blender/` | Blender character versions, hero batches, Leap 1/2, `handmade_system.py` |
+| `blender/` | Blender character versions, hero batches, Leap 1/2/3, `handmade_system.py`, `lighting_system.py` + `lighting_presets.py`, `grade_post.py` |
 | `shorts/` | Short-batch templates (`make_batch*.py`) and batch reports |
 | `tests/` | Unit tests (face, hands, sound, reflection, motion, production) |
 | `legacy/` | Pre-package detective rigs (v1–v5), reference only |
