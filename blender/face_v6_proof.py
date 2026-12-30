@@ -9,6 +9,12 @@ from character_v5 import build_detective_v5
 from character_v6 import build_detective_v6
 from mathutils import Vector
 
+if __name__ != "__main__":
+    raise ImportError(
+        "face_v6_proof.py is script-only: it builds/renders at top "
+        "level. Run: blender -b --python face_v6_proof.py. Importing "
+        "must never delete or mutate the scene.")
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "output", "hero7")
 os.makedirs(OUT, exist_ok=True)

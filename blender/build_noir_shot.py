@@ -6,18 +6,26 @@ renders Cycles still 1080x1920 and/or 4s animation 720x1280.
 import bpy, math, random, sys, os
 from mathutils import Vector
 
+if __name__ != "__main__":
+    raise ImportError(
+        "build_noir_shot.py is script-only: it builds/renders/saves at "
+        "top level. Run: blender -b --python build_noir_shot.py. "
+        "Importing must never delete or mutate the scene.")
+
 random.seed(7)
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "output")
 os.makedirs(OUT, exist_ok=True)
 MODE = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else "both"
 
 # ---------- reset ----------
-bpy.ops.object.select_all(action='SELECT')
-bpy.ops.object.delete()
-for coll in (bpy.data.meshes, bpy.data.curves, bpy.data.materials,
-             bpy.data.lights, bpy.data.cameras):
-    pass  # orphan purge below
-bpy.ops.outliner.orphans_purge(do_recursive=True)
+def reset_scene():
+    """Destructive scene reset; called once from the script entry."""
+    bpy.ops.object.select_all(action='SELECT')
+    bpy.ops.object.delete()
+    bpy.ops.outliner.orphans_purge(do_recursive=True)
+
+
+reset_scene()
 scene = bpy.context.scene
 
 # ---------- helpers ----------

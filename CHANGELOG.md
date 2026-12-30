@@ -1,5 +1,65 @@
 # XSX Studio Changelog
 
+Status labels follow `README.md` and `docs/STATUS.md`:
+`IMPLEMENTED`, `TESTED`, `VISUALLY VERIFIED`, `AUDIO VERIFIED`,
+`APPROVED`, `PUBLISHED`, `NOT TESTED`, `BLOCKED`. Nothing in this
+changelog is `APPROVED` or `PUBLISHED` unless it says so with a date.
+This project is not production ready.
+
+Note on the historical entries below the backfill: they were written
+as work happened, stop at v7.2, and are not in strict date order
+(H1+H2 and Engine v4 sit after the v7 entries). They are kept as the
+original record. The backfill summarises later work and points to the
+full reports instead of rewriting history.
+
+## Unreleased: documentation audit, Phase A+I (2026-12-30)
+- README rewritten for accuracy: status labels, duration table
+  (Part 1 code 63s, v14 14s, Story B/C 36s each, shorts 6s variants,
+  Leap 1 to 3 at 8s each), complete layout, clean-clone setup,
+  verified run/test commands, versioning, and a branch protection
+  recommendation (not applied).
+- `docs/STATUS.md` added: component status, audit test run
+  (38 tests, OK), repo facts, discrepancies, recommendations.
+- `docs/ASSET-MANIFEST.md` added: SHA256 manifest of tracked text
+  and source files, with the generating command.
+- `.gitignore` expanded for outputs, frames, caches, large binaries,
+  and secrets, with `docs/images/*.png` kept trackable and no source
+  patterns ignored. Already-tracked binaries (5 PNGs, 2 `.so` files)
+  stay tracked pending an owner decision.
+- 71 versus 72 record count resolved: commit `cc06aad` added 72
+  files including the binary inventory itself, so 71 missing text
+  records plus the inventory. See `docs/STATUS.md`.
+- Local-only binaries restated: 11,423 files, 9.82 GB, not in GitHub.
+  Full list in `docs/BINARY-INVENTORY-LOCAL.md`.
+
+## Backfill summary: 28 to 30 Dec 2026 (from status log and reports)
+- Leap 3 "The Day Keeper" (2026-12-30): `blender/lighting_presets.py`
+  (9 mood presets, `TESTED`), `blender/lighting_system.py`,
+  `blender/grade_post.py`, 8s preset-timeline proof. `IMPLEMENTED`,
+  author-inspected, not `APPROVED` or `PUBLISHED`, audio not
+  `AUDIO VERIFIED`. Report: `docs/reports/LEAP3-day-keeper-report.md`.
+- Repo completeness audit (2026-12-30): 71 missing text records plus
+  the binary inventory added in commit `cc06aad`. Local binaries
+  11,423 files, 9.82 GB, stay local.
+- Leap 1 "The Seed Keeper" and Leap 2 "The First Light"
+  (2026-12-30): handmade puppet worlds, 8s each, reusable
+  `blender/handmade_system.py`. Reports in `docs/reports/LEAP*.md`.
+- Shorts batches 1 to 7 (2026-12-29 to 30): 6s vertical variants,
+  Blender character v2 to v6 face passes. Reports: `shorts/REPORT*.md`.
+  No batch 5 script or report in repo.
+- Blender pipeline proof (2026-12-28 to 29): noir street shot, Cycles
+  CPU, character still the bottleneck. Reports:
+  `blender/BLENDER_PIPELINE_REPORT.md`, `blender/HERO_BENCH_REPORT.md`.
+- Multi-story production layer (2026-12-28): Story B "The Last Tick"
+  and Story C "Wind Above the City", 36s each. Report:
+  `docs/reports/xsx-multistory-report.md`.
+- Code engine v14 to v16 (2026-12-28): visual quality, anatomy and
+  natural motion, pocket insertion. v14 GPTWeb partial acceptance,
+  which is not `APPROVED`. Reports: `docs/reports/xsx-v14-report.md`,
+  `xsx-v15-report.md`, `xsx-v16-report.md`.
+- Code engine v8 to v13: see `DEVELOPMENT_LOG.md`. No separate
+  changelog entries were written at the time.
+
 ## v7.2 — Cycle 2 (2026-12-24)
 - character/body3d.py rewritten: ~7-head proportions, deltoid/
   trapezius/pelvis masses, muscle-profile tapered limbs, 3-phalanx

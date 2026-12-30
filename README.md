@@ -2,10 +2,44 @@
 
 Original code-animation studio by **xshanex**. Experiment. Study. Execute.
 
-This public repo is the project's shared memory: source code, development
-logs, and review reports live here so reviewers (GPTWeb) can read the current
-state directly instead of receiving handoff packages. Rendered videos and
-large output folders are **not** in git — see "What is not here" below.
+This repo is the project's shared memory: source code, development logs,
+and review reports live here so reviewers (GPTWeb) can read the current
+state directly instead of receiving handoff packages. Most rendered
+videos and large output folders are **not** in git. See "What is and is
+not here" below.
+
+**This project is not production ready.** It is demo-only until the owner
+approves a specific piece. Nothing in this repo should be read as
+published, deployed, or owner-approved unless `docs/STATUS.md` says so
+with a date and a name.
+
+## Status labels
+
+Every status claim in this repo uses these labels. They are not
+interchangeable.
+
+| Label | Meaning |
+| --- | --- |
+| `IMPLEMENTED` | Code exists in this repo. Says nothing about quality. |
+| `TESTED` | Named automated tests were run and passed. The test command and count must be stated. |
+| `VISUALLY VERIFIED` | A named person or the author inspected rendered frames, ideally at phone size (390px). Not approval. |
+| `AUDIO VERIFIED` | A named person listened to the final audio. Loudness numbers (LUFS/dBTP) alone do not count. |
+| `APPROVED` | The owner (xshanex) explicitly approved that exact version. |
+| `PUBLISHED` | Posted publicly on a named platform, with a date. |
+| `NOT TESTED` | Not run or not checked in the stated scope. |
+| `BLOCKED` | Cannot proceed without a named decision, asset, or fix. |
+
+Current summary (30 Dec 2026 audit, see `docs/STATUS.md` for detail):
+
+| Piece | Status |
+| --- | --- |
+| Code engine v14 to v16 | `IMPLEMENTED`. v14 `VISUALLY VERIFIED` by GPTWeb with partial acceptance only. Not `APPROVED`, not `PUBLISHED`. Audio measured, not `AUDIO VERIFIED`. |
+| Multi-story Story B and Story C | `IMPLEMENTED`, `TESTED` (production tests, below). Not `APPROVED`, not `PUBLISHED`, not `AUDIO VERIFIED`. |
+| Blender shorts batches 1 to 7 | `IMPLEMENTED`, author-inspected. Not `APPROVED`, not `PUBLISHED`, not `AUDIO VERIFIED`. |
+| Leap 1, Leap 2, Leap 3 | `IMPLEMENTED`, author-inspected proof scenes. Leap 3 lighting presets `TESTED`. Not `APPROVED`, not `PUBLISHED`, not `AUDIO VERIFIED`. |
+| Part 1 web animation | `IMPLEMENTED` in `part1/`. Not integrated with the engine or Blender work. Not `APPROVED` or `PUBLISHED` per this repo. |
+| Full test suite (54 test files) | `NOT TESTED` as a whole in the 30 Dec audit. Only the 38 tests below were run. |
+| Exact Laika / Wildwood level | `BLOCKED` on puppet fabrication, sculpt/retopo/rig/hair asset labour, and a GPU or render-farm decision for longer Cycles work. Not claimed. |
 
 ## Direction (owner, Dec 2026)
 
@@ -15,95 +49,203 @@ large output folders are **not** in git — see "What is not here" below.
 - Handmade / miniature stop-motion look (Wildwood / Laika as style
   reference, not copied) is the current visual target.
 - Judge quality at phone size (390px), not by test counts or metrics.
-- Demo-only until owner approval. Nothing here is published or deployed.
+- Demo-only until owner approval.
+
+## Durations (as recorded in this repo)
+
+Do not mix these up. They are different pieces, not one timeline.
+
+| Piece | Duration | Source in repo |
+| --- | ---: | --- |
+| Part 1 web animation code timeline | 63s | `part1/code/script.js` (`DUR = 63`), `part1/code/README.md`. Any shorter final cut is a local render, not described by this code. |
+| Code engine v14 demo | 14s | `docs/reports/xsx-v14-report.md` |
+| Story B "The Last Tick" and Story C "Wind Above the City" | 36s each | ffprobe records in `docs/output-records/final/production/` (36.000s each) |
+| Shorts batch variants | 6s each | `shorts/REPORT*.md`. Hero takes inside them vary (1.6s, 2.5s, then 4s), so a 6s short is not 6s of unique hero action. |
+| Leap 1, Leap 2, Leap 3 proof scenes | 8s each | `docs/reports/LEAP1-seed-keeper-report.md`, `LEAP2-first-light-report.md`, `LEAP3-day-keeper-report.md` |
 
 ## Where things stand (30 Dec 2026)
 
 Two production routes, both in this repo:
 
 1. **Code engine** (pure Python + Pillow/numpy, no AI images)
-   - v6–v13: detective character, face/hands rigs, mesh renderer,
+   - v6 to v13: detective character, face/hands rigs, mesh renderer,
      props/sound demos, reflection, synthesized sound design.
-   - v14–v16: visual quality upgrade — silhouette, lighting, materials,
-     natural motion (envelope pocket insertion, planted-foot walk,
-     acting). GPTWeb verdict on v14: partial acceptance.
-   - Multi-story production layer (`production/`): reusable cast/sets/
-     props/timeline/score. Story B "The Last Tick" (clockmaker) and
-     Story C "Wind Above the City" (rooftop kite), 36s each.
+   - v14 to v16: visual quality upgrade. Silhouette, lighting,
+     materials, natural motion (envelope pocket insertion, planted-foot
+     walk, acting). GPTWeb verdict on v14: partial acceptance.
+   - Multi-story production layer (`production/`): reusable cast, sets,
+     props, timeline, score. Story B and Story C, 36s each.
 2. **Blender pipeline** (`blender/`, Blender 5.2 LTS, Cycles CPU)
-   - Noir street proof shot: environment/lighting clearly above the
-     code engine; character still the bottleneck.
-   - Shorts batches 1–7 (`shorts/`): 6s vertical variants from hero
+   - Noir street proof shot: environment and lighting clearly above
+     the code engine; character still the bottleneck.
+   - Shorts batches 1 to 7 (`shorts/`): 6s vertical variants from hero
      shots, template-driven (one config dict per variant).
    - **Leap 1 "The Seed Keeper"** and **Leap 2 "The First Light"**:
      handmade clay/felt puppet worlds, stop-motion on twos,
      replacement faces, spring cloth chains, light cascades.
      Reusable system: `blender/handmade_system.py`.
-   - **Leap 3 "The Day Keeper"**: heavy lighting + visual background
+   - **Leap 3 "The Day Keeper"**: heavy lighting and visual background
      system (`blender/lighting_presets.py` 9 mood presets,
-     `blender/lighting_system.py` sky/rig/atmosphere/layered
-     backdrop/particles, `blender/grade_post.py` post grade) proven
-     by one cliff-top set transforming dawn → golden → dusk → night
+     `blender/lighting_system.py`, `blender/grade_post.py`) proven by
+     one cliff-top set transforming dawn to golden to dusk to night
      from a preset timeline alone. Report:
      `docs/reports/LEAP3-day-keeper-report.md`.
 
-Full history: `DEVELOPMENT_LOG.md`, then `docs/STATUS-2026-12-30.md`
-for everything after 28 Dec. Reports: `docs/reports/`.
-
-> Hero poster image is a binary asset kept local; see `docs/BINARY-INVENTORY-LOCAL.md`.
+Full history: `DEVELOPMENT_LOG.md` (through 28 Dec),
+`docs/STATUS-2026-12-30.md` (28 to 30 Dec), and `docs/STATUS.md`
+(current summary, labels, and known discrepancies). Reports:
+`docs/reports/`. File hashes: `docs/ASSET-MANIFEST.md`.
 
 ## Layout
 
 | Path | What |
 | --- | --- |
-| `main.py`, `core/`, `character/`, `rendering/`, `scene/`, `animation/`, `audio/`, `physics/`, `rig/`, `presets/`, `story/` | Code engine |
+| `main.py`, `core/`, `character/`, `rendering/`, `scene/`, `animation/`, `audio/`, `physics/`, `rig/`, `presets/`, `story/` | Code engine. `rendering/_post.c` and `rendering/_zbuffer.c` are C source; the compiled `rendering/.cache/*.so` files are tracked binaries (see below). |
 | `production/` | Multi-story production layer (cast, sets, kit, score, stories, render) |
-| `blender/` | Blender character versions, hero batches, Leap 1/2/3, `handmade_system.py`, `lighting_system.py` + `lighting_presets.py`, `grade_post.py` |
-| `shorts/` | Short-batch templates (`make_batch*.py`) and batch reports |
-| `tests/` | Unit tests (face, hands, sound, reflection, motion, production) |
-| `legacy/` | Pre-package detective rigs (v1–v5), reference only |
-| `docs/reports/` | Version reports v14–v16, multi-story, Blender, Leap 1/2 |
-| `docs/images/` | Proof posters kept local (binary, see inventory) |
-| `docs/output-records/`, `docs/shorts-records/` | Metrics, verification and report records from output folders |
+| `blender/` | Blender character versions, hero batches, Leap 1/2/3, `handmade_system.py`, `lighting_system.py`, `lighting_presets.py`, `grade_post.py`, plus `BLENDER_PIPELINE_REPORT.md` and `HERO_BENCH_REPORT.md` |
+| `shorts/` | Short-batch templates (`make_batch*.py`; no batch 5 script) and batch reports `REPORT*.md` |
+| `tests/` | 54 test files. Only a named subset is claimed `TESTED`; see Run / test. |
+| `legacy/` | Pre-package detective rigs (v1 to v5), reference only |
+| `part1/code/` | Part 1 canvas animation (`script.js`, `style.css`, 63s timeline) |
+| `part1/assets/` | Profile asset compose scripts and media-generation JSON records |
+| `docs/STATUS.md` | Current status, labels, discrepancies, recommendations |
+| `docs/STATUS-2026-12-30.md` | Dated status log, 28 to 30 Dec 2026 |
+| `docs/ASSET-MANIFEST.md` | SHA256 manifest of tracked text/source files, with the generating command |
+| `docs/BINARY-INVENTORY-LOCAL.md` | Inventory of local-only binaries (not in git) |
+| `docs/reports/` | Version reports v14 to v16, multi-story, Leap 1/2/3 |
+| `docs/images/` | 5 proof poster PNGs that **are** tracked in git |
+| `docs/output-records/`, `docs/shorts-records/` | Metrics, ffprobe, verification and report records copied from output folders |
 | `docs/handoffs/` | GPTWeb review briefs and handoffs |
-| `part1/` | Part 1 web animation code and profile asset scripts |
+| `docs/README-v6-engine.md` | Historical v6 engine readme |
 | `DEVELOPMENT_LOG.md` | Main development log (through 28 Dec 2026) |
-| `CHANGELOG.md`, `GPTWEB_HANDOFF.md`, `H*_*.md` | Earlier handoffs and evidence notes |
+| `CHANGELOG.md` | Changelog. Historical entries are partial; see its header note. |
+| `DEVELOPMENT_DIRECTIVE.md`, `GPTWEB_HANDOFF.md`, `H*_*.md` | Earlier directives, handoffs and evidence notes |
+
+## Clean-clone setup
+
+There is no `requirements.txt`, `pyproject.toml`, or lockfile in this
+repo yet, and no clone URL is recorded in the repo. Use the URL the
+owner gives you. Do not guess one.
+
+```sh
+git clone <owner-provided-url> xsx-studio
+cd xsx-studio
+python3 --version          # audit machine: Python 3.12.3
+python3 -m venv .venv
+. .venv/bin/activate
+python3 -m pip install Pillow numpy
+python3 -c "import PIL, numpy; print(PIL.__version__, numpy.__version__)"
+```
+
+Audit machine versions were Pillow 10.2.0 and numpy 1.26.4. Those are
+recorded facts, not pinned requirements. Pinning them is still to do.
+
+Blender scripts additionally need Blender 5.2 LTS and are run with
+Blender's own Python, for example `blender -b -P blender/leap3_daycycle.py`.
+Cycles CPU renders are slow (roughly 6 to 15 s/frame at small sizes in
+the batch reports, no GPU). Eevee headless and the Blender compositor
+abort on the audit VM; see `docs/reports/LEAP3-day-keeper-report.md`.
+A clean clone does **not** contain the local renders, `.blend` files,
+or evidence ZIPs, so most proof outputs must be re-rendered before
+any visual check.
 
 ## Run / test
 
-Code engine needs Python 3 + Pillow + numpy. Blender scripts need
-Blender 5.2 LTS (run with `blender -b -P <script>`); Cycles CPU renders
-are slow (~7–10 s/frame at small size on a 4-core VM, no GPU).
+Verified in the 30 Dec 2026 audit, from the repo root:
 
 ```sh
-python3 -m compileall .
-python3 -m unittest tests.test_production_engine   # 35 tests
-python3 main.py                                     # code-engine renders
+python3 -m unittest tests.test_production_engine tests.test_lighting_presets
+# Ran 38 tests, OK (35 production + 3 lighting presets)
 ```
 
-Outputs are written to `output/` (gitignored).
+Not verified in that audit, so treat as `NOT TESTED` until run:
+
+```sh
+python3 -m unittest discover -s tests   # full suite, 54 files, NOT TESTED as a whole
+python3 main.py                         # no argument means "all": face, hand, coat renders. Slow, writes output/
+python3 main.py hand                    # narrower example; see the header of main.py for all modes
+```
+
+Outputs are written to `output/`, `blender/output/`, and similar
+folders, which are gitignored. Do not commit them.
 
 ## Honest weaknesses (current)
 
-- Faces/hands still stylised; exact Laika/Wildwood level needs puppet
-  fabrication and asset labour, not claimed here.
+- Faces and hands still stylised. Exact Laika/Wildwood level needs
+  puppet fabrication and asset labour, not claimed here.
 - Walk/run foot planting approximate; FK arms can read stiff.
 - Replacement faces have no phoneme in-betweens; dialogue lip-sync unsolved.
 - Cloth is segmented felt chains, not cloth simulation.
-- Sound is synthesized and not ear-verified.
+- Sound is synthesized and not ear-verified. LUFS numbers are
+  measurements, not listening checks.
 - Videos render small and upscale; soft at full size, phone-intended.
+- No pinned dependencies, no CI, and no licence file in this repo yet.
 
-## What is not here
+## What is and is not here
 
-Rendered MP4s, frame folders, `.blend` files, evidence ZIPs, and source
-checkpoint tarballs stay in local storage (several GB). This repo holds
-the code and written record needed to rebuild and review them.
-No secrets, credentials, or account data are in this repo.
+Local-only binaries, per `docs/BINARY-INVENTORY-LOCAL.md` (30 Dec 2026):
+**11,423 files, 9.82 GB** in total. That includes 96 MP4s, 8,880 JPGs,
+2,349 PNGs, 41 WAVs, 27 ZIPs, 14 `.blend` files, 12 `.gz` files,
+2 `.webp` files, and 2 `.so` files. They stay on the owner machine and
+are not in GitHub. A clean clone cannot reproduce the exact proof
+videos without re-rendering or receiving those files separately.
+
+Exceptions that **are** tracked in git, despite being binary:
+
+- 5 proof posters in `docs/images/*.png`
+- `rendering/.cache/_post.so` and `rendering/.cache/_zbuffer.so`
+  (compiled helpers; their C source is in `rendering/`)
+
+No secrets, credentials, or account data should be in this repo. If
+you find any, stop and tell the owner. Do not copy them elsewhere.
+
+### The 71 versus 72 record count
+
+Both numbers are correct under different counting rules. Commit
+`cc06aad` ("Add missing records") touched 74 files: 72 added and
+2 modified (`README.md`, `docs/STATUS-2026-12-30.md`). Of the 72 added
+files, one is `docs/BINARY-INVENTORY-LOCAL.md` itself. Excluding that
+inventory, 71 missing text records were added, which is the number in
+`docs/STATUS-2026-12-30.md`. Counting the inventory as a record gives
+72. There is no missing file implied by the difference.
+
+## Versioning
+
+Version names here are work labels, not releases. Code engine v6 to
+v16, Blender character v2 to v6, shorts batches 1 to 7, and Leap 1 to 3
+are separate sequences. Do not compare numbers across sequences.
+
+Recommended from now on, until the owner decides otherwise:
+
+- Tag only owner-approved milestones, for example `approved/<piece>-<date>`.
+  No tag means not approved.
+- Keep demo work on `main` only if the owner wants a single shared
+  memory branch. Otherwise use short-lived branches per piece and
+  merge after review.
+- Record every status change in `docs/STATUS.md` with the label, date,
+  and who verified it. Update `CHANGELOG.md` in the same change.
+- Regenerate `docs/ASSET-MANIFEST.md` whenever tracked source changes.
+
+## Branch protection recommendation
+
+Not applied by this audit. For the owner to set on GitHub:
+
+- Protect `main`: require a pull request before merging, require at
+  least one review (GPTWeb or owner), dismiss stale approvals on new
+  pushes, and block force pushes and branch deletion.
+- Require status checks once CI exists. Until then, require the
+  38-test command above to be reported in the pull request.
+- Restrict who can push directly to `main`. Keep an emergency bypass
+  for the owner only, and log its use in `docs/STATUS.md`.
+- Enable secret scanning and push protection if the plan allows it.
+- Decide and record whether the repo is public or private. This
+  checkout has no git remote configured, so visibility could not be
+  verified from the repo alone.
 
 ## Review loop
 
 Owner: xshanex (final approval). Implementation: MuseCold.
 Independent review: GPTWeb reads this repo directly.
-Next big steps: third handmade world + second puppet family member,
-phoneme set for talking shorts, many-shorts batch from Leap 1+2 worlds.
+Next big steps: third handmade world and second puppet family member,
+phoneme set for talking shorts, many-shorts batch from Leap 1 and 2
+worlds. None of that makes the current work approved or published.

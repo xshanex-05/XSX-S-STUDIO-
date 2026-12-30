@@ -1,11 +1,39 @@
 // XSX Studio Part 1 v2 — cinematic neo-noir detective story.
-// Canvas 1080x1920, 62s timeline. Deterministic draw(t): the same code
-// powers the live preview and the rendered TikTok video frame-for-frame.
+// Canvas 1080x1920, 63s timeline (DURATION below is the single source).
+// Deterministic drawFrame(t): the same code powers the live preview and
+// the rendered TikTok video frame-for-frame (see render.mjs).
 // 5s text-free opening in the story world, then narration. Voice beats at 5 / 13.5 / 23.2 / 27 / 32.3 / 42.2 / 51.8.
-const cv = document.getElementById("scene");
-const ctx = cv.getContext("2d");
-const W = 1080, H = 1920, DUR = 63;
+// Browser globals are guarded so Node can require() this file directly:
+// it exports { drawFrame, DURATION, scrollAt, setContext, BEAT_START, W, H }.
+const W = 1080, H = 1920;
+const DURATION = 63;
 const BEAT_START = [5, 13.5, 23.2, 27, 32.3, 42.2, 51.8];
+// Parallax scroll: 24px/s normally, 74px/s during the chase beat
+// (42.2s-51.8s). scrollAt is the analytic integral of that speed, so the
+// scroll position is continuous at every beat boundary. The old formula
+// t*(beat===5?74:24)+(beat===6?260:0) jumped +2110px at 42.2s and
+// -2330px at 51.8s; do not bring it back (tests/test_part1_scroll.py).
+const SCROLL_SLOW = 24, SCROLL_FAST = 74;
+const SCROLL_FAST_START = BEAT_START[5], SCROLL_FAST_END = BEAT_START[6];
+function scrollAt(t) {
+  if (t <= SCROLL_FAST_START) return SCROLL_SLOW * t;
+  const atFastStart = SCROLL_SLOW * SCROLL_FAST_START;               // 1012.8
+  if (t <= SCROLL_FAST_END)
+    return atFastStart + SCROLL_FAST * (t - SCROLL_FAST_START);
+  const atFastEnd = atFastStart +
+    SCROLL_FAST * (SCROLL_FAST_END - SCROLL_FAST_START);             // 1723.2
+  return atFastEnd + SCROLL_SLOW * (t - SCROLL_FAST_END);            // 1992 at 63
+}
+// Drawing context: the page canvas in a browser, or whatever context the
+// offline renderer hands to drawFrame(t, context) / setContext(context).
+let ctx = null;
+function setContext(context) { ctx = context; }
+const IS_BROWSER = typeof document !== "undefined" &&
+  typeof window !== "undefined";
+if (IS_BROWSER) {
+  const cv = document.getElementById("scene");
+  if (cv) ctx = cv.getContext("2d");
+}
 const CAPS = [
   ["ဒီမြို့မှာ လူသားတွေ မရှိတော့ဘူး။", "ငါတစ်ယောက်ပဲ ကျန်တယ်။",
    "မိုးက ညတိုင်းရွာတယ်။ ခြေရာတစ်ခု မရှိဘူး။"],
@@ -499,8 +527,11 @@ function vignetteGrain(t) {
 }
 
 // ---------- main timeline ----------
-function drawFrame(t) {
-  t = ((t % DUR) + DUR) % DUR;
+function drawFrame(t, context) {
+  if (context) ctx = context;
+  if (!ctx) throw new Error("drawFrame: no drawing context " +
+    "(no #scene canvas in page, and none passed to drawFrame/setContext)");
+  t = ((t % DURATION) + DURATION) % DURATION;
   let beat = -1;
   for (let i = 0; i < BEAT_START.length; i++) if (t >= BEAT_START[i]) beat = i;
   const local = beat >= 0 ? t - BEAT_START[beat] : t;
@@ -514,7 +545,7 @@ function drawFrame(t) {
   ctx.save();
   ctx.translate(W / 2 + panX, H / 2 + panY); ctx.scale(scale, scale); ctx.translate(-W / 2, -H / 2);
   sky(t, black);
-  const scroll = t * (beat === 5 ? 74 : 24) + (beat === 6 ? 260 : 0);
+  const scroll = scrollAt(t);
   cityLayer(1939, 1570, 540, 1120, "#0e3348", "#fde68a", scroll * .30, t, { light: "#15506e" });
   if (!black) searchlights(t);
   cityLayer(1946, 1650, 380, 860, "#082334", "#fef3c7", scroll * .55, t, { light: "#0e3a52" });
@@ -622,10 +653,20 @@ function speedLines(t) {
   }
   ctx.stroke(); ctx.restore();
 }
-// live preview loop; renderer calls drawFrame(t) directly per frame
-if (!window.__XSX_RENDER__) {
-  const t0 = performance.now();
-  (function loop(now) { drawFrame((now - t0) / 1000); requestAnimationFrame(loop); })(t0);
+// Live preview loop (browser only); the offline renderer instead calls
+// drawFrame(t, context) directly per frame. Set window.__XSX_RENDER__
+// before loading to suppress the loop for browser-based frame capture.
+if (IS_BROWSER) {
+  window.drawFrame = drawFrame;
+  window.scrollAt = scrollAt;
+  window.XSX_DURATION = DURATION;
+  window.XSX_DUR = DURATION; // legacy alias
+  if (ctx && !window.__XSX_RENDER__) {
+    const t0 = performance.now();
+    (function loop(now) { drawFrame((now - t0) / 1000); requestAnimationFrame(loop); })(t0);
+  }
 }
-window.drawFrame = drawFrame;
-window.XSX_DUR = DUR;
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = { drawFrame, DURATION, scrollAt, setContext,
+                     BEAT_START, W, H };
+}

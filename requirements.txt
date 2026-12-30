@@ -1,0 +1,15 @@
+# XSX Studio runtime dependencies (Python 3.10+).
+#
+# Derived from the imports actually used across the repo: the code engine,
+# animation, rendering, audio, shorts and part1 asset scripts need only
+# Pillow and numpy on top of the standard library.
+#
+# blender/*.py additionally needs Blender itself (bpy / mathutils ship with
+# Blender and are intentionally NOT pinned here; run those scripts inside
+# Blender's Python, not a plain venv).
+#
+# Ranges are bounded to the versions verified locally (Pillow 10.2,
+# numpy 1.26 on Python 3.12). Widen them only after the test suite passes
+# on the newer release.
+Pillow>=10.1,<11
+numpy>=1.26,<2

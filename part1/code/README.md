@@ -28,10 +28,44 @@ human-like red-scarfed detective with weighted walk/run and cloth movement.
 
 ## Run
 
-Use `script.js` with a page containing
-`<canvas id="scene" width="1080" height="1920"></canvas>` and link
-`style.css`. It loops the 63 second timeline. For frame rendering, set
-`window.__XSX_RENDER__ = true` before loading and call `drawFrame(t)`.
+Open `index.html` (it centers the 1080x1920 canvas responsively via
+`style.css` `.stage`). It loops the 63 second timeline
+(`DURATION = 63` in `script.js` is the single source). For browser
+frame capture, set `window.__XSX_RENDER__ = true` before loading
+`script.js` and call `drawFrame(t)`.
+
+## Offline render
+
+`render.mjs` renders deterministically without a browser and pipes
+rawvideo to ffmpeg (libx264). `script.js` is require()-able in Node
+(browser globals are guarded) and exports `drawFrame`, `DURATION`,
+and `scrollAt`.
+
+```sh
+node render.mjs --out part1.mp4                 # full 63s, 1080x1920, 60fps
+node render.mjs --audio voice.wav --out part1.mp4
+node render.mjs --start 41.5 --duration 2 --fps 12 \
+  --width 540 --height 960 --out /tmp/preview.mp4
+```
+
+Options: `--duration --fps --width --height --out --audio --start
+--crf --preset --software`. Progress goes to stderr; the output is
+validated with ffprobe (codec, size, fps, frame count, duration)
+before success is reported.
+
+Backend: the `canvas` npm package if installed, otherwise a built-in
+pure-JS software rasterizer. Honest limitation of the software
+backend: it has no font rasterizer, so Latin text uses a built-in
+stroke font and Burmese captions are drawn as outlined placeholder
+boxes at the right position and size, not readable glyphs. For a
+publishable master with real Burmese captions, install `canvas`
+(with a Myanmar font such as Noto Sans Myanmar on the system) or
+capture frames from `index.html` in a browser. A full-length
+full-size software render is slow; use lower fps/size for previews.
+
+Parallax scroll is `scrollAt(t)`: 24px/s, 74px/s during the chase
+(42.2-51.8s), integrated analytically so it never jumps at a beat
+boundary. Covered by `tests/test_part1_scroll.py`.
 
 Burmese captions are solid white. Never use a chrome gradient on Burmese
 text, it clips descenders.

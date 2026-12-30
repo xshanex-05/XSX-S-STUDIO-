@@ -1,26 +1,114 @@
-# Rendered output and large artifacts stay local, not in git
+# XSX Studio .gitignore
+# Rule: source, docs, metrics JSON, and reports are tracked.
+# Renders, frames, caches, large binaries, and secrets are not.
+# Already-tracked files stay tracked until removed with git rm --cached;
+# this file only affects untracked files.
+
+# Render output at any depth (root, blender/, shorts/, legacy/, ...)
+**/output/
+legacy/output-legacy/
 output/
 checkpoints/
-blender/output/
-shorts/output/
-legacy/output-legacy/
+**/checkpoints/
+frames/
+**/frames/
+frames_graded/
+**/frames_graded/
+evidence/
+*.evidence.zip
+
+# Video and audio renders
 *.mp4
 *.mov
+*.mkv
+*.webm
+*.avi
 *.wav
 *.mp3
-*.zip
-*.tar.gz
+*.flac
+*.ogg
+*.aac
+*.m4a
+
+# Frame and image renders. Proof posters in docs/images/ are the
+# deliberate exception, un-ignored below.
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.gif
+*.exr
+*.tif
+*.tiff
+*.bmp
+!docs/images/
+!docs/images/*.png
+
+# Blender and 3D binaries
 *.blend
 *.blend1
+*.blend2
+*.fbx
+*.obj
+*.stl
+
+# Archives and checkpoints
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.gz
+*.7z
+*.rar
+
+# Compiled helpers and caches. rendering/*.c source stays tracked;
+# rendering/.cache/*.so is already tracked and needs an owner decision
+# before removal, so it is not force-ignored here beyond the cache dir
+# pattern for new files.
+.cache/
+**/.cache/
+*.so
+*.dll
+*.dylib
+*.o
+*.a
 
 # Python
 __pycache__/
-*.pyc
+**/__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
 
-# Secrets / local config — never commit
+# Node and editor local files (part1 web code source stays tracked)
+node_modules/
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*~
+
+# Secrets and local config. Never commit these.
 .env
+.env.*
+!.env.example
 *.env
-*credentials*
-*secret*
 *.pem
 *.key
+*.p12
+*.pfx
+id_rsa
+id_rsa.*
+id_ed25519
+id_ed25519.*
+credentials.json
+*credentials*.json
+*secret*.json
+*secret*.txt
+*token*.txt
+.netrc

@@ -33,11 +33,11 @@ import handmade_system as H
 import lighting_system as LS
 import lighting_presets as LP
 
-random.seed(20261230)
+# Import safety: no scene delete / material creation / file writes on
+# import. L.reset_scene() runs from build_all() only.
 MODE = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else "quick"
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "output", "leap3")
-os.makedirs(OUT, exist_ok=True)
 FPS, DUR = 12, 8.0
 NFRAMES = int(FPS * DUR)
 scene = L.scene
@@ -341,6 +341,12 @@ def animate(G, F, S, world, cam, cam_target):
     H.set_constant()
 
 def build_all():
+    global scene
+    random.seed(20261230)
+    L.reset_scene()          # destructive reset only here, never on import
+    scene = L.scene
+    H.scene = L.scene
+    LS.scene = L.scene
     world = LS.LightingWorld(TIMELINE, seed=5)
     world.add_particles(LS.ParticleField(
         "SunDust", count=20, color=(1.0, 0.80, 0.45),
@@ -357,6 +363,7 @@ def build_all():
     return G, F, S, world, cam
 
 if __name__ == "__main__":
+    os.makedirs(OUT, exist_ok=True)
     G, F, S, world, cam = build_all()
     bpy.ops.wm.save_as_mainfile(
         filepath=os.path.join(OUT, "xsx-leap3-daykeeper.blend"))

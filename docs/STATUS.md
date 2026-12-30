@@ -1,0 +1,123 @@
+# XSX Studio status
+
+Current summary as of the 30 Dec 2026 documentation audit (Phase A+I).
+This file is the place to update when a status label changes. Dated
+history stays in `DEVELOPMENT_LOG.md` and `docs/STATUS-2026-12-30.md`.
+
+**Not production ready. Demo-only until owner approval of an exact
+version. Nothing below is `APPROVED` or `PUBLISHED` unless stated.**
+
+## Labels
+
+`IMPLEMENTED` code exists. `TESTED` named tests ran and passed, with
+command and count. `VISUALLY VERIFIED` rendered frames were inspected,
+ideally at 390px phone size; not approval. `AUDIO VERIFIED` a named
+person listened to final audio; LUFS alone does not count.
+`APPROVED` owner explicitly approved that exact version.
+`PUBLISHED` posted publicly on a named platform with a date.
+`NOT TESTED` not checked in the stated scope. `BLOCKED` waiting on a
+named decision, asset, or fix.
+
+## Component status
+
+| Component | Labels | Evidence and limits |
+| --- | --- | --- |
+| Code engine v6 to v13 | `IMPLEMENTED` | Source in repo. Historical reports in `DEVELOPMENT_LOG.md`. No current approval claim. |
+| Code engine v14 | `IMPLEMENTED`, `VISUALLY VERIFIED` (GPTWeb, partial acceptance) | `docs/reports/xsx-v14-report.md`, 14s demo. Partial acceptance is not `APPROVED`. Audio measured at -14.67 LUFS, not `AUDIO VERIFIED`. |
+| Code engine v15, v16 | `IMPLEMENTED`, author-inspected | `docs/reports/xsx-v15-report.md`, `xsx-v16-report.md`. Known caveat: internal body3d put-away still has the old crossfade; the rendered v16 demo overrides it. Not `APPROVED`, not `PUBLISHED`, not `AUDIO VERIFIED`. |
+| Multi-story production, Story B and C | `IMPLEMENTED`, `TESTED` in part | 36.000s each per ffprobe records in `docs/output-records/final/production/`. Production tests passed in the audit run below. Not `APPROVED`, not `PUBLISHED`, not `AUDIO VERIFIED`. |
+| Blender noir proof, character v2 to v6 | `IMPLEMENTED`, author-inspected | `blender/BLENDER_PIPELINE_REPORT.md`, `blender/HERO_BENCH_REPORT.md`. Character remains the bottleneck. |
+| Shorts batches 1 to 7 | `IMPLEMENTED`, author-inspected | `shorts/REPORT*.md`, verification records in `docs/shorts-records/`. 6s variants; hero takes 1.6s to 4s depending on batch. No batch 5 script or report in repo. Not `APPROVED`, not `PUBLISHED`, not `AUDIO VERIFIED`. |
+| Leap 1 Seed Keeper, Leap 2 First Light | `IMPLEMENTED`, author-inspected | 8s each. `docs/reports/LEAP1-seed-keeper-report.md`, `LEAP2-first-light-report.md`. Not `APPROVED`, not `PUBLISHED`, not `AUDIO VERIFIED`. |
+| Leap 3 Day Keeper lighting system | `IMPLEMENTED`, `TESTED` in part, author-inspected | 8s proof. `blender/lighting_presets.py`, `lighting_system.py`, `grade_post.py`. Preset tests passed in the audit run below. Blender compositor path is `BLOCKED` on the audit VM (headless abort, exit 134); production grade uses `grade_post.py`. Not `APPROVED`, not `PUBLISHED`, not `AUDIO VERIFIED`. |
+| Part 1 web animation | `IMPLEMENTED` | `part1/code/script.js`, 63s code timeline. Not integrated with engine or Blender work. Rendered final-cut duration is not recorded in this repo. Not `APPROVED` or `PUBLISHED` per this repo. |
+| Full test suite | `NOT TESTED` as a whole | 54 test files in `tests/`. The audit ran only the 38 tests below. |
+| Clean-clone render | `NOT TESTED` | No pinned dependencies, no CI, local binaries absent from a clone. Setup is documented in `README.md`, not proven end to end. |
+| Exact Laika / Wildwood level | `BLOCKED` | Needs puppet fabrication and sculpt/retopo/rig/hair asset labour, plus a GPU or render-farm decision for longer Cycles renders. |
+
+## Audit test run (30 Dec 2026)
+
+```sh
+python3 -m unittest tests.test_production_engine tests.test_lighting_presets
+# Ran 38 tests in 1.720s, OK
+# Python 3.12.3, Pillow 10.2.0, numpy 1.26.4 on the audit machine
+```
+
+That is 35 production tests plus 3 lighting-preset tests. It does not
+cover the other 52 test files, any Blender script, any render, or any
+audio listening check.
+
+## Repo audit facts (30 Dec 2026)
+
+- 3 commits on `main` at audit start: `358d124`, `cc06aad`, `7e21617`.
+  No git remote configured in this checkout, so GitHub visibility,
+  branch protection, and published state could not be verified from
+  the repo alone.
+- 326 tracked files at audit start, including 7 tracked binaries:
+  5 PNGs in `docs/images/` and 2 compiled helpers in
+  `rendering/.cache/*.so`.
+- Local-only binaries: 11,423 files, 9.82 GB, inventoried in
+  `docs/BINARY-INVENTORY-LOCAL.md`. They are not in GitHub. Breakdown:
+  96 MP4, 8,880 JPG, 2,349 PNG, 41 WAV, 27 ZIP, 14 blend, 12 gz,
+  2 webp, 2 so. Note the 2 `.so` files in that inventory are also
+  tracked in git under `rendering/.cache/`, so "local-only" is not
+  exact for those two.
+- No `requirements.txt`, `pyproject.toml`, lockfile, CI workflow, or
+  licence file in the repo at audit start.
+- SHA256 hashes for tracked text and source files:
+  `docs/ASSET-MANIFEST.md`, including the generating command. The
+  manifest excludes itself and the 7 tracked binaries.
+
+## Discrepancies found and how they were handled
+
+1. **71 versus 72 records.** Resolved. Commit `cc06aad` added 72
+   files and modified 2. One added file is the binary inventory
+   itself. Excluding it, 71 missing text records were added, matching
+   `docs/STATUS-2026-12-30.md`. Counting the inventory gives 72.
+2. **README said proof posters were kept local.** Wrong. The 5 PNGs in
+   `docs/images/` are tracked in git. README and this file now say so.
+3. **README implied no binaries in git.** Wrong. The 5 PNGs and
+   2 `rendering/.cache/*.so` files are tracked. Now stated explicitly.
+4. **README called the repo public.** Unverifiable from this checkout
+   (no remote). Wording removed; owner to confirm visibility and set
+   branch protection. See README recommendation.
+5. **README run instructions were unsafe as a first step.**
+   `python3 main.py` with no argument runs the "all" render set, and
+   `compileall .` was presented without scope. README now leads with
+   the verified 38-test command and labels the rest `NOT TESTED`.
+6. **Durations were easy to conflate.** README now has a duration
+   table: Part 1 code 63s, v14 demo 14s, Story B and C 36s each,
+   shorts variants 6s with shorter hero takes, Leap 1 to 3 at 8s each.
+7. **CHANGELOG was partial and out of order.** It stopped at v7.2,
+   with H1+H2 and Engine v4 appended after earlier entries, and had
+   no v8 to v16, multi-story, Blender, shorts, or Leap entries. A
+   summary backfill was added at the top with pointers to reports.
+   Historical entries were kept, not rewritten.
+8. **Layout table was incomplete.** It omitted `docs/STATUS.md`,
+   `docs/ASSET-MANIFEST.md`, `docs/BINARY-INVENTORY-LOCAL.md`,
+   `docs/README-v6-engine.md`, Blender reports, and the missing
+   batch 5. README layout now covers them.
+9. **`.gitignore` left frame and cache paths open.** JPG, WebP, GIF,
+   EXR, TIFF, FLAC, OGG, AAC, `.blend2`, generic `output/` folders at
+   any depth, `__pycache__` contents, `.cache/`, virtualenvs, and
+   editor files were not covered. Fixed, with explicit exceptions so
+   `docs/images/*.png` proof posters and all source files stay
+   trackable. Already-tracked binaries stay tracked until the owner
+   decides to remove them; `.gitignore` alone does not untrack files.
+10. **Audio claims risked over-reading.** LUFS and dBTP numbers exist
+    for several pieces, but the reports also say sound is synthesized
+    and not ear-verified. Nothing is labelled `AUDIO VERIFIED`.
+
+## Recommendations (owner decision, not applied)
+
+- Confirm repo visibility, then apply the branch protection settings
+  listed in `README.md`.
+- Add pinned dependencies (`requirements.txt` or `pyproject.toml`),
+  a CI workflow running at least the 38 verified tests, and a licence
+  file or an explicit "all rights reserved" note.
+- Decide whether `rendering/.cache/*.so` should stay tracked or be
+  rebuilt from `rendering/*.c` and removed from git. Same question,
+  lower stakes, for `docs/images/*.png`.
+- Tag only owner-approved milestones. No tag, no approval claim.
+- Regenerate `docs/ASSET-MANIFEST.md` after any tracked source change,
+  using the command recorded in that file.

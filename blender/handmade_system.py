@@ -2,8 +2,10 @@
 
 Built for Leap 2 (The First Light) but designed to be reused by every
 future handmade world. Importing this module imports leap_seedkeeper
-(which clears the scene and creates the shared handmade materials and
-geometry helpers). Everything here is world-agnostic:
+for its geometry helpers only -- import is scene-safe (no delete, no
+material creation); the destructive reset happens in
+leap_seedkeeper.reset_scene(), called from build entries.
+Everything here is world-agnostic:
 
   ReplacementFaces  Laika-style replacement animation: sculpted mouth /
                     brow / eye variants swapped per beat (hide_render
@@ -98,6 +100,89 @@ class ReplacementFaces:
 
 
 # ------------------------------------------------------------- cloth chain
+def cloth_chain_step(state, targets, stiffness, damping, dt, seg_len,
+                     max_angle=1.25, max_vel=7.0, max_bend=0.62,
+                     min_dist=None, substeps=2):
+    """One pure-math cloth-chain solver step (no bpy; unit-testable).
+
+    state:   [[ax, az, vx, vz], ...] per joint (mutated in place)
+    targets: [(tx, tz), ...] spring targets per joint
+
+    Stability: semi-implicit Euler in `substeps` substeps, a damping
+    floor (zeta >= 0.30 of critical, so a too-low damping value can
+    never ring forever), and hard angle/velocity clamps -- a gust or
+    drive spike cannot explode the chain at stop-motion dt=1/12.
+
+    Self-collision avoidance: neighbour bend limit (adjacent segments
+    cannot fold back through each other) plus a min-distance pass:
+    non-adjacent segment midpoints, projected from cumulative joint
+    angles, are pushed apart to at least `min_dist` (default
+    1.85 * seg_len; a straight chain sits at 2.0 * seg_len, so this
+    only fires on a hard fold) by nudging the later joint's angle
+    and bleeding
+    its velocity. Approximate (angle-space, not mesh collision) --
+    right scale for felt panels that must never visibly interpenetrate.
+    """
+    if min_dist is None:
+        min_dist = 1.85 * seg_len
+    damp = max(damping, 0.60 * math.sqrt(max(stiffness, 0.0)))
+    h = dt / max(1, substeps)
+    for _ in range(max(1, substeps)):
+        for st, (tx, tz) in zip(state, targets):
+            for axis, target in ((0, tx), (1, tz)):
+                acc = stiffness * (target - st[axis]) \
+                    - damp * st[axis + 2]
+                st[axis + 2] = max(-max_vel, min(max_vel,
+                                                 st[axis + 2] + acc * h))
+                st[axis] = max(-max_angle, min(max_angle,
+                                               st[axis] + st[axis + 2] * h))
+    # neighbour bend limit: no segment folds through its neighbour
+    for i in range(1, len(state)):
+        for axis in (0, 1):
+            diff = state[i][axis] - state[i - 1][axis]
+            if abs(diff) > max_bend:
+                state[i][axis] = state[i - 1][axis] \
+                    + math.copysign(max_bend, diff)
+                state[i][axis + 2] *= 0.5
+    # min-distance between non-adjacent segment midpoints
+    for _ in range(2):
+        pts, cum_x, cum_z, px, py, pz = [], 0.0, 0.0, 0.0, 0.0, 0.0
+        scale = 1.9 / max(1, len(state))
+        for st in state:
+            cum_x += st[0] * scale
+            cum_z += st[1] * scale
+            # segment direction from cumulative rot-x / rot-z
+            dx = math.sin(cum_z)
+            dy = math.sin(cum_x) * math.cos(cum_z)
+            dz = -math.cos(cum_x) * math.cos(cum_z)
+            pts.append((px + dx * seg_len * 0.5, py + dy * seg_len * 0.5,
+                        pz + dz * seg_len * 0.5))
+            px += dx * seg_len; py += dy * seg_len; pz += dz * seg_len
+        moved = False
+        for i in range(len(pts)):
+            for j in range(i + 2, len(pts)):
+                ddx = pts[j][0] - pts[i][0]
+                ddy = pts[j][1] - pts[i][1]
+                ddz = pts[j][2] - pts[i][2]
+                dist = math.sqrt(ddx * ddx + ddy * ddy + ddz * ddz)
+                if dist < min_dist:
+                    deficit = (min_dist - dist) / max(seg_len, 1e-6)
+                    # Straighten the later joint toward zero bend --
+                    # that is what actually separates folded midpoints
+                    # (pushing along the offset curls it tighter).
+                    for axis, gain in ((1, 0.35), (0, 0.20)):
+                        state[j][axis] -= math.copysign(
+                            deficit * gain, state[j][axis] or 1.0)
+                        state[j][axis] = max(-max_angle, min(
+                            max_angle, state[j][axis]))
+                    state[j][2] *= 0.6
+                    state[j][3] *= 0.6
+                    moved = True
+        if not moved:
+            break
+    return state
+
+
 class ClothChain:
     """Segmented felt cloth with spring follow-through.
 
@@ -112,6 +197,7 @@ class ClothChain:
                  stiffness=26.0, damping=4.2, phase=0.0):
         self.name = name
         self.count = count
+        self.seg_len = seg_len
         self.stiffness = stiffness
         self.damping = damping
         self.phase = phase
@@ -143,18 +229,17 @@ class ClothChain:
                dt=1.0 / 12.0):
         gust = wind * (0.75 + 0.45 * math.sin(t * 2.3 + self.phase)
                        + 0.25 * math.sin(t * 5.1 + self.phase * 2.0))
-        for i, j in enumerate(self.joints):
-            st = self.state[i]
+        targets = []
+        for i in range(self.count):
             lag = i / max(1, self.count - 1)
             # target angle: wind lifts panels back (+x rot), drive swings z
             tx = 0.55 * gust * (0.35 + 0.85 * lag) + drive_x * (0.4 + lag)
             tz = 0.38 * gust * math.sin(t * 3.1 + self.phase + i * 0.9) \
                 + drive_z * (0.4 + lag)
-            for axis, target in ((0, tx), (1, tz)):
-                acc = self.stiffness * (target - st[axis]) \
-                    - self.damping * st[axis + 2]
-                st[axis + 2] += acc * dt
-                st[axis] += st[axis + 2] * dt
+            targets.append((tx, tz))
+        cloth_chain_step(self.state, targets, self.stiffness,
+                         self.damping, dt, self.seg_len)
+        for j, st in zip(self.joints, self.state):
             key(j, frame, rot=(st[0] / max(1, self.count) * 1.9, 0.0,
                                st[1] / max(1, self.count) * 1.9))
 

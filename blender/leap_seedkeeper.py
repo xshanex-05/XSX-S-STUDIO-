@@ -14,24 +14,24 @@ Wildwood / Laika-inspired handmade direction, built from scratch:
   fibre noise, bark, moss. Visible stitches and yarn strands.
 
 Run: blender -b --python leap_seedkeeper.py -- <still|anim|sheet>
+
+Import safety: importing this module must NOT touch the scene (no
+delete, no material creation, no file writes). The destructive reset
+lives in reset_scene(), called only from build_all() / __main__.
+Shared materials are created lazily by init_materials() (via
+reset_scene), so L.SKIN etc. are None until a build entry runs.
 """
 import bpy, math, os, sys, random
 from mathutils import Vector
 
-random.seed(20261230)
 MODE = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else "still"
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "output", "leap")
-os.makedirs(OUT, exist_ok=True)
 FPS = 12            # unique stop-motion poses per second (held x2 -> 24)
 DUR = 8.0
 NFRAMES = int(FPS * DUR)   # 96
 
-bpy.ops.object.select_all(action='SELECT'); bpy.ops.object.delete()
-for coll in (bpy.data.meshes, bpy.data.curves, bpy.data.cameras,
-             bpy.data.lights, bpy.data.materials):
-    pass
-scene = bpy.context.scene
+scene = bpy.context.scene   # read-only capture; refreshed in reset_scene()
 
 # ------------------------------------------------------------ materials
 def _noise_bump(nt, bsdf, scale, strength, detail=4.0):
@@ -106,51 +106,84 @@ def mat(name, color, rough=0.85, kind="felt", emit=None, emit_s=0.0,
             m, "surface_render_method") else m.surface_render_method
     return m
 
-SKIN   = mat("clay_skin",   (0.96, 0.72, 0.55), 0.55, "clay")
-SKIN_D = mat("clay_skin_d", (0.88, 0.60, 0.44), 0.6, "clay")
-BLUSH  = mat("clay_blush",  (0.95, 0.48, 0.42), 0.7, "clay")
-HAIR   = mat("yarn_hair",   (0.28, 0.14, 0.08), 0.95, "felt")
-HAIR_L = mat("yarn_hair_l", (0.45, 0.24, 0.12), 0.95, "felt")
-COAT   = mat("felt_teal",   (0.05, 0.38, 0.36), 0.95, "felt")
-COAT_D = mat("felt_teal_d", (0.03, 0.26, 0.26), 0.95, "felt")
-DRESS  = mat("felt_cream",  (0.93, 0.82, 0.62), 0.95, "felt")
-SCARF  = mat("knit_mustard",(0.92, 0.58, 0.10), 0.98, "felt")
-SCARF_D= mat("knit_must_d", (0.72, 0.42, 0.07), 0.98, "felt")
-BOOT   = mat("leather",     (0.30, 0.16, 0.09), 0.6, "clay")
-SATCH  = mat("felt_rust",   (0.62, 0.26, 0.13), 0.95, "felt")
-STITCH = mat("stitch",      (0.98, 0.90, 0.70), 0.9, "smooth")
-EYE_W  = mat("eye_white",   (0.99, 0.97, 0.92), 0.25, "smooth")
-IRIS   = mat("iris",        (0.10, 0.22, 0.16), 0.2, "smooth")
-PUPIL  = mat("pupil",       (0.02, 0.02, 0.02), 0.2, "smooth")
-MOUTH  = mat("mouth",       (0.45, 0.16, 0.14), 0.6, "clay")
-FOX    = mat("felt_fox",    (0.85, 0.38, 0.10), 0.98, "felt")
-FOX_C  = mat("felt_fox_c",  (0.96, 0.88, 0.74), 0.98, "felt")
-FOX_D  = mat("felt_fox_d",  (0.35, 0.16, 0.08), 0.98, "felt")
-BARK   = mat("bark",        (0.32, 0.20, 0.12), 0.95, "bark")
-BARK_D = mat("bark_d",      (0.20, 0.12, 0.08), 0.95, "bark")
-PINE   = [mat(f"felt_pine{i}", c, 0.98, "felt") for i, c in enumerate(
-    [(0.05, 0.30, 0.18), (0.08, 0.40, 0.20), (0.04, 0.24, 0.16),
-     (0.12, 0.45, 0.22), (0.06, 0.34, 0.26)])]
-MOSS   = mat("moss",        (0.16, 0.42, 0.16), 1.0, "moss")
-MOSS_D = mat("moss_d",      (0.08, 0.28, 0.12), 1.0, "moss")
-STONE  = mat("stone",       (0.42, 0.43, 0.42), 0.9, "bark")
-WOOD   = mat("wood_slice",  (0.40, 0.26, 0.15), 0.85, "wood")
-WOOD_D = mat("wood_dark",   (0.36, 0.24, 0.14), 0.85, "wood")
-MUSH_R = mat("mush_red",    (0.78, 0.16, 0.10), 0.7, "clay")
-MUSH_C = mat("mush_cream",  (0.95, 0.88, 0.72), 0.8, "clay")
-SEED   = mat("seed_glow",   (0.95, 0.55, 0.12), 0.4, "smooth",
-             emit=(1.0, 0.52, 0.10), emit_s=2.2)
-SPROUT = mat("sprout",      (0.25, 0.75, 0.30), 0.8, "felt",
-             emit=(0.2, 0.8, 0.3), emit_s=0.35)
-LANT   = mat("lantern",     (1.0, 0.72, 0.35), 0.6, "smooth",
-             emit=(1.0, 0.60, 0.22), emit_s=2.4)
-MOON   = mat("moon",        (0.98, 0.94, 0.82), 0.9, "smooth",
-             emit=(0.95, 0.90, 0.75), emit_s=0.9)
-FIREFLY= mat("firefly",     (1.0, 0.85, 0.40), 0.5, "smooth",
-             emit=(1.0, 0.78, 0.30), emit_s=2.6)
-FLOWER = [mat(f"flower{i}", c, 0.9, "felt") for i, c in enumerate(
-    [(0.95, 0.55, 0.65), (0.98, 0.80, 0.30), (0.75, 0.60, 0.95),
-     (0.98, 0.95, 0.90)])]
+# Shared materials: None until init_materials() runs from a build entry
+# (import must not create datablocks). Names kept module-level so every
+# builder and downstream module (L.SCARF, L.PINE, ...) reads them live.
+SKIN = SKIN_D = BLUSH = HAIR = HAIR_L = COAT = COAT_D = DRESS = None
+SCARF = SCARF_D = BOOT = SATCH = STITCH = EYE_W = IRIS = PUPIL = None
+MOUTH = FOX = FOX_C = FOX_D = BARK = BARK_D = PINE = MOSS = None
+MOSS_D = STONE = WOOD = WOOD_D = MUSH_R = MUSH_C = SEED = None
+SPROUT = LANT = MOON = FIREFLY = FLOWER = None
+
+
+def init_materials():
+    """Create shared handmade materials once (idempotent)."""
+    global SKIN, SKIN_D, BLUSH, HAIR, HAIR_L, COAT, COAT_D, DRESS
+    global SCARF, SCARF_D, BOOT, SATCH, STITCH, EYE_W, IRIS, PUPIL
+    global MOUTH, FOX, FOX_C, FOX_D, BARK, BARK_D, PINE, MOSS
+    global MOSS_D, STONE, WOOD, WOOD_D, MUSH_R, MUSH_C, SEED
+    global SPROUT, LANT, MOON, FIREFLY, FLOWER
+    if SKIN is not None:
+        return
+    SKIN   = mat("clay_skin",   (0.96, 0.72, 0.55), 0.55, "clay")
+    SKIN_D = mat("clay_skin_d", (0.88, 0.60, 0.44), 0.6, "clay")
+    BLUSH  = mat("clay_blush",  (0.95, 0.48, 0.42), 0.7, "clay")
+    HAIR   = mat("yarn_hair",   (0.28, 0.14, 0.08), 0.95, "felt")
+    HAIR_L = mat("yarn_hair_l", (0.45, 0.24, 0.12), 0.95, "felt")
+    COAT   = mat("felt_teal",   (0.05, 0.38, 0.36), 0.95, "felt")
+    COAT_D = mat("felt_teal_d", (0.03, 0.26, 0.26), 0.95, "felt")
+    DRESS  = mat("felt_cream",  (0.93, 0.82, 0.62), 0.95, "felt")
+    SCARF  = mat("knit_mustard",(0.92, 0.58, 0.10), 0.98, "felt")
+    SCARF_D= mat("knit_must_d", (0.72, 0.42, 0.07), 0.98, "felt")
+    BOOT   = mat("leather",     (0.30, 0.16, 0.09), 0.6, "clay")
+    SATCH  = mat("felt_rust",   (0.62, 0.26, 0.13), 0.95, "felt")
+    STITCH = mat("stitch",      (0.98, 0.90, 0.70), 0.9, "smooth")
+    EYE_W  = mat("eye_white",   (0.99, 0.97, 0.92), 0.25, "smooth")
+    IRIS   = mat("iris",        (0.10, 0.22, 0.16), 0.2, "smooth")
+    PUPIL  = mat("pupil",       (0.02, 0.02, 0.02), 0.2, "smooth")
+    MOUTH  = mat("mouth",       (0.45, 0.16, 0.14), 0.6, "clay")
+    FOX    = mat("felt_fox",    (0.85, 0.38, 0.10), 0.98, "felt")
+    FOX_C  = mat("felt_fox_c",  (0.96, 0.88, 0.74), 0.98, "felt")
+    FOX_D  = mat("felt_fox_d",  (0.35, 0.16, 0.08), 0.98, "felt")
+    BARK   = mat("bark",        (0.32, 0.20, 0.12), 0.95, "bark")
+    BARK_D = mat("bark_d",      (0.20, 0.12, 0.08), 0.95, "bark")
+    PINE   = [mat(f"felt_pine{i}", c, 0.98, "felt") for i, c in enumerate(
+        [(0.05, 0.30, 0.18), (0.08, 0.40, 0.20), (0.04, 0.24, 0.16),
+         (0.12, 0.45, 0.22), (0.06, 0.34, 0.26)])]
+    MOSS   = mat("moss",        (0.16, 0.42, 0.16), 1.0, "moss")
+    MOSS_D = mat("moss_d",      (0.08, 0.28, 0.12), 1.0, "moss")
+    STONE  = mat("stone",       (0.42, 0.43, 0.42), 0.9, "bark")
+    WOOD   = mat("wood_slice",  (0.40, 0.26, 0.15), 0.85, "wood")
+    WOOD_D = mat("wood_dark",   (0.36, 0.24, 0.14), 0.85, "wood")
+    MUSH_R = mat("mush_red",    (0.78, 0.16, 0.10), 0.7, "clay")
+    MUSH_C = mat("mush_cream",  (0.95, 0.88, 0.72), 0.8, "clay")
+    SEED   = mat("seed_glow",   (0.95, 0.55, 0.12), 0.4, "smooth",
+                 emit=(1.0, 0.52, 0.10), emit_s=2.2)
+    SPROUT = mat("sprout",      (0.25, 0.75, 0.30), 0.8, "felt",
+                 emit=(0.2, 0.8, 0.3), emit_s=0.35)
+    LANT   = mat("lantern",     (1.0, 0.72, 0.35), 0.6, "smooth",
+                 emit=(1.0, 0.60, 0.22), emit_s=2.4)
+    MOON   = mat("moon",        (0.98, 0.94, 0.82), 0.9, "smooth",
+                 emit=(0.95, 0.90, 0.75), emit_s=0.9)
+    FIREFLY= mat("firefly",     (1.0, 0.85, 0.40), 0.5, "smooth",
+                 emit=(1.0, 0.78, 0.30), emit_s=2.6)
+    FLOWER = [mat(f"flower{i}", c, 0.9, "felt") for i, c in enumerate(
+        [(0.95, 0.55, 0.65), (0.98, 0.80, 0.30), (0.75, 0.60, 0.95),
+         (0.98, 0.95, 0.90)])]
+
+
+def reset_scene(seed=None):
+    """Explicit destructive reset: delete every object, then make sure
+    shared materials exist. ONLY called from build entries, never on
+    import. seed=None keeps the caller's RNG stream (leap2/leap3 seed
+    themselves); leap_seedkeeper's own build passes its seed."""
+    global scene
+    if seed is not None:
+        random.seed(seed)
+    bpy.ops.object.select_all(action='SELECT')
+    bpy.ops.object.delete()
+    scene = bpy.context.scene
+    init_materials()
 
 # ------------------------------------------------------------ helpers
 def empty(name, loc=(0, 0, 0), parent=None):
@@ -286,8 +319,10 @@ def torus(name, loc, major, minor, material, parent=None, rot=(0, 0, 0),
     o = bpy.context.object; o.name = name; o.scale = scale
     return _finish(o, material, parent)
 
-def stitches(name, points, parent, size=0.011, material=STITCH):
+def stitches(name, points, parent, size=0.011, material=None):
     """Visible handmade stitch dashes along a polyline."""
+    if material is None:
+        material = STITCH   # resolved at call time (lazy materials)
     pts = [Vector(p) for p in points]
     for j in range(len(pts) - 1):
         seg = pts[j + 1] - pts[j]; L = seg.length
@@ -379,11 +414,12 @@ def build_girl():
              [0.050, 0.044, 0.038], COAT_D, el)
         torus(f"Cuff{side}", (s * 0.285, -0.035, 0.52), 0.045, 0.018,
               DRESS, el, scale=(1, 1, 0.8))
-        # hand: palm + curled fingers + thumb (clay)
-        ellipsoid(f"Palm{side}", (s * 0.29, -0.045, 0.455),
+        # hand: palm + curled fingers + thumb (clay); palms sit closer
+        # to the body centreline so the two hands can meet in a cradle
+        ellipsoid(f"Palm{side}", (s * 0.272, -0.045, 0.455),
                   (0.045, 0.028, 0.060), SKIN, wr)
         for fi in range(4):
-            fx = s * 0.29 + (fi - 1.5) * 0.021
+            fx = s * 0.272 + (fi - 1.5) * 0.021
             tube(f"Finger{side}{fi}",
                  [(fx, -0.055, 0.405), (fx, -0.075, 0.365),
                   (fx, -0.060, 0.340)], [0.0115, 0.0105, 0.009],
@@ -460,11 +496,31 @@ def build_girl():
     # yarn hair: cap, fringe blobs, side strands, bun
     ellipsoid("HairCap", (0, 0.055, 1.265), (0.228, 0.208, 0.205), HAIR, head,
               seg=36, rings=24)
-    for i in range(7):                 # fringe scallops
+    # Sculpted fringe locks, not a scallop band: each lock is a tapered
+    # curved tube rooted in the hair cap, sweeping down-forward with its
+    # own length/sway, plus a shorter second row behind for depth.
+    for i in range(7):
         a = (i - 3) / 3.0
-        ellipsoid(f"Fringe{i}", (a * 0.155, -0.150 - 0.018 * (1 - a * a),
-                                 1.365 - 0.022 * abs(a) + (0.012 if i % 2 else 0)),
-                  (0.052, 0.045, 0.062), HAIR if i % 2 else HAIR_L, head)
+        lock_len = 0.115 + 0.045 * abs(a) + (0.018 if i % 2 else 0.0)
+        sway = (0.016 if i % 2 else -0.010) + a * 0.020
+        x0 = a * 0.150
+        z0 = 1.420 - 0.030 * abs(a)
+        tube(f"FringeLock{i}",
+             [(x0, -0.118 - 0.030 * (1 - a * a), z0),
+              (x0 + sway * 0.4, -0.178 - 0.014 * (1 - a * a),
+               z0 - lock_len * 0.55),
+              (x0 + sway, -0.172 - 0.010 * (1 - a * a), z0 - lock_len)],
+             [0.040, 0.034, 0.013], HAIR if i % 2 else HAIR_L, head,
+             sides=10)
+    for i in range(6):                 # shorter under-row, offset gaps
+        a = (i - 2.5) / 2.5
+        x0 = a * 0.128
+        tube(f"FringeUnder{i}",
+             [(x0, -0.105 - 0.026 * (1 - a * a), 1.438 - 0.024 * abs(a)),
+              (x0 - a * 0.012, -0.162, 1.372 - 0.020 * abs(a)),
+              (x0 - a * 0.020, -0.158, 1.332 - 0.016 * abs(a))],
+             [0.032, 0.027, 0.011], HAIR_L if i % 2 else HAIR, head,
+             sides=10)
     for s, side in ((-1, "L"), (1, "R")):
         for k in range(4):             # yarn strands down the sides
             x0 = s * (0.185 + k * 0.016)
@@ -538,26 +594,40 @@ def pine(x, y, h, seed_i, lantern=False):
     g = empty(f"Pine{seed_i}", (x, y, 0))
     cyl(f"Trunk{seed_i}", (x, y, h * 0.22), 0.09 * h / 3, h * 0.45, BARK, g,
         r2=0.05 * h / 3, verts=14, jitter=0.01)
-    levels = 4
+    # Layered branch tiers, not felt blobs: each level is a flattened
+    # inner cone (silhouette mass) + a ring of drooping tapered branch
+    # tubes ending in small needle clusters, so the edge reads as
+    # separate handmade branches with gaps between tiers.
+    levels = 5
     for i in range(levels):
         f = i / (levels - 1)
-        z = h * (0.38 + 0.52 * f)
+        z = h * (0.36 + 0.54 * f)
         r = (0.85 - 0.52 * f) * h / 3.0
-        ico(f"PineTop{seed_i}_{i}",
-            (x + random.uniform(-0.06, 0.06), y + random.uniform(-0.05, 0.05), z),
-            (r, r * 0.82, r * 0.62), PINE[(seed_i + i) % len(PINE)], g,
-            subdiv=3, jitter=0.16)
-        for k in range(4):             # small felt leaf clusters (handmade edge)
-            aa = random.uniform(0, 6.28)
-            ico(f"PineCluster{seed_i}_{i}_{k}",
-                (x + math.cos(aa) * r * 0.82, y + math.sin(aa) * r * 0.62,
-                 z + random.uniform(-0.08, 0.14)),
-                (r * 0.34, r * 0.28, r * 0.26),
-                PINE[(seed_i + i + k) % len(PINE)], g, subdiv=2, jitter=0.22)
-        # felt snow/moss dusting blobs
+        tier_mat = PINE[(seed_i + i) % len(PINE)]
+        cyl(f"PineTier{seed_i}_{i}", (x, y, z), r * 0.72, r * 0.62,
+            tier_mat, g, r2=r * 0.16, verts=18, jitter=0.012)
+        branches = 7 if i < levels - 1 else 5
+        for k in range(branches):
+            aa = (k / branches) * math.pi * 2 + i * 0.45 \
+                + random.uniform(-0.12, 0.12)
+            dx, dy = math.cos(aa), math.sin(aa) * 0.82
+            droop = r * random.uniform(0.20, 0.34)
+            tip = (x + dx * r, y + dy * r, z - droop + r * 0.10)
+            mid = (x + dx * r * 0.55, y + dy * r * 0.55, z + r * 0.06)
+            tube(f"PineBranch{seed_i}_{i}_{k}",
+                 [(x + dx * r * 0.12, y + dy * r * 0.12, z + r * 0.16),
+                  mid, tip],
+                 [r * 0.13, r * 0.10, r * 0.035],
+                 PINE[(seed_i + i + k) % len(PINE)], g, sides=7)
+            ico(f"PineNeedles{seed_i}_{i}_{k}",
+                (tip[0], tip[1], tip[2] + r * 0.05),
+                (r * 0.30, r * 0.24, r * 0.15),
+                PINE[(seed_i + i + k + 1) % len(PINE)], g,
+                subdiv=2, jitter=0.24)
+        # felt moss dusting on top of lower tiers only
         if i < 3:
-            ico(f"PineDust{seed_i}_{i}", (x + r * 0.35, y - r * 0.4, z + r * 0.35),
-                (r * 0.4, r * 0.3, r * 0.16), PINE[(seed_i + i + 2) % len(PINE)],
+            ico(f"PineDust{seed_i}_{i}", (x + r * 0.30, y - r * 0.34, z + r * 0.30),
+                (r * 0.36, r * 0.26, r * 0.13), PINE[(seed_i + i + 2) % len(PINE)],
                 g, subdiv=2, jitter=0.2)
     if lantern:
         lx, ly, lz = x + 0.55, y - 0.35, h * 0.52
@@ -818,9 +888,14 @@ def animate(G, F, S, cam, cam_target):
             if side == "R":
                 sh_x = lerp(sh_x, -1.85, reach)   # reach down-forward
                 el_x = lerp(el_x, -0.15, reach)
-            sh_x = lerp(sh_x, -0.82, cradle)      # hands up cradling
-            el_x = lerp(el_x, -1.08, cradle)
-            sh_y = (-1 if side == "L" else 1) * 0.88 * cradle
+            # Cradle (measured in Blender, frame 74): palms ~0.18 apart
+            # cupping the seed, vs ~0.56 apart with the old sh_y twist.
+            # Inward shoulder adduction (sh_z) does the narrowing.
+            sh_x = lerp(sh_x, -0.65, cradle)      # hands up cradling
+            el_x = lerp(el_x, -0.60, cradle)
+            sh_y = 0.0
+            sgn = -1 if side == "L" else 1
+            sh_z = lerp(sh_z, -sgn * 0.50, cradle)
             key(G[f"sh{side}"], fr, rot=(sh_x + jit(0.006), sh_y, sh_z))
             key(G[f"el{side}"], fr, rot=(el_x, 0, 0))
             key(G[f"wr{side}"], fr, rot=(-0.3 * cradle, 0, 0))
@@ -877,7 +952,12 @@ def animate(G, F, S, cam, cam_target):
         # ---- seed: ground -> hand -> cradle; sprout grows
         pick = seg(t, 4.15, 4.75); lift = seg(t, 4.75, 5.45)
         spos = lerp3(seed_ground, (0.52, -0.30, 0.42), pick)
-        spos = lerp3(spos, (0.27, -0.41, 0.72), lift)
+        # Seed rests between the cradled palms: target tracks the girl's
+        # facing (yaw 30deg -> 10deg) instead of a fixed off-centre point
+        # the hands never actually reach.
+        cradle_pos = (pos[0] + math.sin(yaw) * 0.42,
+                      pos[1] - math.cos(yaw) * 0.42, 0.72)
+        spos = lerp3(spos, cradle_pos, lift)
         pulse = 1.0 + 0.10 * math.sin(t * 6.0)
         key(S["seed"], fr, loc=spos,
             rot=(0.15 * pick, 0, 0.3 * lift),
@@ -899,7 +979,7 @@ def animate(G, F, S, cam, cam_target):
             rise = grow * 0.55
             key(fobj, fr, loc=(
                 base[0] + math.sin(t * 0.9 + ph) * 0.22
-                + (0.27 - base[0]) * grow * 0.35,
+                + (0.40 - base[0]) * grow * 0.35,
                 base[1] + math.cos(t * 0.7 + ph) * 0.16,
                 base[2] + math.sin(t * 1.3 + ph * 2) * 0.12 + rise))
         # camera: wide miniature -> medium close, gentle arc
@@ -956,6 +1036,7 @@ def setup_render(res_x, res_y, samples):
     scene.render.use_persistent_data = True
 
 def build_all():
+    reset_scene(seed=20261230)
     G = build_girl(); F = build_fox(); S = build_scene()
     cam_data = bpy.data.cameras.new("Cam"); cam_data.lens = 44
     cam_data.dof.use_dof = True
@@ -971,6 +1052,7 @@ def build_all():
     return G, F, S, cam
 
 if __name__ == "__main__":
+    os.makedirs(OUT, exist_ok=True)
     G, F, S, cam = build_all()
     bpy.ops.wm.save_as_mainfile(
         filepath=os.path.join(OUT, "xsx-leap-seedkeeper.blend"))

@@ -36,7 +36,9 @@ Presets live in lighting_presets.py (pure data, unit-tested). A scene
 declares a timeline [(t, preset_name), ...] and calls rig.apply(t,
 frame) per held pose; everything interpolates and keyframes itself.
 
-Importing imports leap_seedkeeper (shared handmade materials/helpers),
+Importing imports leap_seedkeeper for helpers only -- import is
+scene-safe; shared materials are created by
+leap_seedkeeper.reset_scene()/init_materials() from build entries,
 same convention as handmade_system.py.
 """
 import math, random

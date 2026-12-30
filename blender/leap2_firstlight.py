@@ -32,11 +32,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import leap_seedkeeper as L
 import handmade_system as H
 
-random.seed(20261231)
+# Import safety: no scene delete / material creation / file writes on
+# import. reset_scene() + init_materials() run from build_all().
 MODE = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else "quick"
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "output", "leap2")
-os.makedirs(OUT, exist_ok=True)
 FPS, DUR = L.FPS, L.DUR
 NFRAMES = L.NFRAMES
 scene = L.scene
@@ -48,32 +48,47 @@ clamp01, smooth, seg, lerp, lerp3, key = (L.clamp01, L.smooth, L.seg,
                                           L.lerp, L.lerp3, L.key)
 
 # ------------------------------------------------------------ winter mats
-SNOW    = mat("snow",        (0.94, 0.96, 1.00), 0.92, "felt")
-SNOW_B  = mat("snow_blue",   (0.72, 0.82, 0.98), 0.95, "felt")
-ICE     = mat("ice",         (0.55, 0.78, 0.92), 0.22, "smooth",
-              emit=(0.30, 0.55, 0.80), emit_s=0.10)
-ICE_L   = mat("ice_line",    (0.92, 0.97, 1.00), 0.5, "smooth")
-CREAM_F = mat("fur_cream",   (0.97, 0.92, 0.82), 0.98, "felt")
-WALLS   = [mat(f"wall{i}", c, 0.95, "felt") for i, c in enumerate(
-    [(0.92, 0.80, 0.62), (0.88, 0.62, 0.55), (0.62, 0.74, 0.66),
-     (0.78, 0.70, 0.88), (0.90, 0.74, 0.52)])]
-ROOFS   = [mat(f"roof{i}", c, 0.95, "felt") for i, c in enumerate(
-    [(0.62, 0.20, 0.14), (0.10, 0.36, 0.38), (0.45, 0.24, 0.42),
-     (0.70, 0.42, 0.14), (0.30, 0.22, 0.45)])]
-TIMBER  = mat("timber",      (0.36, 0.23, 0.14), 0.9, "wood")
-TIMBER_D= mat("timber_d",    (0.24, 0.15, 0.09), 0.9, "wood")
-WIN_DARK= mat("win_dark",    (0.05, 0.09, 0.16), 0.35, "smooth",
-              emit=(0.10, 0.20, 0.40), emit_s=0.04)
-SMOKE   = mat("smoke",       (0.90, 0.92, 0.97), 1.0, "felt", alpha=0.55)
-CARROT  = mat("carrot",      (0.92, 0.45, 0.10), 0.7, "clay")
-AURORA1 = mat("aurora_g",    (0.20, 0.95, 0.55), 1.0, "smooth",
-              emit=(0.15, 0.95, 0.50), emit_s=0.32, alpha=0.20)
-AURORA2 = mat("aurora_p",    (0.55, 0.35, 0.95), 1.0, "smooth",
-              emit=(0.50, 0.30, 0.95), emit_s=0.24, alpha=0.16)
-FLAG_M  = [L.SCARF, L.SATCH, L.COAT, mat("flag_rose", (0.90, 0.45, 0.55),
-                                        0.95, "felt"), CREAM_F]
-cascade = H.Cascade(ramp=0.38)
+# None until init_materials() (called from build_all after L.reset_scene).
+SNOW = SNOW_B = ICE = ICE_L = CREAM_F = WALLS = ROOFS = None
+TIMBER = TIMBER_D = WIN_DARK = SMOKE = CARROT = None
+AURORA1 = AURORA2 = FLAG_M = None
+cascade = H.Cascade(ramp=0.38)   # pure-python schedule, no datablocks
 _win_i = [0]
+
+
+def init_materials():
+    """Create winter materials once; reset cascade slots per build."""
+    global SNOW, SNOW_B, ICE, ICE_L, CREAM_F, WALLS, ROOFS
+    global TIMBER, TIMBER_D, WIN_DARK, SMOKE, CARROT
+    global AURORA1, AURORA2, FLAG_M, cascade
+    cascade = H.Cascade(ramp=0.38)
+    _win_i[0] = 0
+    if SNOW is not None:
+        return
+    SNOW    = mat("snow",        (0.94, 0.96, 1.00), 0.92, "felt")
+    SNOW_B  = mat("snow_blue",   (0.72, 0.82, 0.98), 0.95, "felt")
+    ICE     = mat("ice",         (0.55, 0.78, 0.92), 0.22, "smooth",
+                  emit=(0.30, 0.55, 0.80), emit_s=0.10)
+    ICE_L   = mat("ice_line",    (0.92, 0.97, 1.00), 0.5, "smooth")
+    CREAM_F = mat("fur_cream",   (0.97, 0.92, 0.82), 0.98, "felt")
+    WALLS   = [mat(f"wall{i}", c, 0.95, "felt") for i, c in enumerate(
+        [(0.92, 0.80, 0.62), (0.88, 0.62, 0.55), (0.62, 0.74, 0.66),
+         (0.78, 0.70, 0.88), (0.90, 0.74, 0.52)])]
+    ROOFS   = [mat(f"roof{i}", c, 0.95, "felt") for i, c in enumerate(
+        [(0.62, 0.20, 0.14), (0.10, 0.36, 0.38), (0.45, 0.24, 0.42),
+         (0.70, 0.42, 0.14), (0.30, 0.22, 0.45)])]
+    TIMBER  = mat("timber",      (0.36, 0.23, 0.14), 0.9, "wood")
+    TIMBER_D= mat("timber_d",    (0.24, 0.15, 0.09), 0.9, "wood")
+    WIN_DARK= mat("win_dark",    (0.05, 0.09, 0.16), 0.35, "smooth",
+                  emit=(0.10, 0.20, 0.40), emit_s=0.04)
+    SMOKE   = mat("smoke",       (0.90, 0.92, 0.97), 1.0, "felt", alpha=0.55)
+    CARROT  = mat("carrot",      (0.92, 0.45, 0.10), 0.7, "clay")
+    AURORA1 = mat("aurora_g",    (0.20, 0.95, 0.55), 1.0, "smooth",
+                  emit=(0.15, 0.95, 0.50), emit_s=0.32, alpha=0.20)
+    AURORA2 = mat("aurora_p",    (0.55, 0.35, 0.95), 1.0, "smooth",
+                  emit=(0.50, 0.30, 0.95), emit_s=0.24, alpha=0.16)
+    FLAG_M  = [L.SCARF, L.SATCH, L.COAT,
+               mat("flag_rose", (0.90, 0.45, 0.55), 0.95, "felt"), CREAM_F]
 
 def lit_window_mat(hi=2.8):
     """Each window gets its own emissive material + cascade slot.
@@ -231,14 +246,42 @@ def snow_pine(x, y, h, idx, parent=None):
     g = empty(f"SnowPine{idx}", (x, y, 0), parent)
     cyl(f"SPTrunk{idx}", (x, y, h * 0.16), 0.055 * h / 2.4, h * 0.34,
         L.BARK, g, r2=0.035 * h / 2.4, verts=12, jitter=0.008)
+    # Branch tiers like leap_seedkeeper.pine: inner cone + drooping
+    # branch ring + needle clusters, snow resting on top of each tier.
+    # 4 tiers / 5 branches: village has 13 snow pines, object count
+    # matters (each branch/needle/snow piece is its own object).
     for i in range(4):
         f = i / 3
-        z = h * (0.34 + 0.52 * f)
+        z = h * (0.32 + 0.56 * f)
         r = (0.72 - 0.44 * f) * h / 2.4
-        ico(f"SPTier{idx}_{i}", (x, y, z), (r, r * 0.82, r * 0.55),
-            L.PINE[(idx + i) % len(L.PINE)], g, subdiv=3, jitter=0.15)
-        ico(f"SPSnow{idx}_{i}", (x + r * 0.12, y - r * 0.10, z + r * 0.34),
-            (r * 0.78, r * 0.62, r * 0.20), SNOW, g, subdiv=2, jitter=0.22)
+        cyl(f"SPTier{idx}_{i}", (x, y, z), r * 0.70, r * 0.60,
+            L.PINE[(idx + i) % len(L.PINE)], g, r2=r * 0.15, verts=16,
+            jitter=0.010)
+        branches = 5 if i < 3 else 4
+        for k in range(branches):
+            aa = (k / branches) * math.pi * 2 + i * 0.5 \
+                + random.uniform(-0.12, 0.12)
+            dx, dy = math.cos(aa), math.sin(aa) * 0.82
+            tip = (x + dx * r, y + dy * r,
+                   z - r * random.uniform(0.16, 0.30) + r * 0.08)
+            tube(f"SPBranch{idx}_{i}_{k}",
+                 [(x + dx * r * 0.12, y + dy * r * 0.12, z + r * 0.14),
+                  (x + dx * r * 0.55, y + dy * r * 0.55, z + r * 0.04),
+                  tip],
+                 [r * 0.12, r * 0.09, r * 0.032],
+                 L.PINE[(idx + i + k) % len(L.PINE)], g, sides=7)
+            ico(f"SPNeedles{idx}_{i}_{k}", (tip[0], tip[1], tip[2] + r * 0.04),
+                (r * 0.28, r * 0.22, r * 0.14),
+                L.PINE[(idx + i + k + 1) % len(L.PINE)], g,
+                subdiv=2, jitter=0.24)
+            if k % 2 == 0:   # snow on alternate branch tips only
+                ico(f"SPSnowTip{idx}_{i}_{k}",
+                    (tip[0] * 0.35 + x * 0.65, tip[1] * 0.35 + y * 0.65,
+                     tip[2] + r * 0.16),
+                    (r * 0.30, r * 0.22, r * 0.09), SNOW, g,
+                    subdiv=2, jitter=0.22)
+        ico(f"SPSnow{idx}_{i}", (x + r * 0.10, y - r * 0.08, z + r * 0.30),
+            (r * 0.55, r * 0.44, r * 0.15), SNOW, g, subdiv=2, jitter=0.22)
     ellipsoid(f"SPTop{idx}", (x, y, h * 0.94), (0.05, 0.05, 0.09), SNOW, g)
     return g
 
@@ -775,6 +818,12 @@ def animate(G, F, S, faces, cloth, cam, cam_target):
     H.set_constant()
 
 def build_all():
+    global scene
+    random.seed(20261231)
+    L.reset_scene()          # destructive reset only here, never on import
+    scene = L.scene
+    H.scene = L.scene
+    init_materials()
     G = L.build_girl(); F = L.build_fox()
     cloth = winter_dress(G, F)
     faces = build_faces(G)
@@ -793,6 +842,7 @@ def build_all():
     return G, F, S, cam, cam_target
 
 if __name__ == "__main__":
+    os.makedirs(OUT, exist_ok=True)
     G, F, S, cam, cam_target = build_all()
     bpy.ops.wm.save_as_mainfile(
         filepath=os.path.join(OUT, "xsx-leap2-firstlight.blend"))

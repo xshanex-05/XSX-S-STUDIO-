@@ -10,6 +10,12 @@ Configs ending in -x2 render the same frame twice in one process
 """
 import bpy, os, sys, time
 
+if __name__ != "__main__":
+    raise ImportError(
+        "bench_hero.py is script-only: it mutates render settings and "
+        "renders at top level. Run: blender -b <blend> --python "
+        "bench_hero.py. Importing must never mutate the scene.")
+
 CFG = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else "cycles-base-450"
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "output")

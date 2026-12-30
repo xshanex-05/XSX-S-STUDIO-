@@ -1,0 +1,7 @@
+# Development / CI dependencies.
+#
+# The test suite uses only the standard-library unittest runner, so there
+# are currently no extra dev-only packages: installing this file gives CI
+# exactly the runtime dependencies the tests exercise. Add dev tools here
+# (not to requirements.txt) if that changes.
+-r requirements.txt

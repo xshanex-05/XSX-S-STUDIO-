@@ -7,6 +7,12 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from character_v2 import build_detective_v2
 from mathutils import Vector
 
+if __name__ != "__main__":
+    raise ImportError(
+        "hero_batch3.py is script-only: it builds/renders/saves at top "
+        "level. Run: blender -b --python hero_batch3.py. Importing "
+        "must never delete or mutate the scene.")
+
 SHOT = sys.argv[sys.argv.index("--")+1] if "--" in sys.argv else "still-tick"
 BASE = SHOT.replace("still-", "")
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -14,9 +20,12 @@ OUT = os.path.join(HERE, "output", "hero3")
 os.makedirs(OUT, exist_ok=True)
 FRAMES = 75
 
-bpy.ops.object.select_all(action='SELECT'); bpy.ops.object.delete()
-for coll in (bpy.data.meshes, bpy.data.curves, bpy.data.cameras, bpy.data.lights):
-    pass
+def reset_scene():
+    """Destructive scene reset; called once from the script entry."""
+    bpy.ops.object.select_all(action='SELECT'); bpy.ops.object.delete()
+
+
+reset_scene()
 scene = bpy.context.scene
 
 def mat(name, color, rough=0.7, metal=0.0, emit=None, emit_s=0.0, sss=0.0):

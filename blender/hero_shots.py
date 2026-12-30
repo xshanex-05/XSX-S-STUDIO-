@@ -7,6 +7,12 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from character_v2 import build_detective_v2
 from mathutils import Vector
 
+if __name__ != "__main__":
+    raise ImportError(
+        "hero_shots.py is script-only: it mutates/builds/renders at top "
+        "level. Run: blender -b <blend> --python hero_shots.py. "
+        "Importing must never delete or mutate the scene.")
+
 SHOT = sys.argv[sys.argv.index("--")+1] if "--" in sys.argv else "still-walk"
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "output", "hero")
