@@ -350,3 +350,35 @@ Still open honestly: owner voice takes (lip-sync + Part 1),
 mouth_* variants, GitHub Actions enablement, editorial approval
 + ear check, batch1/batch2 disposition, binary assets local-only.
 Production Ready / APPROVED / PUBLISHED still NOT claimed.
+
+## 10. Advanced Animation Engineering Mastery — 2026-12-31
+
+GPTWeb directive executed as reusable engine, not proof scripts.
+New modules (~8,350 lines): animation/curves.py, clip_engine.py,
+stop_motion.py, character_motion.py, ik.py, hand_system.py, facial.py,
+validation.py; physics/cloth_profiles.py, hair_system.py;
+environment/ (layers, procedural, weather); vfx/particles.py;
+blender/lighting_profiles2.py (14 moods + animated timeline),
+cinematography/camera_rig.py, rendering/material_families.py.
+Knowledge base: docs/ANIMATION-ENGINEERING-PLAYBOOK.md + architecture,
+stop-motion, character-motion, lighting-VFX, experiment log, quality
+standards. Runnable: examples/animation_engine_demo.py.
+
+Tests: 203 new tests OK (196 module + 7 validation); local CI gate
+PASS, curated suite now 19 modules. Automated PASS != visual PASS.
+
+Showcase "The Little Light" (blender/showcase_little_light.py): same
+Leap scene/cast, two movement languages. Stop: CONSTANT, 96 poses
+12fps -> 24fps on twos, 192 frames, 8.000s 720x1280 verified.
+Smooth: BEZIER, 192 frames 24fps, 8.000s 720x1280 verified.
+Dawn->golden lighting arc keyed. Stills + contact sheets inspected
+at phone size; hero frame reads handmade, fox + sprout clear.
+Binaries local-only (output/showcase/), not in repo.
+Weaknesses: render 270x480 2spp upscaled soft full-size; pine
+foliage still felt masses; no audio track; no editorial approval.
+
+VERIFIED COMPLETE: engine modules, tests, CI gate, showcase renders.
+IMPLEMENTED / VALIDATION PENDING: visual quality verdict (owner/GPTWeb),
+lip-sync real voice, GitHub Actions (workflow permission).
+BLOCKED: owner voice take, CI workflow paste/grant, editorial approval.
+Production Ready / APPROVED / PUBLISHED NOT claimed.

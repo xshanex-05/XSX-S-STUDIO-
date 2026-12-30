@@ -137,3 +137,7 @@ Entry point for reviewers: `REPORT.md`
   `docs/BINARY-INVENTORY-LOCAL.md`.
 - `DEVELOPMENT_LOG.md`, `CHANGELOG.md` — history.
 - `scripts/ci_local.py` — local CI gate. Run before pushing.
+- 2026-12-31: Advanced Animation Engineering Mastery directive done:
+  reusable engine modules + knowledge base + Little Light showcase
+  (stop vs smooth, same scene). Read docs/ANIMATION-ENGINEERING-
+  PLAYBOOK.md before animation work. Proof scripts are history only.

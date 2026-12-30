@@ -50,6 +50,16 @@ CURATED_TESTS = [
     "tests.test_shorts_hold",
     "tests.test_ci_local",
     "tests.test_asset_scripts_portable",
+    "tests.test_animation_curves",
+    "tests.test_clip_engine",
+    "tests.test_stop_motion",
+    "tests.test_character_motion",
+    "tests.test_ik_hand_facial",
+    "tests.test_cloth_hair",
+    "tests.test_environment_vfx",
+    "tests.test_lighting_profiles2",
+    "tests.test_camera_materials",
+    "tests.test_animation_validation",
 ]
 
 NODE_SCRIPT = "part1/code/script.js"
