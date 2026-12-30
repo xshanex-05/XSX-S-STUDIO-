@@ -1,0 +1,137 @@
+# XSX Studio — Shared Memory
+
+This file is the project's shared memory. MuseCold, GPTWeb, and xshanex
+read and update it here, in this public repo, so project information is
+not lost between sessions, tools, or chats.
+
+Repo: https://github.com/xshanex-05/XSX-S-STUDIO- (public, branch `main`)
+Local source: `~/workspace/repos/xsx-studio`
+Entry point for reviewers: `REPORT.md`
+
+## How to use this file
+
+- Read this file first, before starting XSX Studio work.
+- After every big batch, repair, or owner decision, update the
+  "Current state" and "Decision log" sections here, commit locally, and
+  push to GitHub. A batch is not done until this file and `REPORT.md`
+  match what was actually done.
+- Keep entries short, dated, and honest. Use the status labels from
+  `README.md` (`IMPLEMENTED`, `TESTED`, `VISUALLY VERIFIED`,
+  `AUDIO VERIFIED`, `APPROVED`, `PUBLISHED`, `NOT TESTED`, `BLOCKED`).
+  Never claim approval, publication, or production readiness without the
+  owner's explicit verdict.
+- This repo is public. Never put secrets, tokens, passwords, personal
+  data, private account details, or unreleased personal information here.
+  Project information only.
+- Rendered videos, `.blend` files, evidence ZIPs, and other binaries stay
+  local (see `docs/BINARY-INVENTORY-LOCAL.md`). Code, logs, reports, and
+  decisions live here.
+
+## What XSX Studio is
+
+- Original code-animation studio by xshanex. XSX = Experiment. Study.
+  Execute. Separate from the TFT XSX logo/brand; do not mix them.
+- TikTok: @xsxstudioxsx. Nothing is posted without the owner's explicit
+  go-ahead.
+- Direction (owner, Dec 2026): short, punchy videos, many of them. Big
+  leaps, not tiny incremental tweaks. Heavy studio work, best effort.
+  Reusable technique systems that carry across future stories, so the
+  methods can always be used again.
+- Visual target: handmade / miniature stop-motion look (Wildwood / Laika
+  as style reference, not copied). Exact Laika level is not claimed; it
+  needs puppet fabrication and asset labour.
+- Judge quality at phone size (390px), not by test counts or metrics.
+- Demo-only until the owner approves a specific piece. No deploy,
+  publish, commit-to-production, merge, or Part 1 integration without
+  explicit owner authorization. (Pushing code/logs to this repo is the
+  standing shared-memory workflow the owner asked for.)
+
+## Roles
+
+- xshanex: owner, boss, final approval on content, posting, and brand.
+- MuseCold: builder/developer. Implements, renders, tests, pushes here.
+- GPTWeb: independent reviewer. Reads this repo directly; no handoff
+  package needed. Send him the repo / `REPORT.md` link.
+- GPTcold: designs, lore, portraits. Not the code reviewer.
+
+## Current state (31 Dec 2026)
+
+- Code engine v14–v16: `IMPLEMENTED`. v14 GPTWeb partial acceptance
+  (silhouette, lighting, materials, phone size improved; not target yet).
+  Not `APPROVED`, not `PUBLISHED`, audio not `AUDIO VERIFIED`.
+- Multi-story production layer: Story B "The Last Tick" and Story C
+  "Wind Above the City", 36s each, `IMPLEMENTED`, `TESTED`.
+- Blender pipeline (Blender 5.2 LTS, Cycles CPU, no GPU): noir proof,
+  character v2–v6, hero batches, shorts batches 1–7. Shorts freeze
+  defect in batches 4/6/7 fixed and re-rendered (video stream verified
+  6.000s / 180 frames). Batch 2 variants 07–10 are placeholders, not
+  publish-ready. No batch is editorially approved.
+- Leap 1 "The Seed Keeper", Leap 2 "The First Light", Leap 3 "The Day
+  Keeper": handmade stop-motion proof scenes, 8s each, `IMPLEMENTED`,
+  author-inspected. Reusable systems: `blender/handmade_system.py`
+  (replacement faces, cloth chains, cascade, snowfall, bunting, smoke),
+  `blender/lighting_presets.py` (9 mood presets),
+  `blender/lighting_system.py` (SkyRig, LightRig, atmosphere,
+  background layers, particles), `blender/grade_post.py`.
+- Full repair A–I done and pushed: Blender import safety (importing a
+  module must never delete the scene; explicit `reset_scene()` only),
+  Part 1 continuous scroll + 63s single duration, portable asset
+  scripts, layered pines / cradle hands / hair locks / cloth fixes,
+  lip-sync prototype + prep + Blender adapter, shorts audit, local CI
+  alternative, docs/manifest. See `docs/REPAIR-2026-12-30.md`.
+- Part 1 Burmese full render done locally: 63.000s, 1080×1920, 60fps,
+  3780 frames, real shaped Burmese captions (Noto Sans Myanmar), no
+  audio track yet, awaiting owner voice/approval. Pipeline:
+  `part1/code/render_burmese.py`.
+- Full test suite triaged: 552 tests, 0 failures, 67 expected failures
+  (superseded historical micro-metrics, assertions unchanged). Curated
+  gate passes via `python3 scripts/ci_local.py`. See
+  `docs/FULL-TEST-TRIAGE-2026-12-30.md`.
+- Known weaknesses, honestly: character still stylised/toy in places,
+  cloth chains are segmented felt, not a full cloth simulation, pine
+  foliage stylised, renders upscaled from low samples so soft at full
+  size, synthesized sound not ear-verified.
+
+## Blockers (need owner or external input)
+
+- GitHub Actions CI: workflow file exists locally but the GitHub App
+  cannot push `.github/workflows/*` (403). Owner pastes it via web UI
+  or grants workflow permission. Exact steps in `docs/CI.md`. Local CI
+  alternative already passes.
+- Lip-sync real validation: needs an owner voice take. Lines and drop
+  path in `docs/LIPSYNC-OWNER-TAKE.md`. Synthetic tests pass; do not
+  claim `AUDIO VERIFIED` until his take is reviewed at phone size.
+- Part 1 audio/voice and publish verdict: owner decision.
+- Editorial approval and ear-verification for shorts: owner/GPTWeb.
+- Binary assets (11,423 files, ~9.82 GB) are local-only; the API
+  snapshot push carries UTF-8 text only.
+
+## Decision log
+
+- 2026-12-28: GPTWeb v14 verdict partial acceptance. Direction: visible
+  quality over metric fixes, judged at phone size.
+- 2026-12-29: Owner: no long videos needed; short, punchy, many.
+  Tommy Creatives Blender level is the reference bar.
+- 2026-12-30: Owner: stop tiny incremental work; big leaps only, heavy
+  studio work, reusable techniques, use maximum effort. Leap 1–3 built
+  on that order.
+- 2026-12-30: Owner: use this public GitHub repo as shared memory for
+  coding-project logs and information, so GPTWeb can read directly and
+  nothing is forgotten. Animation project, not the website, so public
+  is fine for now.
+- 2026-12-30: Full repair and final production-closure directives from
+  GPTWeb executed; `REPORT.md` is the single review entry point.
+- 2026-12-31: Owner: MuseCold should also share memory through this
+  repo and update it, so information is not forgotten. This file added.
+
+## Key files
+
+- `REPORT.md` — single entry point for GPTWeb review.
+- `README.md` — direction, status labels, layout, run/test.
+- `docs/STATUS.md`, `docs/STATUS-2026-12-30.md` — status detail.
+- `docs/REPAIR-2026-12-30.md`, `docs/SHORTS-AUDIT-2026-12-30.md`,
+  `docs/FULL-TEST-TRIAGE-2026-12-30.md`, `docs/CI.md`,
+  `docs/LIPSYNC-OWNER-TAKE.md`, `docs/ASSET-MANIFEST.md`,
+  `docs/BINARY-INVENTORY-LOCAL.md`.
+- `DEVELOPMENT_LOG.md`, `CHANGELOG.md` — history.
+- `scripts/ci_local.py` — local CI gate. Run before pushing.

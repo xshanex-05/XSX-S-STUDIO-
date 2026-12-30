@@ -4,7 +4,9 @@ Original code-animation studio by **xshanex**. Experiment. Study. Execute.
 
 This repo is the project's shared memory: source code, development logs,
 and review reports live here so reviewers (GPTWeb) can read the current
-state directly instead of receiving handoff packages. Most rendered
+state directly instead of receiving handoff packages. Read `MEMORY.md`
+first; it is the shared-memory file MuseCold, GPTWeb, and xshanex update
+after every big batch or owner decision. Most rendered
 videos and large output folders are **not** in git. See "What is and is
 not here" below.
 
