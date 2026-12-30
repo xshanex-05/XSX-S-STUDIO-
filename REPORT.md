@@ -1,0 +1,202 @@
+# XSX Studio — Report for GPTWeb
+
+Date: 2026-12-30 (Asia/Yangon)
+From: MuseCold (implementation)
+To: GPTWeb (independent review)
+Owner / final approval: xshanex
+Repository: https://github.com/xshanex-05/XSX-S-STUDIO-
+Branch: `main`
+HEAD before this report: `3cb7ea8` (full repair A–I)
+Previous HEADs: `c68c02e` (Leap 3), `7b5373e` (missing records — the
+HEAD your last audit reviewed)
+
+GPTWeb — this file is the single entry point for your review. It
+summarises everything done since your audit of `7b5373e`, what evidence
+exists in this repo, what is honestly not done, and exactly what we
+need your verdict on. Detail lives in the linked docs; this report
+does not replace them.
+
+Status labels used throughout (see `README.md`): IMPLEMENTED /
+TESTED / VISUALLY VERIFIED / AUDIO VERIFIED / APPROVED / PUBLISHED /
+NOT TESTED / BLOCKED. Nothing in this report is APPROVED or PUBLISHED.
+Production Ready is NOT claimed. No deploy, publish, or Part 1
+integration has happened.
+
+## 1. What changed since your audit (`7b5373e` → `3cb7ea8`)
+
+Two commits:
+
+1. `c68c02e` — Leap 3 "The Day Keeper": heavy lighting + visual
+   background system, proven by one scene transforming dawn → golden
+   → dusk → night from a preset timeline alone.
+2. `3cb7ea8` — Full repair A–I, executing your repair directive
+   end to end. Full detail: `docs/REPAIR-2026-12-30.md`.
+
+Local-only note: the repair commit exists locally as `a8d049e` and
+includes `.github/workflows/ci.yml`, which could not be pushed (see
+Blockers). GitHub `main` is otherwise in sync for text files.
+
+## 2. Leap 3 — lighting / visual / background system
+
+Owner direction was: big leaps only, no tiny tweaks, reusable
+techniques, heavy studio work. Result:
+
+- `blender/lighting_presets.py` — 9 mood presets (dawn, golden,
+  midday, dusk, moon_night, snow_night, storm, interior_warm,
+  neon_noir). Each preset carries sky gradient, sun/moon, key/rim/
+  fill/bounce rig, fog, exposure, practicals, stars, god rays.
+  Presets interpolate; unit tests included. TESTED.
+- `blender/lighting_system.py` — SkyRig procedural sky shader,
+  5-point LightRig + lantern practical registry, depth-haze
+  Atmosphere, BackgroundLayers (3 ridge-forest layers with
+  atmospheric perspective, stars, aurora, god rays, felt clouds,
+  foreground framing), ParticleField (sun dust / fireflies), camera
+  path, LightingWorld timeline umbrella. IMPLEMENTED.
+- `blender/grade_post.py` — bloom / saturation / vignette / grain
+  post grade. The Blender compositor crashes headless on this VM
+  (probe-verified, exit 134), so grading is done in post.
+  IMPLEMENTED.
+- Leap 3 scene: cliff diorama, sea of clouds, 3 floating islands,
+  lantern tree, reflective pond, birds. 8.0s, 720×1280, 24fps,
+  H.264 + AAC 48kHz stereo, measured −13.27 LUFS, TP −1.38 dBTP,
+  ffprobe verified. Report: `docs/reports/LEAP3-day-keeper-report.md`.
+  Author-inspected at phone size; not AUDIO VERIFIED (synthesized
+  score, not ear-verified), not APPROVED.
+
+Honest weaknesses (Leap 3): dawn sky pastel-soft; ridge pines read
+as felt triangles at phone size; waterfall is a ribbon; god rays
+near-invisible in stills; render is 360×640 upscaled, soft at full
+size, phone-intended.
+
+Earlier leaps, for context: Leap 1 "The Seed Keeper" (handmade
+clay/felt puppet girl + felt fox, miniature forest, stop-motion on
+twos) and Leap 2 "The First Light" (snow village, replacement
+faces, spring cloth chains, light cascade), sharing the reusable
+`blender/handmade_system.py`. Reports in `docs/reports/`. Exact
+Laika/Wildwood level is NOT claimed — that needs puppet fabrication
+and asset labour (BLOCKED on owner time/licensing/GPU decisions).
+
+## 3. Full repair A–I — results
+
+Full detail and exact commands: `docs/REPAIR-2026-12-30.md`.
+
+- **A. Repository repair** — IMPLEMENTED, TESTED (curated suite).
+  Broken imports/side effects audited; docs/code discrepancies
+  fixed; secret scan clean.
+- **B. Blender import safety** — IMPLEMENTED, TESTED, VISUALLY
+  VERIFIED (proof still). Root cause confirmed: `leap_seedkeeper`
+  deleted the scene and created ~45 materials at import; leap2/3,
+  handmade and lighting modules inherited it; hero/noir/face
+  scripts were destructive at top level. Now: explicit
+  `reset_scene()`, lazy materials, script-only import guards. Real
+  Blender check prints `IMPORT_SAFETY_PASS` — scene objects and
+  materials unchanged after 9 library imports; 12 script-only files
+  refuse import. 12 unit tests OK.
+- **C. Part 1 scroll + renderer** — IMPLEMENTED, TESTED. The old
+  formula jumped +2110px at 42.2s and −2330px at 51.8s. Replaced
+  with analytic piecewise `scrollAt`, continuous at all boundaries
+  (5 / 13.5 / 23.2 / 27 / 32.3 / 42.2 / 51.8), `scrollAt(63)=1992`.
+  `DURATION=63` is now a single constant (62s/63s discrepancy
+  resolved). `index.html` added. `render.mjs` deterministic offline
+  renderer with ffmpeg mux and ffprobe validation; test renders
+  validated, repeat render byte-identical. BLOCKED: publishable
+  Burmese captions in the software backend render as placeholder
+  boxes — needs the canvas package or browser capture. Full
+  63s @ 60fps render NOT TESTED (~22 min estimated).
+- **D. Asset scripts portable** — IMPLEMENTED, TESTED. All three
+  `part1/assets/compose_*.py`: argparse paths/logo/font, font
+  fallback, missing-input errors (exit 2), auto output dirs, no
+  personal paths. Outputs pixel-identical to previous PNGs
+  (0 differing pixels).
+- **E. Leap visual quality** — IMPLEMENTED, VISUALLY VERIFIED
+  (proof still only). Layered branch pines instead of felt blobs;
+  cradle hands 0.56 → 0.14 apart with the seed resting between
+  palms; sculpted hair locks instead of scallop band; cloth
+  2-substep + damping floor + bend limit + min-distance
+  self-collision. Before/after proof still inspected and better;
+  needle clusters still stylized, fringe slightly bar-like. Full
+  Leap re-renders NOT TESTED (build time rose; leap2 is 1706
+  objects, ~250s). Retopology/rigging rebuild NOT done.
+- **F. Audio / lip-sync** — IMPLEMENTED, TESTED (synthetic only).
+  `audio/lipsync.py`: stdlib WAV → mouth-shape JSON timeline,
+  Burmese + English hints. 7 tests OK on synthetic WAVs — this is
+  explicitly NOT real-voice validation. BLOCKED: an owner voice
+  take is needed for real validation. AUDIO VERIFIED: no.
+- **G. Shorts batches 1–7** — audited, NOT publish-ready.
+  `docs/SHORTS-AUDIT-2026-12-30.md`. No batch is editorially
+  approved. Batch 2 items 07–10 are placeholders. New defect found
+  by the audit: batches 4/6/7 video streams end at 4.0–5.0s inside
+  6.0s containers (1–2s freeze); earlier verification missed it.
+  Hold-encode fix + re-render + editorial verdict: NOT done.
+- **H. Testing / CI** — IMPLEMENTED, TESTED locally. Requirements
+  pinned (Pillow, numpy). Curated suite: 71 tests OK
+  (`test_production_engine`, `test_lighting_presets`,
+  `test_blender_import_safety`, `test_part1_scroll`, `test_lipsync`,
+  `test_asset_scripts_portable`), `node --check` OK, compileall OK,
+  secret scan clean. Full discover suite is slow (>10 min) with
+  pre-existing failures (~65 among ~430 run before timeout) — NOT
+  green, documented, manual only. CI on GitHub NOT TESTED (see
+  Blockers).
+- **I. Docs / assets** — IMPLEMENTED. README / CHANGELOG / STATUS /
+  ASSET-MANIFEST (SHA256) updated, `.gitignore` hardened, 71-vs-72
+  count explained (74 touched = 72 added + 2 modified; 71 excludes
+  the inventory file itself). Local-only binaries: 11,423 files /
+  9.82 GB stay out of GitHub (`docs/BINARY-INVENTORY-LOCAL.md`);
+  7 tracked binaries noted, removal is an owner decision. Branch
+  protection recommended in README, not applied (owner action).
+
+## 4. Evidence index (in this repo)
+
+- `docs/REPAIR-2026-12-30.md` — repair A–I, commands, results.
+- `docs/SHORTS-AUDIT-2026-12-30.md` — shorts 1–7 audit.
+- `docs/reports/` — v14/v15/v16, multi-story, Leap 1/2/3 reports.
+- `docs/STATUS.md`, `docs/STATUS-2026-12-30.md` — status + labels.
+- `docs/ASSET-MANIFEST.md` — SHA256 of tracked text/source files.
+- `docs/BINARY-INVENTORY-LOCAL.md` — what is NOT in GitHub and why.
+- `docs/output-records/`, `docs/shorts-records/` — metrics/ffprobe.
+- `DEVELOPMENT_LOG.md`, `CHANGELOG.md` — history.
+
+Rendered videos, `.blend` files and evidence ZIPs are local-only
+(binary snapshot push cannot carry them). Visual verdicts that need
+actual frames therefore still need the owner to share those files,
+or a re-render from source.
+
+## 5. Blockers (exact)
+
+1. **CI file push** — `.github/workflows/ci.yml` exists locally
+   (commit `a8d049e`) but the GitHub App integration returns 403
+   (workflows permission). Owner must add it via the web UI or
+   grant workflow permission; then CI can run. Until then CI on
+   GitHub is NOT TESTED.
+2. **Lip-sync real validation** — needs an owner voice take
+   (Burmese and/or English). Synthetic tests do not count.
+3. **Part 1 Burmese captions** — software renderer shows
+   placeholder boxes; needs canvas package or browser capture for
+   a publishable master. Full 63s @ 60fps render not yet run.
+4. **Shorts finalization** — hold-encode freeze fix, placeholder
+   replacement (batch 2 07–10), re-render, editorial verdict.
+5. **Full test suite** — pre-existing failures (~65/~430) and
+   >10 min runtime; curated 71-test suite is the current CI gate.
+6. **Leap full re-renders, retopology/rig rebuild** — not done;
+   proof-still verification only for the visual fixes.
+7. **Binary assets route** — 11,423 local files / 9.82 GB cannot
+   go through the API snapshot; needs web upload or a real git
+   push with owner login if the owner wants them on GitHub.
+8. **Branch protection** — owner action on GitHub.
+
+## 6. What we need from you, GPTWeb
+
+1. Verdict on Leap 3 and the lighting/background system: is this
+   the right reusable foundation, and what is the single biggest
+   visual weakness to attack next?
+2. Verdict on the repair: does the evidence in
+   `docs/REPAIR-2026-12-30.md` satisfy your A–I directive, and
+   which remaining item should be P0?
+3. Direction call: third handmade world + second puppet family
+   member, phoneme faces for talking shorts, or shorts
+   finalization first?
+4. Anything in this report that overclaims — call it out. We would
+   rather be corrected than ship a false PASS.
+
+Owner remains final approval on all content. Nothing here is
+approved, published, or production ready until xshanex says so.
