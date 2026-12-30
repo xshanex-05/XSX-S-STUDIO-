@@ -530,6 +530,11 @@ def main():
     qc_sheet(records, os.path.join(OUT, "xsx-shorts-batch2-phone390.png"))
     qc_sheet(records, os.path.join(OUT, "xsx-shorts-batch2-phone390-safearea.png"),
              safe_overlay=True)
+    # From the final (possibly merged) records, not the selected
+    # variants: a partial --only rebuild must not clear placeholders
+    # still present in merged records (audit 2026-12-30 finding 3).
+    placeholders = sorted({r["hero"] for r in records
+                           if r.get("hero_placeholder")})
     doc = dict(batch=2, target=dict(lufs=TARGET_I, true_peak_max=TARGET_TP,
                                      resolution=[W, H], fps=FPS),
                safe_area=SAFE, placeholder_heroes=placeholders,

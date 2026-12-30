@@ -1,0 +1,8 @@
+#!/bin/sh
+# Opt-in pre-push gate: quick local CI (curated tests + node check).
+# Enable with scripts/install-hooks.sh; disable with:
+#   git config --unset core.hooksPath
+# Bypass once with: git push --no-verify
+set -e
+repo_root=$(git rev-parse --show-toplevel)
+exec python3 "$repo_root/scripts/ci_local.py" --quick

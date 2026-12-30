@@ -29,7 +29,7 @@ every placeholder still in use so a placeholder batch can never be
 mistaken for final hero footage.
 =====================================================================
 
-Usage:  python3 make_batch2.py [--only SUBSTRING] [--list]
+Usage:  python3 make_batch3.py [--only SUBSTRING] [--list]
 Output: shorts/output/batch3/  (mp4, posters, audio/*.wav, QC sheets,
         verification.json)
 No deploy / publish / commit is performed by this script.
@@ -367,11 +367,11 @@ def build(v):
                                 f"(placeholder swap target: {hero['swap_with']})")
     out_dur = v["target_dur"]
     src_dur = out_dur / sum(frac / speed for frac, speed in v["ramp"])
-    wav = os.path.join(AUDIO_OUT, f"xsx-b2-{v['id']}-sound.wav")
+    wav = os.path.join(AUDIO_OUT, f"xsx-b3-{v['id']}-sound.wav")
     write_wav(wav, synth_mix(v, out_dur))
     meas = loudnorm_measure(wav)
     vf, cap_info = video_filter(v, src_dur, out_dur)
-    out = os.path.join(OUT, f"xsx-b2-{v['id']}.mp4")
+    out = os.path.join(OUT, f"xsx-b3-{v['id']}.mp4")
     cmd = ["ffmpeg", "-y", "-v", "error"]
     if hero["loop"]:
         cmd += ["-stream_loop", "-1"]
@@ -398,7 +398,7 @@ def build(v):
         os.replace(tmp, out)
         final = loudnorm_measure(out)
         corrected = True
-    poster = os.path.join(OUT, f"xsx-b2-{v['id']}-poster.png")
+    poster = os.path.join(OUT, f"xsx-b3-{v['id']}-poster.png")
     run(["ffmpeg", "-y", "-v", "error", "-ss", "1.2", "-i", out,
          "-frames:v", "1", poster])
     probe = ffprobe(out)
@@ -507,7 +507,12 @@ def main():
     qc_sheet(records, os.path.join(OUT, "xsx-shorts-batch3-phone390.png"))
     qc_sheet(records, os.path.join(OUT, "xsx-shorts-batch3-phone390-safearea.png"),
              safe_overlay=True)
-    doc = dict(batch=2, target=dict(lufs=TARGET_I, true_peak_max=TARGET_TP,
+    # From the final (possibly merged) records, not the selected
+    # variants: a partial --only rebuild must not clear placeholders
+    # still present in merged records (audit 2026-12-30 finding 3).
+    placeholders = sorted({r["hero"] for r in records
+                           if r.get("hero_placeholder")})
+    doc = dict(batch=3, target=dict(lufs=TARGET_I, true_peak_max=TARGET_TP,
                                      resolution=[W, H], fps=FPS),
                safe_area=SAFE, placeholder_heroes=placeholders,
                variants=records,

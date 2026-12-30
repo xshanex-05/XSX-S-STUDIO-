@@ -145,3 +145,70 @@ height,avg_frame_rate,nb_frames,duration -show_entries
 format=duration` over all 33 local MP4s; JSON summaries of
 `docs/shorts-records/*/verification.json`; grep for
 placeholder/approval across `shorts/` and `docs/`.
+
+## Fix addendum — 2026-12-30 (same day, after the audit above)
+
+Finding 5 root cause, corrected: the hold segment was not "~1
+frame", it was **empty**. All three scripts selected the last hero
+frame with `trim=3.9667:4.0`, but that frame's PTS is
+119/30 = 3.96667, so the rounded start excluded it; `loop` /
+`zoompan d=60` then had no input frame to repeat, and concat
+emitted only the action. Verified on a tiny lavfi fixture: old
+clause 120 frames/4.0 s, fixed clause 180 frames/6.0 s.
+
+Changes (no commit/push/deploy; binaries re-rendered locally only):
+
+- `shorts/make_batch4.py`, `make_batch6.py`, `make_batch7.py`:
+  last frame selected by index
+  (`trim=start_frame=119:end_frame=120`); batch6/7 hold capped to
+  the exact frame count (`trim=end_frame=<hold_frames>` after
+  zoompan, since loop+fps yields hold+1). Hooks, audio and
+  loudnorm behaviour unchanged.
+- Verification in all three now checks the **video stream**
+  (`video_stream_ok`: stream duration within 0.15 s of 6.0 and
+  `nb_frames >= 179`), records `video_duration`/`video_frames`,
+  and fails `pass_all` (batch4 also exits 1) if short. Format
+  duration alone can no longer pass a frozen tail.
+- `tests/test_shorts_hold.py` (new): trim-clause check,
+  `video_stream_ok` against a short-video/full-format probe, and
+  a tiny ffmpeg fixture using the exact `[b]` trim clause from
+  `make_batch6.py`. 4 tests, OK; runs without the big binaries.
+- Labelling (findings 3/4), generating scripts only:
+  `make_batch2.py`/`make_batch3.py` now derive top-level
+  `placeholder_heroes` from the final merged records, so a
+  partial `--only` rebuild cannot clear placeholders still in
+  the record; `make_batch3.py` now writes `batch: 3` and
+  `xsx-b3-*` file/poster/wav names (was `batch: 2`, `xsx-b2-*`).
+  The historical records in `docs/shorts-records/` were **not**
+  hand-edited in this fix; they still carry the old labels until
+  regenerated or corrected in a separate, documented change.
+
+Re-render + re-probe (local binaries, hero frames present:
+hero4/hero6/hero7, 120 frames each). Every output: 1080x1920,
+30/1 fps, format 6.000 s, **video stream 6.000 s, 180 frames**
+(`nb_frames` and `-count_frames` agree), AAC 48 kHz:
+
+| file | video | frames | loudness | true peak |
+|---|---|---|---|---|
+| xsx-b4-01-kite-front | 6.000 s | 180 | -14.02 LUFS | -5.43 dBTP |
+| xsx-b6-01-kite-front | 6.000 s | 180 | -14.02 LUFS | -5.43 dBTP |
+| xsx-b6-02-catch-wind | 6.000 s | 180 | -14.01 LUFS | -5.65 dBTP |
+| xsx-b6-03-one-sky | 6.000 s | 180 | -14.01 LUFS | -5.67 dBTP |
+| xsx-b6-04-dont-let-go | 6.000 s | 180 | -14.01 LUFS | -5.31 dBTP |
+| xsx-b7-01-kite-front | 6.000 s | 180 | -14.02 LUFS | -5.43 dBTP |
+| xsx-b7-02-catch-wind | 6.000 s | 180 | -14.01 LUFS | -5.65 dBTP |
+| xsx-b7-03-one-sky | 6.000 s | 180 | -14.01 LUFS | -5.67 dBTP |
+| xsx-b7-04-dont-let-go | 6.000 s | 180 | -14.01 LUFS | -5.31 dBTP |
+
+All three scripts report `pass_all`/`all_pass` true under the new
+video-stream checks. A phone-width contact sheet (t=3.4 s and
+t=5.5 s, all 9) was visually inspected: real picture in the hold
+at 5.5 s on every file, captions intact, framing slightly
+pushed in versus 3.4 s; hold frames at 4.1/5.0/5.9 s differ
+(push-in is animated, not a repeated still). This is a defect
+check only, **not visual approval**.
+
+Still true after this fix: no batch has editorial approval;
+batch2 07-10 remain placeholder footage and are not
+publish-ready; sound is synthesized and not ear-verified.
+Nothing here clears any batch for publish.

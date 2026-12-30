@@ -23,6 +23,17 @@ VARIANT = dict(id="01-kite-front", hook="IT FLEW|AT LAST",
 DUR = 6.0
 
 
+def video_stream_ok(probe, dur, fps=30):
+    """(ok, video_duration, nb_frames) from the VIDEO stream alone.
+    Format duration is satisfied by the audio track, so it must never
+    be the only duration check (freeze defect, audit 2026-12-30 #5)."""
+    vs = next(s for s in probe["streams"] if s["codec_type"] == "video")
+    vdur = float(vs.get("duration") or 0)
+    frames = int(vs.get("nb_frames") or 0)
+    ok = abs(vdur - dur) < 0.15 and frames >= int(round(dur * fps)) - 1
+    return ok, vdur, frames
+
+
 def main():
     hero_mp4 = os.path.join(HERO_DIR, "hero4-kite.mp4")
     run(["ffmpeg", "-y", "-v", "error", "-framerate", "30",
@@ -38,7 +49,9 @@ def main():
     cap, cap_info = caption_filters(VARIANT)
     vf = ("[0:v]scale=1080:1920:flags=lanczos,split[a][b];"
           "[a]trim=0:4,setpts=PTS-STARTPTS,fps=30[main];"
-          "[b]trim=3.9667:4.0,setpts=PTS-STARTPTS,"
+          # last hero frame by index: trim=3.9667:4.0 excluded it
+          # (its PTS is 119/30=3.96667), leaving an empty hold.
+          "[b]trim=start_frame=119:end_frame=120,setpts=PTS-STARTPTS,"
           "zoompan=z='1+0.055*on/60':x='iw/2-(iw/zoom/2)':y='ih*0.42-(ih/zoom/2)'"
           ":d=60:s=1080x1920:fps=30[hold];"
           "[main][hold]concat=n=2:v=1:a=0,"
@@ -65,16 +78,22 @@ def main():
     run(["ffmpeg", "-y", "-v", "error", "-ss", "3.4", "-i", out,
          "-frames:v", "1", poster])
     probe = ffprobe(out)
+    video_ok, video_dur, video_frames = video_stream_ok(probe, DUR)
     rec = dict(id=VARIANT["id"], file=out, poster=poster,
                duration=float(probe["format"]["duration"]),
+               video_duration=video_dur, video_frames=video_frames,
+               pass_video=video_ok,
                loudnorm_pre={k: meas[k] for k in ("input_i", "input_tp", "input_lra")},
                loudnorm_final={k: final[k] for k in ("input_i", "input_tp", "input_lra")},
                loudnorm_corrected=corrected, caption_info=cap_info,
                pass_loudnorm=abs(final["input_i"] + 14.0) <= 0.6
                and final["input_tp"] <= -1.5)
+    rec["pass_all"] = rec["pass_loudnorm"] and rec["pass_video"]
     with open(os.path.join(OUT, "verification.json"), "w") as fh:
         json.dump(rec, fh, indent=2)
     print(json.dumps(rec, indent=2))
+    if not rec["pass_all"]:
+        sys.exit(1)
 
 
 if __name__ == "__main__":

@@ -42,6 +42,17 @@ VARIANTS = [
 ]
 
 
+def video_stream_ok(probe, dur, fps=30):
+    """(ok, video_duration, nb_frames) from the VIDEO stream alone.
+    Format duration is satisfied by the audio track, so it must never
+    be the only duration check (freeze defect, audit 2026-12-30 #5)."""
+    vs = next(s for s in probe["streams"] if s["codec_type"] == "video")
+    vdur = float(vs.get("duration") or 0)
+    frames = int(vs.get("nb_frames") or 0)
+    ok = abs(vdur - dur) < 0.15 and frames >= int(round(dur * fps)) - 1
+    return ok, vdur, frames
+
+
 def punch_chain(v, label_in, label_out, dur, at_end=False):
     """Scale to 1080x1920 then static-punch crop (with optional pan).
     at_end: hold segment, crop fixed at the pan's end position so the
@@ -69,7 +80,9 @@ def video_filter(v):
     hold_frames = int(round(hold_dur * 30))
     parts = ["[0:v]split[a][b]",
              f"[a]trim=0:4,setpts=(PTS-STARTPTS)/{v['speed']},fps=30[main0]",
-             "[b]trim=3.9667:4.0,setpts=PTS-STARTPTS,"
+             # last hero frame by index: trim=3.9667:4.0 excluded it
+             # (its PTS is 119/30=3.96667), leaving an empty hold.
+             "[b]trim=start_frame=119:end_frame=120,setpts=PTS-STARTPTS,"
              f"loop=loop={hold_frames - 1}:size=1,fps=30[hold0]"]
     if "zoom" in v:
         z0, z1 = v["zoom"]
@@ -83,7 +96,8 @@ def video_filter(v):
             f"[hold0]scale={W}:{H}:flags=lanczos,scale={2 * W}:{2 * H},"
             f"zoompan=z='{z1}+0.05*on/{hold_frames}'"
             f":x='iw*{fx}-(iw/zoom/2)':y='ih*{fy}-(ih/zoom/2)'"
-            f":d=1:s={W}x{H}:fps=30[hold]")
+            # loop+fps yields hold_frames+1; cap to exact count
+            f":d=1:s={W}x{H}:fps=30,trim=end_frame={hold_frames}[hold]")
     else:
         parts.append(punch_chain(v, "main0", "main", main_dur))
         # hold: same punch, then slow push-in on the frozen frame
@@ -92,7 +106,8 @@ def video_filter(v):
             f"[holdp]scale={2 * W}:{2 * H},"
             f"zoompan=z='1+0.055*on/{hold_frames}'"
             f":x='iw/2-(iw/zoom/2)':y='ih*0.42-(ih/zoom/2)'"
-            f":d=1:s={W}x{H}:fps=30[hold]")
+            # loop+fps yields hold_frames+1; cap to exact count
+            f":d=1:s={W}x{H}:fps=30,trim=end_frame={hold_frames}[hold]")
     cap, cap_info = caption_filters(v)
     parts.append("[main][hold]concat=n=2:v=1:a=0,"
                  "eq=contrast=1.05:saturation=1.12,vignette=PI/5,"
@@ -132,10 +147,13 @@ def build(v, hero_mp4):
     probe = ffprobe(out)
     vs = next(s for s in probe["streams"] if s["codec_type"] == "video")
     aus = next(s for s in probe["streams"] if s["codec_type"] == "audio")
+    video_ok, video_dur, video_frames = video_stream_ok(probe, DUR)
     checks = dict(
         resolution=(vs["width"], vs["height"]) == (W, H),
         fps=abs(eval(vs["avg_frame_rate"]) - 30) < 0.1,
         duration=abs(float(probe["format"]["duration"]) - DUR) < 0.15,
+        video_duration=abs(video_dur - DUR) < 0.15,
+        video_frames=video_frames >= int(round(DUR * 30)) - 1,
         audio=aus["codec_name"] == "aac" and int(aus["sample_rate"]) == 48000,
         loudness=abs(final["input_i"] + 14.0) <= 1.0,
         true_peak=final["input_tp"] <= -1.5)
@@ -144,6 +162,7 @@ def build(v, hero_mp4):
                speed=v["speed"], punch=v.get("punch"), zoom=v.get("zoom"),
                focal=v["focal"], sound=[list(s) for s in v["sound"]],
                duration=float(probe["format"]["duration"]),
+               video_duration=video_dur, video_frames=video_frames,
                loudnorm_pre={k: meas[k] for k in ("input_i", "input_tp", "input_lra")},
                loudnorm_final={k: final[k] for k in ("input_i", "input_tp", "input_lra")},
                loudnorm_corrected=corrected, poster=os.path.basename(poster),

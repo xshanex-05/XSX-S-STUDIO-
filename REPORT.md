@@ -200,3 +200,78 @@ or a re-render from source.
 
 Owner remains final approval on all content. Nothing here is
 approved, published, or production ready until xshanex says so.
+
+## 7. Closure update — 2026-12-30 late (supersedes §5 items 1, 2, 4, 5 in part)
+
+Owner ordered the remaining blockers worked, not just listed.
+Three items were executed and verified the same night:
+
+1. **Shorts freeze FIXED + re-rendered** — IMPLEMENTED, TESTED,
+   VISUALLY VERIFIED (defect check only, not approval). Root cause
+   was sharper than the audit said: the hold segment was empty, not
+   ~1 frame. `trim=3.9667:4.0` excluded the last hero frame (PTS
+   119/30 = 3.96667), so `loop`/`zoompan` had no input and concat
+   emitted only the 4s action. Fix in `shorts/make_batch4.py`,
+   `make_batch6.py`, `make_batch7.py`: select last frame by index
+   (`trim=start_frame=119:end_frame=120`), cap hold at exact frame
+   count, and verification now checks **video-stream** duration
+   (within 0.15s of 6.0) and `nb_frames >= 179` — format duration
+   can no longer pass a frozen tail. Batches 4/6/7 re-rendered
+   locally (binaries stay local): all 9 files 1080×1920/30fps,
+   format 6.000s, **video stream 6.000s, 180 frames counted**,
+   −14.01..−14.02 LUFS, TP −5.31..−5.67 dBTP, AAC 48kHz.
+   Phone-width contact sheet at t=3.4s vs 5.5s inspected: real
+   animated push-in picture in the hold on every file, captions
+   intact. Known weaknesses remain (lower-third captions overlap
+   faces on punched variants, small sub-line text). Regression:
+   `tests/test_shorts_hold.py` (4 tests, negative control with the
+   old clause = 120 frames/4.000s, would fail). Record labelling
+   fixed in the generating scripts (`make_batch2.py` placeholder
+   list derived from merged records; `make_batch3.py` writes
+   `batch: 3` / `xsx-b3-*`); historical
+   `docs/shorts-records/*/verification.json` still carry the old
+   labels until regenerated. Batch 2 07–10 are still placeholder
+   footage. **No batch is editorially approved or publish-ready;
+   sound is synthesized and not ear-verified.** Detail:
+   `docs/SHORTS-AUDIT-2026-12-30.md` fix addendum.
+
+2. **CI alternative IMPLEMENTED + TESTED; GitHub Actions still
+   BLOCKED on owner action.** `scripts/ci_local.py` (stdlib only)
+   mirrors the `ci.yml` gates: compileall, curated unittest suite,
+   `node --check`. `make ci` / `make check` / `make test` wrap it;
+   opt-in `.githooks/pre-push` via `scripts/install-hooks.sh`.
+   `docs/CI.md` explains the 403 (App token lacks workflows
+   permission; only `.github/workflows/*` is blocked) and gives
+   exact ~2-minute owner web-UI steps, with the full `ci.yml`
+   embedded byte-identical (verified, 2014 bytes) for copy-paste.
+   The curated list is now 9 modules in both `ci.yml` and the
+   local runner (added `test_lipsync_prep`, `test_shorts_hold`,
+   `test_ci_local`). Until the owner pastes the workflow or grants
+   permission, GitHub CI remains NOT TESTED; the local runner is
+   the gate.
+
+3. **Lip-sync prep IMPLEMENTED + TESTED (synthetic only); real
+   validation still BLOCKED on owner take.** `audio/lipsync_prep.py`
+   is a drop-in intake CLI: validates a WAV take (rate, channels,
+   duration, peak/RMS, clipping %, silence %, voiced seconds,
+   lead/tail silence) with PASS/WARN/FAIL and owner-readable
+   fixes, writes a mono 16kHz working copy (analysis only,
+   original untouched), mouth-shape JSON and timing CSV; graceful
+   exit-2 errors for missing/non-WAV/corrupt input.
+   `docs/LIPSYNC-OWNER-TAKE.md` gives xshanex two lines to record
+   (one Burmese, one English, covering A/E/I/O/U/MBP shapes),
+   phone recording tips, drop path `audio/owner_takes/`, and exact
+   commands. `tests/test_lipsync_prep.py`: 12 synthetic tests.
+   No owner voice was used; **no lip-sync success is claimed**
+   until his take is run and reviewed at phone size.
+
+Gate evidence for this update: `python3 scripts/ci_local.py` →
+RESULT: PASS (compileall 0.8s, unittest 12.2s, node 0.1s;
+**91 tests OK**). Secret scan on changed files clean (see commit).
+
+Still open, unchanged: Part 1 Burmese captions + full 63s render;
+full test suite pre-existing failures (curated 91-test suite is
+the gate); Leap full re-renders / retopology; binary assets route
+(11,423 files / 9.82 GB local-only); branch protection; editorial
+approval for every shorts batch; ear-verification of synthesized
+sound. Production Ready is still NOT claimed.

@@ -1,0 +1,180 @@
+#!/usr/bin/env python3
+"""Local CI runner for XSX Studio (stdlib only).
+
+Mirrors the gates in .github/workflows/ci.yml, which exists locally but
+cannot be pushed through the GitHub App (403: no workflows permission),
+so GitHub currently runs no CI. See docs/CI.md for background and for the
+owner steps to enable real GitHub Actions.
+
+Gates (default mode, same as ci.yml):
+  1. python -m compileall -q .
+  2. Curated unittest suite (the nine modules in ci.yml, including
+     tests.test_ci_local, which guards this runner itself).
+  3. node --check part1/code/script.js (SKIP with a clear message if
+     node is not installed; a skip does not fail the run).
+
+Modes:
+  --quick   Skip compileall (faster pre-push check).
+  --full    Replace the curated suite with full test discovery.
+            WARNING: slow (>10 min) with pre-existing failures
+            (see docs/REPAIR-2026-12-30.md section H). Not green.
+  --list    Print the gates for the selected mode and exit 0
+            without running anything.
+
+Exit code: 0 if every non-skipped gate passes, 1 otherwise.
+Runs from the repo root regardless of the caller's cwd.
+"""
+
+import argparse
+import shutil
+import subprocess
+import sys
+import time
+from dataclasses import dataclass
+from pathlib import Path
+from typing import List, Optional
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+
+# Curated suite from .github/workflows/ci.yml, verified green 2026-12-30.
+CURATED_TESTS = [
+    "tests.test_production_engine",
+    "tests.test_lighting_presets",
+    "tests.test_blender_import_safety",
+    "tests.test_part1_scroll",
+    "tests.test_lipsync",
+    "tests.test_lipsync_prep",
+    "tests.test_shorts_hold",
+    "tests.test_asset_scripts_portable",
+    "tests.test_ci_local",
+]
+
+NODE_SCRIPT = "part1/code/script.js"
+
+FULL_WARNING = (
+    "WARNING: --full runs the entire discovered suite. It is slow "
+    "(>10 min) and has pre-existing failures (docs/REPAIR-2026-12-30.md "
+    "section H), so a FAIL here does not necessarily mean your change "
+    "broke anything. The curated default mode is the green gate."
+)
+
+
+@dataclass
+class Gate:
+    name: str
+    argv: Optional[List[str]]  # None means the gate is skipped
+    skip_reason: str = ""
+
+    def command_str(self) -> str:
+        if self.argv is None:
+            return "SKIP (%s)" % self.skip_reason
+        return " ".join(self.argv)
+
+
+def build_gates(quick: bool = False, full: bool = False) -> List[Gate]:
+    """Return the ordered gate list for a mode. Pure: runs nothing."""
+    python = sys.executable or "python3"
+    gates: List[Gate] = []
+
+    if not quick:
+        gates.append(Gate(
+            "compileall (syntax-check all Python sources)",
+            [python, "-m", "compileall", "-q", "."],
+        ))
+
+    if full:
+        gates.append(Gate(
+            "unittest discover (FULL suite, slow, pre-existing failures)",
+            [python, "-m", "unittest", "discover", "-s", "tests"],
+        ))
+    else:
+        gates.append(Gate(
+            "unittest curated suite (%d modules)" % len(CURATED_TESTS),
+            [python, "-m", "unittest"] + CURATED_TESTS,
+        ))
+
+    node = shutil.which("node")
+    if node is None:
+        gates.append(Gate(
+            "node --check %s" % NODE_SCRIPT,
+            None,
+            skip_reason="node not found on PATH; install Node 20+ to "
+                        "enable this gate (ci.yml uses Node 20)",
+        ))
+    else:
+        gates.append(Gate(
+            "node --check %s" % NODE_SCRIPT,
+            [node, "--check", NODE_SCRIPT],
+        ))
+
+    return gates
+
+
+def print_gates(gates: List[Gate]) -> None:
+    for i, gate in enumerate(gates, 1):
+        print("%d. %s" % (i, gate.name))
+        print("   $ %s" % gate.command_str())
+
+
+def run_gates(gates: List[Gate]) -> int:
+    results = []  # (gate, status, seconds)
+    for gate in gates:
+        print("=" * 70)
+        print("GATE: %s" % gate.name)
+        print("$ %s" % gate.command_str())
+        print("-" * 70)
+        if gate.argv is None:
+            print("SKIPPED: %s" % gate.skip_reason)
+            results.append((gate, "SKIP", 0.0))
+            continue
+        start = time.monotonic()
+        proc = subprocess.run(gate.argv, cwd=str(REPO_ROOT))
+        elapsed = time.monotonic() - start
+        status = "PASS" if proc.returncode == 0 else "FAIL"
+        print("-" * 70)
+        print("%s: %s (%.1fs, exit %d)"
+              % (status, gate.name, elapsed, proc.returncode))
+        results.append((gate, status, elapsed))
+
+    total = sum(seconds for _, _, seconds in results)
+    failed = [g for g, s, _ in results if s == "FAIL"]
+    print("=" * 70)
+    print("CI SUMMARY")
+    for gate, status, seconds in results:
+        print("  %-4s  %-55s %6.1fs" % (status, gate.name, seconds))
+    print("  total %.1fs" % total)
+    if failed:
+        print("RESULT: FAIL (%d gate(s) failed)" % len(failed))
+        return 1
+    print("RESULT: PASS")
+    return 0
+
+
+def main(argv: Optional[List[str]] = None) -> int:
+    parser = argparse.ArgumentParser(
+        description="Run the XSX Studio CI gates locally "
+                    "(mirror of .github/workflows/ci.yml).")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--quick", action="store_true",
+                      help="skip compileall (faster pre-push check)")
+    mode.add_argument("--full", action="store_true",
+                      help="full test discovery instead of the curated "
+                           "suite (slow, pre-existing failures)")
+    parser.add_argument("--list", action="store_true",
+                        help="list the gates for the selected mode and "
+                             "exit without running them")
+    args = parser.parse_args(argv)
+
+    if args.full:
+        print(FULL_WARNING)
+        print()
+
+    gates = build_gates(quick=args.quick, full=args.full)
+    if args.list:
+        print_gates(gates)
+        return 0
+    return run_gates(gates)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

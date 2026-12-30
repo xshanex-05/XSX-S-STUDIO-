@@ -12,6 +12,25 @@ as work happened, stop at v7.2, and are not in strict date order
 original record. The backfill summarises later work and points to the
 full reports instead of rewriting history.
 
+## Unreleased: shorts freeze fix, CI alternative, lip-sync prep (2026-12-30 late)
+- Shorts batches 4/6/7 freeze fixed: hold segment was empty
+  (`trim=3.9667:4.0` excluded last hero frame); last frame now by
+  index, exact hold frame count, verification checks video-stream
+  duration + frame count. Re-rendered locally: 9/9 files video
+  stream 6.000s / 180 frames, -14.01..-14.02 LUFS. Regression
+  `tests/test_shorts_hold.py`. No editorial approval claimed.
+- CI alternative: `scripts/ci_local.py` + `Makefile` + opt-in
+  pre-push hook mirror the `ci.yml` gates locally; `docs/CI.md`
+  documents the workflows-permission 403 and owner web-UI steps
+  with byte-identical embedded workflow. GitHub Actions still
+  NOT TESTED until owner enables it.
+- Lip-sync prep: `audio/lipsync_prep.py` owner-take intake CLI
+  (validation, mono 16k working copy, JSON/CSV) +
+  `docs/LIPSYNC-OWNER-TAKE.md` recording lines/commands +
+  12 synthetic tests. Real-voice validation BLOCKED on owner take.
+- Gate: `python3 scripts/ci_local.py` PASS, 91 tests OK.
+  Detail: `REPORT.md` section 7.
+
 ## Unreleased: documentation audit, Phase A+I (2026-12-30)
 - README rewritten for accuracy: status labels, duration table
   (Part 1 code 63s, v14 14s, Story B/C 36s each, shorts 6s variants,
