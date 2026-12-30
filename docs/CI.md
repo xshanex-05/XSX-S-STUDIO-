@@ -3,7 +3,8 @@
 ## Why GitHub has no CI yet
 
 `.github/workflows/ci.yml` exists in the local repo (added in commit
-`a8d049e`, last touched in `5333488`), but pushes through the GitHub
+`a8d049e`; counts/install updated locally 2026-12-31, not pushed),
+but pushes through the GitHub
 App/API are rejected with **403** for any
 path under `.github/workflows/`: the App token does not have the
 **workflows** permission, and GitHub refuses to create or update
@@ -24,13 +25,16 @@ the gate.
    `tests.test_part1_scroll`, `tests.test_lipsync`,
    `tests.test_lipsync_prep`, `tests.test_shorts_hold`,
    `tests.test_ci_local`, `tests.test_asset_scripts_portable`
-   (same nine modules in `ci.yml` and the local runner; only the
-   order of the last two differs between the two lists).
+   (same nine modules, same order, in `ci.yml`, the local runner,
+   and `make test`; 120 tests, verified green 2026-12-31).
 3. `node --check part1/code/script.js` — skipped with a clear message
    if node is not installed (a skip does not fail the run).
 
 Local is not identical to GitHub: it runs your current Python only
-(no 3.11 + 3.12 matrix), does not install `requirements-dev.txt`,
+(no 3.11 + 3.12 matrix), does not install dependencies (`ci.yml`
+installs the exact `requirements.lock`: Pillow 10.2.0,
+numpy 1.26.4; `requirements.txt` holds the supported ranges and
+`requirements-dev.txt` pulls those ranges for local development),
 and treats a missing Node as a skip where `ci.yml` installs Node 20
 and always runs the check. A local PASS is the gate today, not a
 guarantee the matrix would pass.
@@ -40,9 +44,7 @@ Usage:
 ```bash
 make ci        # all gates above
 make check     # quick: skip compileall
-make test      # SUBSET only: 7 of the 9 curated modules
-               # (no test_lipsync_prep, no test_shorts_hold) --
-               # fast feedback, not the CI gate
+make test      # curated suite only: same 9 modules as ci.yml
 
 python3 scripts/ci_local.py           # same as make ci
 python3 scripts/ci_local.py --quick   # skip compileall
@@ -51,23 +53,15 @@ python3 scripts/ci_local.py --full    # full discovery instead of curated
 ```
 
 `--full` replaces the curated suite with `unittest discover`. Warning:
-it is slow (>10 min). As of 2026-12-30 the full suite is 61 modules /
-552 tests with 66 documented expected failures (superseded cycle
-assertions, kept verbatim and still run) and 1 remaining failure
-(`test_render_v4.test_column_not_cone`), down from 67 failures; see
-`docs/FULL-TEST-TRIAGE-2026-12-30.md` for the per-module table. A FAIL
-there does not necessarily mean your change broke anything. The
-curated default is the green gate. Exit code is nonzero if any
-non-skipped gate fails; each gate and the total are timed in the
-summary.
-
-Two stale comments inside `ci.yml` itself, noted here because fixing
-them means changing the embedded copy below in the same commit:
-the curated-suite comment says the full suite can be run "manually
-via workflow_dispatch job below" — there is no such job;
-`workflow_dispatch` only re-runs the same curated gates, and
-`--full` exists only in the local runner. The same comment says
-"54 files"; the repo currently has 61 `tests/test_*.py` files.
+it is slow (>10 min serial). As of 2026-12-31 the full suite is
+62 modules / 588 tests with 67 documented expected failures
+(superseded cycle assertions, kept verbatim and still run) and
+0 failures; see `docs/FULL-TEST-TRIAGE-2026-12-30.md` (per-module
+table plus 2026-12-31 addendum). The curated default is the green
+gate. Exit code is nonzero if any non-skipped gate fails; each
+gate and the total are timed in the summary. Note
+`workflow_dispatch` only re-runs the curated gates; `--full`
+exists only in the local runner.
 
 Optional pre-push hook (opt-in, nothing is installed by default):
 
@@ -120,9 +114,9 @@ changes.
 ## Exact `ci.yml` content (copy from here)
 
 Byte-for-byte copy of the local `.github/workflows/ci.yml`
-(2,014 bytes, SHA-256
-`a047dc86409f52fafc27a813e53d0a43f79e48b6c4aee6de320108f7038bfced`,
-verified identical 2026-12-30). If the local file changes, update
+(2,173 bytes, SHA-256
+`17fd09eb7f84bff6ae7070319b159362ed23ebdd6192148bdc0f32b2f4032103`,
+verified identical 2026-12-31). If the local file changes, update
 this block to match and re-verify, e.g.:
 
 ```bash
@@ -169,6 +163,7 @@ jobs:
           cache-dependency-path: |
             requirements.txt
             requirements-dev.txt
+            requirements.lock
 
       - uses: actions/setup-node@v4
         with:
@@ -177,16 +172,19 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -r requirements-dev.txt
+          python -m pip install -r requirements.lock
 
       # Syntax-check every Python file, including blender/*.py (compileall
       # does not import them, so Blender's bpy is not needed here).
       - name: Compile all Python sources
         run: python -m compileall -q .
 
-      # Curated fast suite: verified green locally 2026-12-30. The full
-      # discover suite (54 files) is slow (>10 min) with pre-existing
-      # failures; run it manually via workflow_dispatch job below.
+      # Curated fast suite (9 modules, 120 tests): verified green
+      # locally 2026-12-31. The full discover suite (62 files,
+      # 588 tests, 67 documented expected failures, 0 failures)
+      # is slow (>10 min); run it locally with
+      # scripts/ci_local.py --full. workflow_dispatch only
+      # re-runs these same curated gates.
       - name: Run unit tests (curated)
         run: >-
           python -m unittest

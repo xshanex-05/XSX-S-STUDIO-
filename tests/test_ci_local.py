@@ -12,12 +12,16 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CI_LOCAL = REPO_ROOT / "scripts" / "ci_local.py"
 
+# All nine curated modules, in .github/workflows/ci.yml order.
 CI_YML_MODULES = [
     "tests.test_production_engine",
     "tests.test_lighting_presets",
     "tests.test_blender_import_safety",
     "tests.test_part1_scroll",
     "tests.test_lipsync",
+    "tests.test_lipsync_prep",
+    "tests.test_shorts_hold",
+    "tests.test_ci_local",
     "tests.test_asset_scripts_portable",
 ]
 

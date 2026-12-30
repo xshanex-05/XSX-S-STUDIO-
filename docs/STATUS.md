@@ -1,8 +1,10 @@
 # XSX Studio status
 
-Current summary as of the 30 Dec 2026 documentation audit (Phase A+I).
-This file is the place to update when a status label changes. Dated
-history stays in `DEVELOPMENT_LOG.md` and `docs/STATUS-2026-12-30.md`.
+Current summary, updated 31 Dec 2026 (tests/CI/docs consistency
+pass; component rows otherwise from the 30 Dec 2026 documentation
+audit, Phase A+I). This file is the place to update when a status
+label changes. Dated history stays in `DEVELOPMENT_LOG.md` and
+`docs/STATUS-2026-12-30.md`.
 
 **Not production ready. Demo-only until owner approval of an exact
 version. Nothing below is `APPROVED` or `PUBLISHED` unless stated.**
@@ -31,8 +33,10 @@ named decision, asset, or fix.
 | Leap 1 Seed Keeper, Leap 2 First Light | `IMPLEMENTED`, author-inspected | 8s each. `docs/reports/LEAP1-seed-keeper-report.md`, `LEAP2-first-light-report.md`. Not `APPROVED`, not `PUBLISHED`, not `AUDIO VERIFIED`. |
 | Leap 3 Day Keeper lighting system | `IMPLEMENTED`, `TESTED` in part, author-inspected | 8s proof. `blender/lighting_presets.py`, `lighting_system.py`, `grade_post.py`. Preset tests passed in the audit run below. Blender compositor path is `BLOCKED` on the audit VM (headless abort, exit 134); production grade uses `grade_post.py`. Not `APPROVED`, not `PUBLISHED`, not `AUDIO VERIFIED`. |
 | Part 1 web animation | `IMPLEMENTED` | `part1/code/script.js`, 63s code timeline. Not integrated with engine or Blender work. Rendered final-cut duration is not recorded in this repo. Not `APPROVED` or `PUBLISHED` per this repo. |
-| Full test suite | `NOT TESTED` as a whole | 54 test files in `tests/`. The audit ran only the 38 tests below. |
-| Clean-clone render | `NOT TESTED` | No pinned dependencies, no CI, local binaries absent from a clone. Setup is documented in `README.md`, not proven end to end. |
+| Full test suite | `TESTED` 31 Dec 2026 | 62 test files, 588 tests, 0 failures, 67 documented expected failures (superseded cycle assertions, still run). Method and delta from the 61-module / 552-test triage: `docs/FULL-TEST-TRIAGE-2026-12-30.md` addendum. Curated CI gate: 9 modules / 120 tests via `scripts/ci_local.py`. |
+| Local CI | `IMPLEMENTED`, `TESTED` | `scripts/ci_local.py` mirrors `.github/workflows/ci.yml` (compileall, curated suite, `node --check`). Dependencies: `requirements.txt` ranges + `requirements.lock` exact (Pillow 10.2.0, numpy 1.26.4). |
+| GitHub Actions CI | `BLOCKED` / `NOT TESTED` | Workflow file exists locally but cannot be pushed through the GitHub App (403, no workflows permission). Owner web-UI steps in `docs/CI.md`. No GitHub CI run has happened. |
+| Clean-clone render | `NOT TESTED` | Dependencies and local CI now exist, but local binaries are absent from a clone and setup-plus-render is not proven end to end from a fresh clone. Setup is documented in `README.md`. |
 | Exact Laika / Wildwood level | `BLOCKED` | Needs puppet fabrication and sculpt/retopo/rig/hair asset labour, plus a GPU or render-farm decision for longer Cycles renders. |
 
 ## Audit test run (30 Dec 2026)
@@ -45,7 +49,27 @@ python3 -m unittest tests.test_production_engine tests.test_lighting_presets
 
 That is 35 production tests plus 3 lighting-preset tests. It does not
 cover the other 52 test files, any Blender script, any render, or any
-audio listening check.
+audio listening check. Superseded as the current gate by the run
+below; kept as the dated audit record.
+
+## Test run (31 Dec 2026)
+
+```sh
+python3 scripts/ci_local.py
+# compileall PASS; curated 9 modules, 120 tests, OK;
+# node --check part1/code/script.js PASS
+# Python 3.12.3, Pillow 10.2.0, numpy 1.26.4, Node 24 (local)
+```
+
+Full suite, same day: 62 modules / 588 tests, 0 failures,
+67 expected failures, 0 skipped. Run per-module in parallel
+(3 workers) at HEAD `1db4a78` (577 tests, 997.8s wall), then the
+concurrently expanded `tests.test_shorts_hold` (4 to 15 tests)
+re-run green, accounting for all 588. Serial equivalent:
+`python3 scripts/ci_local.py --full`. Detail:
+`docs/FULL-TEST-TRIAGE-2026-12-30.md` addendum. This does not
+cover any Blender-internal run, any render approval, or any
+audio listening check; nothing becomes `APPROVED` by passing.
 
 ## Repo audit facts (30 Dec 2026)
 
@@ -63,7 +87,10 @@ audio listening check.
   tracked in git under `rendering/.cache/`, so "local-only" is not
   exact for those two.
 - No `requirements.txt`, `pyproject.toml`, lockfile, CI workflow, or
-  licence file in the repo at audit start.
+  licence file in the repo at audit start. (Since added:
+  `requirements.txt`, `requirements-dev.txt`, `requirements.lock`,
+  local `.github/workflows/ci.yml`, `scripts/ci_local.py`. Still no
+  `pyproject.toml` or licence file; GitHub Actions not enabled.)
 - SHA256 hashes for tracked text and source files:
   `docs/ASSET-MANIFEST.md`, including the generating command. The
   manifest excludes itself and the 7 tracked binaries.
@@ -112,9 +139,11 @@ audio listening check.
 
 - Confirm repo visibility, then apply the branch protection settings
   listed in `README.md`.
-- Add pinned dependencies (`requirements.txt` or `pyproject.toml`),
-  a CI workflow running at least the 38 verified tests, and a licence
-  file or an explicit "all rights reserved" note.
+- Enable GitHub Actions by pasting the local workflow via the web
+  UI (exact steps and byte-identical copy in `docs/CI.md`), then
+  require its checks on `main`. Dependencies are pinned
+  (`requirements.lock`) and local CI is the gate until then.
+- Add a licence file or an explicit "all rights reserved" note.
 - Decide whether `rendering/.cache/*.so` should stay tracked or be
   rebuilt from `rendering/*.c` and removed from git. Same question,
   lower stakes, for `docs/images/*.png`.

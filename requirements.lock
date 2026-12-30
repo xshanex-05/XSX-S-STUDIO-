@@ -1,0 +1,15 @@
+# XSX Studio exact dependency lock (Python 3.11 / 3.12).
+#
+# Exact versions verified locally on Python 3.12.3 (full suite
+# 2026-12-31: 62 modules, 588 tests, 0 failures, 67 expected
+# failures). requirements.txt holds the supported ranges;
+# requirements-dev.txt pulls those ranges for local development.
+# CI (.github/workflows/ci.yml) installs this lock so a green run
+# is reproducible. Regenerate/adjust only after the test suite
+# passes on the new versions, and keep it inside the ranges in
+# requirements.txt.
+#
+# blender/*.py additionally needs Blender itself (bpy / mathutils
+# ship with Blender and are intentionally NOT pinned here).
+Pillow==10.2.0
+numpy==1.26.4

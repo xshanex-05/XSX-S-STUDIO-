@@ -382,6 +382,16 @@ def ffprobe(path):
              "-of", "json", path])
     return json.loads(r.stdout)
 
+def video_stream_ok(probe, dur, fps=30):
+    """(ok, video_duration, nb_frames) from the VIDEO stream alone.
+    Format duration is satisfied by the audio track, so it must never
+    be the only duration check (freeze defect, audit 2026-12-30 #5)."""
+    vs = next(s for s in probe["streams"] if s["codec_type"] == "video")
+    vdur = float(vs.get("duration") or 0)
+    frames = int(vs.get("nb_frames") or 0)
+    ok = abs(vdur - dur) < 0.15 and frames >= int(round(dur * fps)) - 1
+    return ok, vdur, frames
+
 def build(v):
     hero = HERO_SOURCES[v["hero"]]
     src = os.path.join(ROOT, hero["path"])
@@ -425,6 +435,7 @@ def build(v):
     run(["ffmpeg", "-y", "-v", "error", "-ss", "1.2", "-i", out,
          "-frames:v", "1", poster])
     probe = ffprobe(out)
+    video_ok, video_dur, video_frames = video_stream_ok(probe, out_dur)
     vs = next(s for s in probe["streams"] if s["codec_type"] == "video")
     aus = next(s for s in probe["streams"] if s["codec_type"] == "audio")
     sha = hashlib.sha256(open(out, "rb").read()).hexdigest()
@@ -432,6 +443,8 @@ def build(v):
         resolution=(vs["width"], vs["height"]) == (W, H),
         fps=abs(eval(vs["avg_frame_rate"]) - FPS) < 0.1,
         duration=abs(float(probe["format"]["duration"]) - out_dur) < 0.15,
+        video_duration=abs(video_dur - out_dur) < 0.15,
+        video_frames=video_frames >= int(round(out_dur * FPS)) - 1,
         audio=aus["codec_name"] == "aac" and int(aus["sample_rate"]) == SR
               and aus["channels"] == 2,
         loudness=abs(final["input_i"] - TARGET_I) <= 1.0,
@@ -444,6 +457,8 @@ def build(v):
                punch=v.get("punch"), zoom=v.get("zoom"), focal=v["focal"],
                pan=v.get("pan"), ramp=v["ramp"],
                src_dur=round(src_dur, 3), out_dur=out_dur,
+               duration=float(probe["format"]["duration"]),
+               video_duration=video_dur, video_frames=video_frames,
                sound=[list(s) for s in v["sound"]],
                sound_wav=os.path.relpath(wav, OUT),
                loudnorm_pre={k: meas[k] for k in ("input_i", "input_tp", "input_lra")},

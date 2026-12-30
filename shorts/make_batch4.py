@@ -79,7 +79,8 @@ def main():
          "-frames:v", "1", poster])
     probe = ffprobe(out)
     video_ok, video_dur, video_frames = video_stream_ok(probe, DUR)
-    rec = dict(id=VARIANT["id"], file=out, poster=poster,
+    rec = dict(id=VARIANT["id"], file=os.path.basename(out),
+               poster=os.path.basename(poster),
                duration=float(probe["format"]["duration"]),
                video_duration=video_dur, video_frames=video_frames,
                pass_video=video_ok,

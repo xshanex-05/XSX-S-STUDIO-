@@ -1,5 +1,10 @@
 {
-  "batch": 2,
+  "batch": 3,
+  "status": "measured_from_local_videos",
+  "editorial_approval": "none_recorded",
+  "publish_ready": false,
+  "regenerated": "2026-12-31",
+  "regenerated_from": "local shorts/output MP4s (binaries not in repo) via shorts/regenerate_verification.py: ffprobe video stream, SHA256, size, loudnorm analysis of the finished files",
   "target": {
     "lufs": -14.0,
     "true_peak_max": -1.5,
@@ -15,16 +20,13 @@
     "top": 214,
     "bottom_ui": 470
   },
+  "notes": "Real heroes replace the batch2 placeholders; heroes still loop inside the 6 s cuts.",
   "placeholder_heroes": [],
+  "placeholder_variants": [],
   "variants": [
     {
       "id": "01-tick-a",
-      "file": "xsx-b2-01-tick-a.mp4",
-      "hero": "tick",
-      "hero_placeholder": false,
-      "hero_path": "blender/output/hero3/hero3-tick.mp4",
-      "swap_with": null,
-      "hook": "IT TICKED|AGAIN",
+      "file": "xsx-b3-01-tick-a.mp4",
       "caption": "top",
       "caption_info": {
         "hook_fontsize": 92,
@@ -42,16 +44,42 @@
           "bottom_ui": 470
         }
       },
-      "punch": null,
-      "zoom": [
-        1.0,
-        1.18
-      ],
+      "checks": {
+        "resolution": true,
+        "fps": true,
+        "duration": true,
+        "video_duration": true,
+        "video_frames": true,
+        "audio": true,
+        "audio_present": true,
+        "loudness": true,
+        "true_peak": true
+      },
+      "duration": 6.0,
       "focal": [
         0.42,
         0.46
       ],
+      "hero": "tick",
+      "hero_path": "blender/output/hero3/hero3-tick.mp4",
+      "hero_placeholder": false,
+      "hook": "IT TICKED|AGAIN",
+      "loudnorm_corrected": true,
+      "loudnorm_final": {
+        "input_i": -14.03,
+        "input_tp": -3.33,
+        "input_lra": 8.0
+      },
+      "loudnorm_pre": {
+        "input_i": -17.09,
+        "input_tp": -3.35,
+        "input_lra": 6.3
+      },
+      "out_dur": 6.0,
       "pan": null,
+      "pass_all": true,
+      "poster": "xsx-b3-01-tick-a-poster.png",
+      "punch": null,
       "ramp": [
         [
           0.75,
@@ -62,8 +90,8 @@
           0.55
         ]
       ],
-      "src_dur": 4.488,
-      "out_dur": 6.0,
+      "sha256": "48bfbbe2243353a8e52fa8b66226b3e2651a58e62af774c61f262e53617c16ed",
+      "size_bytes": 2466136,
       "sound": [
         [
           "tick",
@@ -80,30 +108,17 @@
           }
         ]
       ],
-      "sound_wav": "audio/xsx-b2-01-tick-a-sound.wav",
-      "loudnorm_pre": {
-        "input_i": -17.09,
-        "input_tp": -3.35,
-        "input_lra": 6.3
-      },
-      "loudnorm_final": {
-        "input_i": -14.03,
-        "input_tp": -3.33,
-        "input_lra": 8.0
-      },
-      "loudnorm_corrected": true,
-      "size_bytes": 2466136,
-      "sha256": "48bfbbe2243353a8e52fa8b66226b3e2651a58e62af774c61f262e53617c16ed",
-      "poster": "xsx-b2-01-tick-a-poster.png",
-      "checks": {
-        "resolution": true,
-        "fps": true,
-        "duration": true,
-        "audio": true,
-        "loudness": true,
-        "true_peak": true
-      },
-      "pass_all": true,
+      "sound_wav": "audio/xsx-b3-01-tick-a-sound.wav",
+      "src_dur": 4.488,
+      "sub": "THE LAST TICK",
+      "swap_with": null,
+      "target_dur": 6.0,
+      "video_duration": 6.0,
+      "video_frames": 180,
+      "zoom": [
+        1.0,
+        1.18
+      ],
       "ffprobe": {
         "streams": [
           {
@@ -222,7 +237,7 @@
           }
         ],
         "format": {
-          "filename": "~/workspace/your_files/xsx-studio-part1/xsx_studio/shorts/output/batch3/xsx-b2-01-tick-a.mp4",
+          "filename": "xsx-b3-01-tick-a.mp4",
           "nb_streams": 2,
           "nb_programs": 0,
           "nb_stream_groups": 0,
@@ -244,12 +259,7 @@
     },
     {
       "id": "02-tick-b",
-      "file": "xsx-b2-02-tick-b.mp4",
-      "hero": "tick",
-      "hero_placeholder": false,
-      "hero_path": "blender/output/hero3/hero3-tick.mp4",
-      "swap_with": null,
-      "hook": "TIME CAME|BACK",
+      "file": "xsx-b3-02-tick-b.mp4",
       "caption": "lower",
       "caption_info": {
         "hook_fontsize": 92,
@@ -267,16 +277,45 @@
           "bottom_ui": 470
         }
       },
-      "punch": 1.28,
-      "zoom": null,
+      "checks": {
+        "resolution": true,
+        "fps": true,
+        "duration": true,
+        "video_duration": true,
+        "video_frames": true,
+        "audio": true,
+        "audio_present": true,
+        "loudness": true,
+        "true_peak": true
+      },
+      "duration": 6.0,
       "focal": [
         0.36,
         0.44
       ],
+      "hero": "tick",
+      "hero_path": "blender/output/hero3/hero3-tick.mp4",
+      "hero_placeholder": false,
+      "hook": "TIME CAME|BACK",
+      "loudnorm_corrected": true,
+      "loudnorm_final": {
+        "input_i": -14.99,
+        "input_tp": -1.94,
+        "input_lra": 4.6
+      },
+      "loudnorm_pre": {
+        "input_i": -19.23,
+        "input_tp": -3.33,
+        "input_lra": 4.5
+      },
+      "out_dur": 6.0,
       "pan": [
         0.04,
         0.0
       ],
+      "pass_all": true,
+      "poster": "xsx-b3-02-tick-b-poster.png",
+      "punch": 1.28,
       "ramp": [
         [
           0.5,
@@ -287,8 +326,8 @@
           0.65
         ]
       ],
-      "src_dur": 4.903,
-      "out_dur": 6.0,
+      "sha256": "a9035534980e210da02ef5e6bc26eb5f6642e7b83aa2fe7f7b431270a830c678",
+      "size_bytes": 2220741,
       "sound": [
         [
           "tick",
@@ -309,30 +348,14 @@
           }
         ]
       ],
-      "sound_wav": "audio/xsx-b2-02-tick-b-sound.wav",
-      "loudnorm_pre": {
-        "input_i": -19.23,
-        "input_tp": -3.33,
-        "input_lra": 4.5
-      },
-      "loudnorm_final": {
-        "input_i": -14.99,
-        "input_tp": -1.94,
-        "input_lra": 4.6
-      },
-      "loudnorm_corrected": true,
-      "size_bytes": 2220741,
-      "sha256": "a9035534980e210da02ef5e6bc26eb5f6642e7b83aa2fe7f7b431270a830c678",
-      "poster": "xsx-b2-02-tick-b-poster.png",
-      "checks": {
-        "resolution": true,
-        "fps": true,
-        "duration": true,
-        "audio": true,
-        "loudness": true,
-        "true_peak": true
-      },
-      "pass_all": true,
+      "sound_wav": "audio/xsx-b3-02-tick-b-sound.wav",
+      "src_dur": 4.903,
+      "sub": "THE LAST TICK",
+      "swap_with": null,
+      "target_dur": 6.0,
+      "video_duration": 6.0,
+      "video_frames": 180,
+      "zoom": null,
       "ffprobe": {
         "streams": [
           {
@@ -454,7 +477,7 @@
           }
         ],
         "format": {
-          "filename": "~/workspace/your_files/xsx-studio-part1/xsx_studio/shorts/output/batch3/xsx-b2-02-tick-b.mp4",
+          "filename": "xsx-b3-02-tick-b.mp4",
           "nb_streams": 2,
           "nb_programs": 0,
           "nb_stream_groups": 0,
@@ -476,12 +499,7 @@
     },
     {
       "id": "03-kite-a",
-      "file": "xsx-b2-03-kite-a.mp4",
-      "hero": "kite",
-      "hero_placeholder": false,
-      "hero_path": "blender/output/hero3/hero3-kite.mp4",
-      "swap_with": null,
-      "hook": "CATCH|THE WIND",
+      "file": "xsx-b3-03-kite-a.mp4",
       "caption": "lower",
       "caption_info": {
         "hook_fontsize": 92,
@@ -499,16 +517,42 @@
           "bottom_ui": 470
         }
       },
-      "punch": null,
-      "zoom": [
-        1.0,
-        1.15
-      ],
+      "checks": {
+        "resolution": true,
+        "fps": true,
+        "duration": true,
+        "video_duration": true,
+        "video_frames": true,
+        "audio": true,
+        "audio_present": true,
+        "loudness": true,
+        "true_peak": true
+      },
+      "duration": 6.0,
       "focal": [
         0.5,
         0.46
       ],
+      "hero": "kite",
+      "hero_path": "blender/output/hero3/hero3-kite.mp4",
+      "hero_placeholder": false,
+      "hook": "CATCH|THE WIND",
+      "loudnorm_corrected": false,
+      "loudnorm_final": {
+        "input_i": -14.02,
+        "input_tp": -5.67,
+        "input_lra": 1.4
+      },
+      "loudnorm_pre": {
+        "input_i": -15.83,
+        "input_tp": -7.5,
+        "input_lra": 1.5
+      },
+      "out_dur": 6.0,
       "pan": null,
+      "pass_all": true,
+      "poster": "xsx-b3-03-kite-a-poster.png",
+      "punch": null,
       "ramp": [
         [
           0.6,
@@ -519,8 +563,8 @@
           1.15
         ]
       ],
-      "src_dur": 5.465,
-      "out_dur": 6.0,
+      "sha256": "a9b05c8e6ff1daa2b77072327d6baa9450be9be806978ccdf6b16afc7d506a65",
+      "size_bytes": 2576119,
       "sound": [
         [
           "wind",
@@ -534,30 +578,17 @@
           }
         ]
       ],
-      "sound_wav": "audio/xsx-b2-03-kite-a-sound.wav",
-      "loudnorm_pre": {
-        "input_i": -15.83,
-        "input_tp": -7.5,
-        "input_lra": 1.5
-      },
-      "loudnorm_final": {
-        "input_i": -14.02,
-        "input_tp": -5.67,
-        "input_lra": 1.4
-      },
-      "loudnorm_corrected": false,
-      "size_bytes": 2576119,
-      "sha256": "a9b05c8e6ff1daa2b77072327d6baa9450be9be806978ccdf6b16afc7d506a65",
-      "poster": "xsx-b2-03-kite-a-poster.png",
-      "checks": {
-        "resolution": true,
-        "fps": true,
-        "duration": true,
-        "audio": true,
-        "loudness": true,
-        "true_peak": true
-      },
-      "pass_all": true,
+      "sound_wav": "audio/xsx-b3-03-kite-a-sound.wav",
+      "src_dur": 5.465,
+      "sub": "WIND ABOVE THE CITY",
+      "swap_with": null,
+      "target_dur": 6.0,
+      "video_duration": 6.0,
+      "video_frames": 180,
+      "zoom": [
+        1.0,
+        1.15
+      ],
       "ffprobe": {
         "streams": [
           {
@@ -676,7 +707,7 @@
           }
         ],
         "format": {
-          "filename": "~/workspace/your_files/xsx-studio-part1/xsx_studio/shorts/output/batch3/xsx-b2-03-kite-a.mp4",
+          "filename": "xsx-b3-03-kite-a.mp4",
           "nb_streams": 2,
           "nb_programs": 0,
           "nb_stream_groups": 0,
@@ -698,12 +729,7 @@
     },
     {
       "id": "04-kite-b",
-      "file": "xsx-b2-04-kite-b.mp4",
-      "hero": "kite",
-      "hero_placeholder": false,
-      "hero_path": "blender/output/hero3/hero3-kite.mp4",
-      "swap_with": null,
-      "hook": "IT FLEW|AT LAST",
+      "file": "xsx-b3-04-kite-b.mp4",
       "caption": "top",
       "caption_info": {
         "hook_fontsize": 92,
@@ -721,24 +747,53 @@
           "bottom_ui": 470
         }
       },
-      "punch": 1.22,
-      "zoom": null,
+      "checks": {
+        "resolution": true,
+        "fps": true,
+        "duration": true,
+        "video_duration": true,
+        "video_frames": true,
+        "audio": true,
+        "audio_present": true,
+        "loudness": true,
+        "true_peak": true
+      },
+      "duration": 6.0,
       "focal": [
         0.52,
         0.42
       ],
+      "hero": "kite",
+      "hero_path": "blender/output/hero3/hero3-kite.mp4",
+      "hero_placeholder": false,
+      "hook": "IT FLEW|AT LAST",
+      "loudnorm_corrected": false,
+      "loudnorm_final": {
+        "input_i": -14.01,
+        "input_tp": -5.68,
+        "input_lra": 2.1
+      },
+      "loudnorm_pre": {
+        "input_i": -15.8,
+        "input_tp": -7.5,
+        "input_lra": 2.1
+      },
+      "out_dur": 6.0,
       "pan": [
         0.0,
         -0.03
       ],
+      "pass_all": true,
+      "poster": "xsx-b3-04-kite-b-poster.png",
+      "punch": 1.22,
       "ramp": [
         [
           1.0,
           0.85
         ]
       ],
-      "src_dur": 5.1,
-      "out_dur": 6.0,
+      "sha256": "e413a8c4e9169dfa3c279084b428adeb5c51918cf1ed0894df254fa884cdf6d0",
+      "size_bytes": 2436954,
       "sound": [
         [
           "wind",
@@ -752,30 +807,14 @@
           }
         ]
       ],
-      "sound_wav": "audio/xsx-b2-04-kite-b-sound.wav",
-      "loudnorm_pre": {
-        "input_i": -15.8,
-        "input_tp": -7.5,
-        "input_lra": 2.1
-      },
-      "loudnorm_final": {
-        "input_i": -14.01,
-        "input_tp": -5.68,
-        "input_lra": 2.1
-      },
-      "loudnorm_corrected": false,
-      "size_bytes": 2436954,
-      "sha256": "e413a8c4e9169dfa3c279084b428adeb5c51918cf1ed0894df254fa884cdf6d0",
-      "poster": "xsx-b2-04-kite-b-poster.png",
-      "checks": {
-        "resolution": true,
-        "fps": true,
-        "duration": true,
-        "audio": true,
-        "loudness": true,
-        "true_peak": true
-      },
-      "pass_all": true,
+      "sound_wav": "audio/xsx-b3-04-kite-b-sound.wav",
+      "src_dur": 5.1,
+      "sub": "WIND ABOVE THE CITY",
+      "swap_with": null,
+      "target_dur": 6.0,
+      "video_duration": 6.0,
+      "video_frames": 180,
+      "zoom": null,
       "ffprobe": {
         "streams": [
           {
@@ -897,7 +936,7 @@
           }
         ],
         "format": {
-          "filename": "~/workspace/your_files/xsx-studio-part1/xsx_studio/shorts/output/batch3/xsx-b2-04-kite-b.mp4",
+          "filename": "xsx-b3-04-kite-b.mp4",
           "nb_streams": 2,
           "nb_programs": 0,
           "nb_stream_groups": 0,
@@ -919,12 +958,7 @@
     },
     {
       "id": "05-rooftop-a",
-      "file": "xsx-b2-05-rooftop-a.mp4",
-      "hero": "rooftop",
-      "hero_placeholder": false,
-      "hero_path": "blender/output/hero3/hero3-rooftop.mp4",
-      "swap_with": null,
-      "hook": "ONE SKY|ONE CHANCE",
+      "file": "xsx-b3-05-rooftop-a.mp4",
       "caption": "top",
       "caption_info": {
         "hook_fontsize": 92,
@@ -942,24 +976,50 @@
           "bottom_ui": 470
         }
       },
-      "punch": null,
-      "zoom": [
-        1.0,
-        1.16
-      ],
+      "checks": {
+        "resolution": true,
+        "fps": true,
+        "duration": true,
+        "video_duration": true,
+        "video_frames": true,
+        "audio": true,
+        "audio_present": true,
+        "loudness": true,
+        "true_peak": true
+      },
+      "duration": 6.0,
       "focal": [
         0.5,
         0.46
       ],
+      "hero": "rooftop",
+      "hero_path": "blender/output/hero3/hero3-rooftop.mp4",
+      "hero_placeholder": false,
+      "hook": "ONE SKY|ONE CHANCE",
+      "loudnorm_corrected": false,
+      "loudnorm_final": {
+        "input_i": -14.01,
+        "input_tp": -5.66,
+        "input_lra": 1.1
+      },
+      "loudnorm_pre": {
+        "input_i": -15.84,
+        "input_tp": -7.5,
+        "input_lra": 1.2
+      },
+      "out_dur": 6.0,
       "pan": null,
+      "pass_all": true,
+      "poster": "xsx-b3-05-rooftop-a-poster.png",
+      "punch": null,
       "ramp": [
         [
           1.0,
           0.85
         ]
       ],
-      "src_dur": 5.1,
-      "out_dur": 6.0,
+      "sha256": "b1cab19ba7dbb6ef84255271bc0965650aff2f082725c769e5f9df700ca7de56",
+      "size_bytes": 2526824,
       "sound": [
         [
           "wind",
@@ -973,30 +1033,17 @@
           }
         ]
       ],
-      "sound_wav": "audio/xsx-b2-05-rooftop-a-sound.wav",
-      "loudnorm_pre": {
-        "input_i": -15.84,
-        "input_tp": -7.5,
-        "input_lra": 1.2
-      },
-      "loudnorm_final": {
-        "input_i": -14.01,
-        "input_tp": -5.66,
-        "input_lra": 1.1
-      },
-      "loudnorm_corrected": false,
-      "size_bytes": 2526824,
-      "sha256": "b1cab19ba7dbb6ef84255271bc0965650aff2f082725c769e5f9df700ca7de56",
-      "poster": "xsx-b2-05-rooftop-a-poster.png",
-      "checks": {
-        "resolution": true,
-        "fps": true,
-        "duration": true,
-        "audio": true,
-        "loudness": true,
-        "true_peak": true
-      },
-      "pass_all": true,
+      "sound_wav": "audio/xsx-b3-05-rooftop-a-sound.wav",
+      "src_dur": 5.1,
+      "sub": "XSX STUDIO",
+      "swap_with": null,
+      "target_dur": 6.0,
+      "video_duration": 6.0,
+      "video_frames": 180,
+      "zoom": [
+        1.0,
+        1.16
+      ],
       "ffprobe": {
         "streams": [
           {
@@ -1115,7 +1162,7 @@
           }
         ],
         "format": {
-          "filename": "~/workspace/your_files/xsx-studio-part1/xsx_studio/shorts/output/batch3/xsx-b2-05-rooftop-a.mp4",
+          "filename": "xsx-b3-05-rooftop-a.mp4",
           "nb_streams": 2,
           "nb_programs": 0,
           "nb_stream_groups": 0,
@@ -1137,12 +1184,7 @@
     },
     {
       "id": "06-rooftop-b",
-      "file": "xsx-b2-06-rooftop-b.mp4",
-      "hero": "rooftop",
-      "hero_placeholder": false,
-      "hero_path": "blender/output/hero3/hero3-rooftop.mp4",
-      "swap_with": null,
-      "hook": "RUN TOWARD|THE LIGHT",
+      "file": "xsx-b3-06-rooftop-b.mp4",
       "caption": "lower",
       "caption_info": {
         "hook_fontsize": 92,
@@ -1160,16 +1202,45 @@
           "bottom_ui": 470
         }
       },
-      "punch": 1.25,
-      "zoom": null,
+      "checks": {
+        "resolution": true,
+        "fps": true,
+        "duration": true,
+        "video_duration": true,
+        "video_frames": true,
+        "audio": true,
+        "audio_present": true,
+        "loudness": true,
+        "true_peak": true
+      },
+      "duration": 6.0,
       "focal": [
         0.48,
         0.5
       ],
+      "hero": "rooftop",
+      "hero_path": "blender/output/hero3/hero3-rooftop.mp4",
+      "hero_placeholder": false,
+      "hook": "RUN TOWARD|THE LIGHT",
+      "loudnorm_corrected": false,
+      "loudnorm_final": {
+        "input_i": -14.01,
+        "input_tp": -4.47,
+        "input_lra": 1.8
+      },
+      "loudnorm_pre": {
+        "input_i": -16.97,
+        "input_tp": -7.5,
+        "input_lra": 1.9
+      },
+      "out_dur": 6.0,
       "pan": [
         0.03,
         0.0
       ],
+      "pass_all": true,
+      "poster": "xsx-b3-06-rooftop-b-poster.png",
+      "punch": 1.25,
       "ramp": [
         [
           0.45,
@@ -1180,8 +1251,8 @@
           0.7
         ]
       ],
-      "src_dur": 5.237,
-      "out_dur": 6.0,
+      "sha256": "5dc4122d0ba22b816cccdf3621cc1247ccf26093758646837df04a4bea83e4d8",
+      "size_bytes": 2431332,
       "sound": [
         [
           "wind",
@@ -1195,30 +1266,14 @@
           }
         ]
       ],
-      "sound_wav": "audio/xsx-b2-06-rooftop-b-sound.wav",
-      "loudnorm_pre": {
-        "input_i": -16.97,
-        "input_tp": -7.5,
-        "input_lra": 1.9
-      },
-      "loudnorm_final": {
-        "input_i": -14.01,
-        "input_tp": -4.47,
-        "input_lra": 1.8
-      },
-      "loudnorm_corrected": false,
-      "size_bytes": 2431332,
-      "sha256": "5dc4122d0ba22b816cccdf3621cc1247ccf26093758646837df04a4bea83e4d8",
-      "poster": "xsx-b2-06-rooftop-b-poster.png",
-      "checks": {
-        "resolution": true,
-        "fps": true,
-        "duration": true,
-        "audio": true,
-        "loudness": true,
-        "true_peak": true
-      },
-      "pass_all": true,
+      "sound_wav": "audio/xsx-b3-06-rooftop-b-sound.wav",
+      "src_dur": 5.237,
+      "sub": "XSX STUDIO",
+      "swap_with": null,
+      "target_dur": 6.0,
+      "video_duration": 6.0,
+      "video_frames": 180,
+      "zoom": null,
       "ffprobe": {
         "streams": [
           {
@@ -1340,7 +1395,7 @@
           }
         ],
         "format": {
-          "filename": "~/workspace/your_files/xsx-studio-part1/xsx_studio/shorts/output/batch3/xsx-b2-06-rooftop-b.mp4",
+          "filename": "xsx-b3-06-rooftop-b.mp4",
           "nb_streams": 2,
           "nb_programs": 0,
           "nb_stream_groups": 0,
@@ -1362,12 +1417,7 @@
     },
     {
       "id": "07-face-a",
-      "file": "xsx-b2-07-face-a.mp4",
-      "hero": "face",
-      "hero_placeholder": false,
-      "hero_path": "blender/output/hero3/hero3-face.mp4",
-      "swap_with": null,
-      "hook": "HE REMEMBERS|EVERYTHING",
+      "file": "xsx-b3-07-face-a.mp4",
       "caption": "lower",
       "caption_info": {
         "hook_fontsize": 84,
@@ -1385,16 +1435,42 @@
           "bottom_ui": 470
         }
       },
-      "punch": null,
-      "zoom": [
-        1.0,
-        1.2
-      ],
+      "checks": {
+        "resolution": true,
+        "fps": true,
+        "duration": true,
+        "video_duration": true,
+        "video_frames": true,
+        "audio": true,
+        "audio_present": true,
+        "loudness": true,
+        "true_peak": true
+      },
+      "duration": 6.0,
       "focal": [
         0.5,
         0.4
       ],
+      "hero": "face",
+      "hero_path": "blender/output/hero3/hero3-face.mp4",
+      "hero_placeholder": false,
+      "hook": "HE REMEMBERS|EVERYTHING",
+      "loudnorm_corrected": false,
+      "loudnorm_final": {
+        "input_i": -14.13,
+        "input_tp": -6.94,
+        "input_lra": 0.5
+      },
+      "loudnorm_pre": {
+        "input_i": -13.88,
+        "input_tp": -7.5,
+        "input_lra": 0.4
+      },
+      "out_dur": 6.0,
       "pan": null,
+      "pass_all": true,
+      "poster": "xsx-b3-07-face-a-poster.png",
+      "punch": null,
       "ramp": [
         [
           0.7,
@@ -1405,8 +1481,8 @@
           0.6
         ]
       ],
-      "src_dur": 4.364,
-      "out_dur": 6.0,
+      "sha256": "d66431bffd74d28b344c94ba2b8fcdb7c35dcd206b3dab8c54283d92c0f5e005",
+      "size_bytes": 2192843,
       "sound": [
         [
           "rain",
@@ -1424,30 +1500,17 @@
           }
         ]
       ],
-      "sound_wav": "audio/xsx-b2-07-face-a-sound.wav",
-      "loudnorm_pre": {
-        "input_i": -13.88,
-        "input_tp": -7.5,
-        "input_lra": 0.4
-      },
-      "loudnorm_final": {
-        "input_i": -14.13,
-        "input_tp": -6.94,
-        "input_lra": 0.5
-      },
-      "loudnorm_corrected": false,
-      "size_bytes": 2192843,
-      "sha256": "d66431bffd74d28b344c94ba2b8fcdb7c35dcd206b3dab8c54283d92c0f5e005",
-      "poster": "xsx-b2-07-face-a-poster.png",
-      "checks": {
-        "resolution": true,
-        "fps": true,
-        "duration": true,
-        "audio": true,
-        "loudness": true,
-        "true_peak": true
-      },
-      "pass_all": true,
+      "sound_wav": "audio/xsx-b3-07-face-a-sound.wav",
+      "src_dur": 4.364,
+      "sub": "XSX STUDIO",
+      "swap_with": null,
+      "target_dur": 6.0,
+      "video_duration": 6.0,
+      "video_frames": 180,
+      "zoom": [
+        1.0,
+        1.2
+      ],
       "ffprobe": {
         "streams": [
           {
@@ -1566,7 +1629,7 @@
           }
         ],
         "format": {
-          "filename": "~/workspace/your_files/xsx-studio-part1/xsx_studio/shorts/output/batch3/xsx-b2-07-face-a.mp4",
+          "filename": "xsx-b3-07-face-a.mp4",
           "nb_streams": 2,
           "nb_programs": 0,
           "nb_stream_groups": 0,
@@ -1588,12 +1651,7 @@
     },
     {
       "id": "08-face-b",
-      "file": "xsx-b2-08-face-b.mp4",
-      "hero": "face",
-      "hero_placeholder": false,
-      "hero_path": "blender/output/hero3/hero3-face.mp4",
-      "swap_with": null,
-      "hook": "DO NOT TRUST|YOUR PAST",
+      "file": "xsx-b3-08-face-b.mp4",
       "caption": "top",
       "caption_info": {
         "hook_fontsize": 88,
@@ -1611,24 +1669,53 @@
           "bottom_ui": 470
         }
       },
-      "punch": 1.18,
-      "zoom": null,
+      "checks": {
+        "resolution": true,
+        "fps": true,
+        "duration": true,
+        "video_duration": true,
+        "video_frames": true,
+        "audio": true,
+        "audio_present": true,
+        "loudness": true,
+        "true_peak": true
+      },
+      "duration": 6.0,
       "focal": [
         0.5,
         0.38
       ],
+      "hero": "face",
+      "hero_path": "blender/output/hero3/hero3-face.mp4",
+      "hero_placeholder": false,
+      "hook": "DO NOT TRUST|YOUR PAST",
+      "loudnorm_corrected": false,
+      "loudnorm_final": {
+        "input_i": -14.13,
+        "input_tp": -7.05,
+        "input_lra": 0.7
+      },
+      "loudnorm_pre": {
+        "input_i": -13.83,
+        "input_tp": -7.49,
+        "input_lra": 0.6
+      },
+      "out_dur": 6.0,
       "pan": [
         0.0,
         0.02
       ],
+      "pass_all": true,
+      "poster": "xsx-b3-08-face-b-poster.png",
+      "punch": 1.18,
       "ramp": [
         [
           1.0,
           0.85
         ]
       ],
-      "src_dur": 5.1,
-      "out_dur": 6.0,
+      "sha256": "848af7cdfb578d061da79ad10fe810eb63ceca012104f32a9e3507f1e227438a",
+      "size_bytes": 2369166,
       "sound": [
         [
           "rain",
@@ -1646,30 +1733,14 @@
           }
         ]
       ],
-      "sound_wav": "audio/xsx-b2-08-face-b-sound.wav",
-      "loudnorm_pre": {
-        "input_i": -13.83,
-        "input_tp": -7.49,
-        "input_lra": 0.6
-      },
-      "loudnorm_final": {
-        "input_i": -14.13,
-        "input_tp": -7.05,
-        "input_lra": 0.7
-      },
-      "loudnorm_corrected": false,
-      "size_bytes": 2369166,
-      "sha256": "848af7cdfb578d061da79ad10fe810eb63ceca012104f32a9e3507f1e227438a",
-      "poster": "xsx-b2-08-face-b-poster.png",
-      "checks": {
-        "resolution": true,
-        "fps": true,
-        "duration": true,
-        "audio": true,
-        "loudness": true,
-        "true_peak": true
-      },
-      "pass_all": true,
+      "sound_wav": "audio/xsx-b3-08-face-b-sound.wav",
+      "src_dur": 5.1,
+      "sub": "XSX STUDIO",
+      "swap_with": null,
+      "target_dur": 6.0,
+      "video_duration": 6.0,
+      "video_frames": 180,
+      "zoom": null,
       "ffprobe": {
         "streams": [
           {
@@ -1791,7 +1862,7 @@
           }
         ],
         "format": {
-          "filename": "~/workspace/your_files/xsx-studio-part1/xsx_studio/shorts/output/batch3/xsx-b2-08-face-b.mp4",
+          "filename": "xsx-b3-08-face-b.mp4",
           "nb_streams": 2,
           "nb_programs": 0,
           "nb_stream_groups": 0,
