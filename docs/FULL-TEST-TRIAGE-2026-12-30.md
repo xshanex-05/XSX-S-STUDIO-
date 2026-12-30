@@ -195,3 +195,39 @@ the post-triage numbers instead of "~65 pre-existing failures".
 Plus `scripts/ci_local.py` and `docs/CI.md` (`--full` warning
 text) and this document. No source code was changed: no failure
 was a source bug.
+
+## Addendum — 2026-12-31 consistency re-run
+
+The table above is the dated 2026-12-30 triage record (61 modules
+/ 552 tests) and is not rewritten. Current tree, re-run
+2026-12-31 on Python 3.12.3 / Pillow 10.2.0 / numpy 1.26.4:
+
+| | Modules | Tests run | Failures | Errors | Expected failures | Skipped |
+|---|---|---|---|---|---|---|
+| 2026-12-31 | 62 | 588 | 0 | 0 | 67 | 0 |
+
+Delta from 552, all additions, no test deleted or loosened:
+`test_part1_burmese_render` +7 (the 62nd module, excluded above
+because it landed during the triage run), `test_lipsync`
+7 to 23 (+16), `test_lipsync_prep` 12 to 14 (+2),
+`test_shorts_hold` 4 to 15 (+11, concurrent shorts-records work).
+552 + 7 + 16 + 2 + 11 = 588. The 67 expected failures are the
+same 67 `@unittest.expectedFailure` assertions from the triage;
+none turned into an unexpected success.
+
+Method: per-module `python -m unittest tests.<module> -v`,
+3 workers, at HEAD `1db4a78` — 62 modules / 577 tests, all exit 0,
+997.8s wall. `test_shorts_hold` was expanded by concurrent work
+during that run, so its new 15-test version was re-run separately
+afterwards (15 OK), accounting for the full 588. Serial
+equivalent: `python3 scripts/ci_local.py --full` (still slow;
+sound and demo-motion modules dominate).
+
+Curated gate, same day: 9 modules / 120 tests, OK via
+`python3 scripts/ci_local.py` (91 at the earlier gate, +16
+lipsync, +2 lipsync_prep, +11 shorts_hold). `make test` now runs
+the same 9 modules instead of a 7-module subset, and
+`tests/test_ci_local.py` pins all 9. README, `docs/STATUS.md`,
+`docs/CI.md`, `scripts/ci_local.py`, and `.github/workflows/ci.yml`
+now all state 62 / 588 / 67 / 0 and curated 9 / 120; the stale
+"66 expected + 1 remaining failure" and "54 files" texts are gone.

@@ -83,10 +83,12 @@ Entry point for reviewers: `REPORT.md`
   3780 frames, real shaped Burmese captions (Noto Sans Myanmar), no
   audio track yet, awaiting owner voice/approval. Pipeline:
   `part1/code/render_burmese.py`.
-- Full test suite triaged: 552 tests, 0 failures, 67 expected failures
-  (superseded historical micro-metrics, assertions unchanged). Curated
-  gate passes via `python3 scripts/ci_local.py`. See
-  `docs/FULL-TEST-TRIAGE-2026-12-30.md`.
+- Full test suite triaged, re-run 2026-12-31: 62 modules, 588 tests,
+  0 failures, 67 expected failures (superseded historical
+  micro-metrics, assertions unchanged). Curated gate 9 modules /
+  120 tests passes via `python3 scripts/ci_local.py`. Dependencies
+  locked in `requirements.lock` (Pillow 10.2.0, numpy 1.26.4). See
+  `docs/FULL-TEST-TRIAGE-2026-12-30.md` addendum.
 - Known weaknesses, honestly: character still stylised/toy in places,
   cloth chains are segmented felt, not a full cloth simulation, pine
   foliage stylised, renders upscaled from low samples so soft at full

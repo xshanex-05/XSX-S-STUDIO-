@@ -12,6 +12,26 @@ as work happened, stop at v7.2, and are not in strict date order
 original record. The backfill summarises later work and points to the
 full reports instead of rewriting history.
 
+## Unreleased: tests/CI/docs consistency (2026-12-31)
+- Full suite re-run: 62 modules, 588 tests, 0 failures, 67 expected
+  failures, 0 skipped (per-module parallel at HEAD `1db4a78` plus
+  re-run of concurrently expanded `test_shorts_hold`, 4 to 15).
+  No test deleted, loosened, or skipped. Addendum in
+  `docs/FULL-TEST-TRIAGE-2026-12-30.md`.
+- Counts reconciled everywhere current: README, `docs/STATUS.md`,
+  `docs/CI.md`, `scripts/ci_local.py`, `.github/workflows/ci.yml`
+  (local only, embedded copy in `docs/CI.md` byte-identical,
+  2,173 bytes), `MEMORY.md`. Stale "54 files", "552 / 66 + 1",
+  and "no requirements / no CI" claims removed; dated audit
+  records kept as history.
+- `requirements.lock` added (Pillow==10.2.0, numpy==1.26.4);
+  `ci.yml` installs the lock. `requirements.txt` ranges and
+  `requirements-dev.txt` unchanged.
+- `make test` now runs all 9 curated modules (was 7);
+  `tests/test_ci_local.py` pins all 9. Curated gate: 120 tests.
+- `docs/ASSET-MANIFEST.md` regenerated for the current tree.
+- GitHub Actions still NOT TESTED / BLOCKED on owner enablement.
+
 ## Unreleased: shorts freeze fix, CI alternative, lip-sync prep (2026-12-30 late)
 - Shorts batches 4/6/7 freeze fixed: hold segment was empty
   (`trim=3.9667:4.0` excluded last hero frame); last frame now by

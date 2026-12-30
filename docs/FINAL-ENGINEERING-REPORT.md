@@ -1,0 +1,2 @@
+# Final Engineering Report 2026-12-31
+Branch completion/final-20261231, base GitHub b8c2189, local 1db4a78. Shorts records regenerated from actual MP4s, batch1 silent audio fail, batch2 placeholders, batch5 no_shorts. Part1 Burmese verified, audio blocker. Lip-sync deterministic synthetic, real voice blocked, mouth variants missing. Leap evidence re-rendered low-res labelled, weaknesses in FINAL-RENDER-VALIDATION. Tests 588/0 fail/67 xfail/0 skip accounted. Local CI PASS 120 curated. GitHub Actions BLOCKED workflows permission. No merge/deploy/publish.

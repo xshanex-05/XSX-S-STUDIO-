@@ -1,0 +1,1 @@
+Part1 63s 1080x1920 60fps 3780f SHA c9bcc880, Burmese readable phone390, no audio. Leap1/2 re-render 360x640 4spp begin/mid/end, Leap3 existing graded; sheets local ~/workspace/xsx-leap-evidence-20261231/. Weaknesses: beginnings subject lost/cropped, pines stacked discs, aurora blob, lantern blown, presets sky-tint distinction subject studio-lit. Import safety PASS Blender 5.2.6.

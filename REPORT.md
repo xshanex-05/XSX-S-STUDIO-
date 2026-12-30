@@ -320,3 +320,33 @@ Actions enablement + branch protection (owner); Part 1 audio mux +
 owner approval; Leap re-renders/retopology; binary assets local-only
 (11,423 files / 9.82 GB); shorts editorial approval + ear check.
 Production Ready / APPROVED / PUBLISHED still NOT claimed.
+
+## 9. Allow-all completion — 2026-12-31 (merge to main, placeholder audio, editorial prep)
+
+Owner: allow-all, do everything remaining achievable. Done:
+
+1. **Merged to `main`** — `completion/final-20261231` fast-forward
+   merged into local `main`, pushed to GitHub `main` via API
+   snapshot (workflow file excluded, 403 permission, see item 4).
+2. **Part 1 placeholder audio** — IMPLEMENTED + TESTED, labelled
+   NOT final / not publishable everywhere.
+   `part1/code/make_placeholder_audio.py` (stdlib, deterministic)
+   synth ambient score, no voice/TTS. Local mux
+   `part1-burmese-PLACEHOLDER-AUDIO.mp4`: 63.000s both streams,
+   1080x1920 60fps + AAC 48kHz, -18.49 LUFS, TP -1.63 dBTP,
+   video bit-exact copy of silent master. Detail + hashes:
+   `docs/PART1-PLACEHOLDER-AUDIO.md`. Real owner voice still
+   BLOCKED on owner take; AUDIO NOT VERIFIED.
+3. **Editorial prep** — `docs/EDITORIAL-PREP-2026-12-31.md`
+   per-batch verdict table (all NOT APPROVED), publish checklist,
+   posting-order proposal, batch1/batch2 disposition options.
+   `docs/OWNER-DECISIONS.md` numbered exact steps, 2-min first.
+4. **CI** — local gate PASS (curated suite + node check);
+   `docs/CI.md` embedded ci.yml byte-identical to local workflow
+   (2,173 bytes). GitHub Actions still BLOCKED: App lacks
+   workflows permission; owner paste/grant steps in `docs/CI.md`.
+
+Still open honestly: owner voice takes (lip-sync + Part 1),
+mouth_* variants, GitHub Actions enablement, editorial approval
++ ear check, batch1/batch2 disposition, binary assets local-only.
+Production Ready / APPROVED / PUBLISHED still NOT claimed.

@@ -31,7 +31,7 @@ interchangeable.
 | `NOT TESTED` | Not run or not checked in the stated scope. |
 | `BLOCKED` | Cannot proceed without a named decision, asset, or fix. |
 
-Current summary (30 Dec 2026 audit, see `docs/STATUS.md` for detail):
+Current summary (updated 31 Dec 2026, see `docs/STATUS.md` for detail):
 
 | Piece | Status |
 | --- | --- |
@@ -40,7 +40,7 @@ Current summary (30 Dec 2026 audit, see `docs/STATUS.md` for detail):
 | Blender shorts batches 1 to 7 | `IMPLEMENTED`, author-inspected. Not `APPROVED`, not `PUBLISHED`, not `AUDIO VERIFIED`. |
 | Leap 1, Leap 2, Leap 3 | `IMPLEMENTED`, author-inspected proof scenes. Leap 3 lighting presets `TESTED`. Not `APPROVED`, not `PUBLISHED`, not `AUDIO VERIFIED`. |
 | Part 1 web animation | `IMPLEMENTED` in `part1/`. Not integrated with the engine or Blender work. Not `APPROVED` or `PUBLISHED` per this repo. |
-| Full test suite (54 test files) | `NOT TESTED` as a whole in the 30 Dec audit. Only the 38 tests below were run. |
+| Full test suite (62 test files, 588 tests) | `TESTED` 31 Dec 2026: 0 failures, 67 documented expected failures (superseded cycle assertions, still run). Curated CI gate is 9 modules / 120 tests; see Run / test and `docs/FULL-TEST-TRIAGE-2026-12-30.md`. GitHub Actions itself is `NOT TESTED` (workflow file is local only; see `docs/CI.md`). |
 | Exact Laika / Wildwood level | `BLOCKED` on puppet fabrication, sculpt/retopo/rig/hair asset labour, and a GPU or render-farm decision for longer Cycles work. Not claimed. |
 
 ## Direction (owner, Dec 2026)
@@ -106,11 +106,16 @@ Full history: `DEVELOPMENT_LOG.md` (through 28 Dec),
 | `production/` | Multi-story production layer (cast, sets, kit, score, stories, render) |
 | `blender/` | Blender character versions, hero batches, Leap 1/2/3, `handmade_system.py`, `lighting_system.py`, `lighting_presets.py`, `grade_post.py`, plus `BLENDER_PIPELINE_REPORT.md` and `HERO_BENCH_REPORT.md` |
 | `shorts/` | Short-batch templates (`make_batch*.py`; no batch 5 script) and batch reports `REPORT*.md` |
-| `tests/` | 54 test files. Only a named subset is claimed `TESTED`; see Run / test. |
+| `tests/` | 62 test files, 588 tests (67 expected failures). Curated gate: 9 modules / 120 tests; see Run / test. |
+| `scripts/ci_local.py`, `Makefile`, `.githooks/` | Local CI runner mirroring `.github/workflows/ci.yml`, make targets, opt-in pre-push hook. See `docs/CI.md`. |
+| `requirements.txt`, `requirements-dev.txt`, `requirements.lock` | Supported ranges, dev install (ranges), and exact lock (Pillow 10.2.0, numpy 1.26.4) that CI installs. |
+| `MEMORY.md`, `REPORT.md` | Shared project memory and GPTWeb review report. |
 | `legacy/` | Pre-package detective rigs (v1 to v5), reference only |
 | `part1/code/` | Part 1 canvas animation (`script.js`, `style.css`, 63s timeline) |
 | `part1/assets/` | Profile asset compose scripts and media-generation JSON records |
 | `docs/STATUS.md` | Current status, labels, discrepancies, recommendations |
+| `docs/CI.md` | Local CI, why GitHub Actions is not enabled yet, owner steps, embedded workflow copy |
+| `docs/FULL-TEST-TRIAGE-2026-12-30.md` | Full-suite triage: 67 expected failures explained, per-module table, 31 Dec addendum |
 | `docs/STATUS-2026-12-30.md` | Dated status log, 28 to 30 Dec 2026 |
 | `docs/ASSET-MANIFEST.md` | SHA256 manifest of tracked text/source files, with the generating command |
 | `docs/BINARY-INVENTORY-LOCAL.md` | Inventory of local-only binaries (not in git) |
@@ -125,9 +130,15 @@ Full history: `DEVELOPMENT_LOG.md` (through 28 Dec),
 
 ## Clean-clone setup
 
-There is no `requirements.txt`, `pyproject.toml`, or lockfile in this
-repo yet, and no clone URL is recorded in the repo. Use the URL the
-owner gives you. Do not guess one.
+Dependencies are declared in `requirements.txt` (supported ranges:
+Pillow >=10.1,<11 and numpy >=1.26,<2), `requirements-dev.txt`
+(local development, pulls the ranges), and `requirements.lock`
+(exact verified versions Pillow 10.2.0 / numpy 1.26.4, which CI
+installs). There is no `pyproject.toml`, and no clone URL is
+recorded in the repo. Use the URL the owner gives you. Do not
+guess one. A clean-clone install plus render has not been proven
+end to end (`NOT TESTED`); the commands below are the documented
+setup, verified only on the audit machine (Python 3.12.3).
 
 ```sh
 git clone <owner-provided-url> xsx-studio
@@ -135,12 +146,10 @@ cd xsx-studio
 python3 --version          # audit machine: Python 3.12.3
 python3 -m venv .venv
 . .venv/bin/activate
-python3 -m pip install Pillow numpy
+python3 -m pip install -r requirements.lock
 python3 -c "import PIL, numpy; print(PIL.__version__, numpy.__version__)"
+# expect: 10.2.0 1.26.4
 ```
-
-Audit machine versions were Pillow 10.2.0 and numpy 1.26.4. Those are
-recorded facts, not pinned requirements. Pinning them is still to do.
 
 Blender scripts additionally need Blender 5.2 LTS and are run with
 Blender's own Python, for example `blender -b -P blender/leap3_daycycle.py`.
@@ -153,17 +162,34 @@ any visual check.
 
 ## Run / test
 
-Verified in the 30 Dec 2026 audit, from the repo root:
+Verified 31 Dec 2026 on Python 3.12.3 / Pillow 10.2.0 /
+numpy 1.26.4, from the repo root:
 
 ```sh
-python3 -m unittest tests.test_production_engine tests.test_lighting_presets
-# Ran 38 tests, OK (35 production + 3 lighting presets)
+python3 scripts/ci_local.py   # or: make ci
+# compileall + curated suite (9 modules, 120 tests, OK)
+# + node --check part1/code/script.js
+make test                     # curated 9 modules only, same list
 ```
 
-Not verified in that audit, so treat as `NOT TESTED` until run:
+Full suite (slow, >10 min serial; sound/demo modules re-render):
 
 ```sh
-python3 -m unittest discover -s tests   # full suite, 54 files, NOT TESTED as a whole
+python3 scripts/ci_local.py --full
+# = python3 -m unittest discover -s tests
+# 62 modules, 588 tests, 0 failures, 67 expected failures
+# (superseded historical cycle assertions, kept and still run;
+# see docs/FULL-TEST-TRIAGE-2026-12-30.md)
+```
+
+GitHub Actions is not enabled yet: `.github/workflows/ci.yml`
+exists locally but cannot be pushed through the GitHub App
+(403, no workflows permission). The local runner above is the
+gate until the owner enables it; exact steps in `docs/CI.md`.
+
+Not verified, so treat as `NOT TESTED` until run:
+
+```sh
 python3 main.py                         # no argument means "all": face, hand, coat renders. Slow, writes output/
 python3 main.py hand                    # narrower example; see the header of main.py for all modes
 ```
@@ -181,7 +207,9 @@ folders, which are gitignored. Do not commit them.
 - Sound is synthesized and not ear-verified. LUFS numbers are
   measurements, not listening checks.
 - Videos render small and upscale; soft at full size, phone-intended.
-- No pinned dependencies, no CI, and no licence file in this repo yet.
+- Dependencies are locked (`requirements.lock`) and local CI
+  passes, but GitHub Actions is not enabled yet (owner web-UI
+  step, `docs/CI.md`) and there is no licence file in this repo.
 
 ## What is and is not here
 
@@ -235,8 +263,9 @@ Not applied by this audit. For the owner to set on GitHub:
 - Protect `main`: require a pull request before merging, require at
   least one review (GPTWeb or owner), dismiss stale approvals on new
   pushes, and block force pushes and branch deletion.
-- Require status checks once CI exists. Until then, require the
-  38-test command above to be reported in the pull request.
+- Require status checks once GitHub Actions is enabled
+  (`docs/CI.md`). Until then, require `python3 scripts/ci_local.py`
+  (curated 9 modules / 120 tests) to be reported in the pull request.
 - Restrict who can push directly to `main`. Keep an emergency bypass
   for the owner only, and log its use in `docs/STATUS.md`.
 - Enable secret scanning and push protection if the plan allows it.

@@ -16,10 +16,10 @@ Gates (default mode, same as ci.yml):
 Modes:
   --quick   Skip compileall (faster pre-push check).
   --full    Replace the curated suite with full test discovery.
-            WARNING: slow (>10 min); 552 tests, 66 documented
-            expected failures (superseded cycle assertions) and
-            1 remaining failure (test_render_v4) as of
-            2026-12-30. See docs/FULL-TEST-TRIAGE-2026-12-30.md.
+            WARNING: slow (>10 min); 62 modules, 588 tests,
+            67 documented expected failures (superseded cycle
+            assertions, still run) and 0 failures as of
+            2026-12-31. See docs/FULL-TEST-TRIAGE-2026-12-30.md.
   --list    Print the gates for the selected mode and exit 0
             without running anything.
 
@@ -38,7 +38,8 @@ from typing import List, Optional
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
-# Curated suite from .github/workflows/ci.yml, verified green 2026-12-30.
+# Curated suite from .github/workflows/ci.yml (same order),
+# verified green 2026-12-31 (9 modules, 120 tests).
 CURATED_TESTS = [
     "tests.test_production_engine",
     "tests.test_lighting_presets",
@@ -47,18 +48,17 @@ CURATED_TESTS = [
     "tests.test_lipsync",
     "tests.test_lipsync_prep",
     "tests.test_shorts_hold",
-    "tests.test_asset_scripts_portable",
     "tests.test_ci_local",
+    "tests.test_asset_scripts_portable",
 ]
 
 NODE_SCRIPT = "part1/code/script.js"
 
 FULL_WARNING = (
     "WARNING: --full runs the entire discovered suite. It is slow "
-    "(>10 min); as of 2026-12-30 it is 552 tests with 66 documented "
-    "expected failures (superseded cycle assertions, still run) and "
-    "1 remaining failure (test_render_v4), so a FAIL there does not "
-    "necessarily mean your change broke anything. See "
+    "(>10 min); as of 2026-12-31 it is 62 modules / 588 tests with "
+    "67 documented expected failures (superseded cycle assertions, "
+    "still run) and 0 failures. See "
     "docs/FULL-TEST-TRIAGE-2026-12-30.md. The curated default mode "
     "is the green gate."
 )
@@ -89,8 +89,8 @@ def build_gates(quick: bool = False, full: bool = False) -> List[Gate]:
 
     if full:
         gates.append(Gate(
-            "unittest discover (FULL suite, slow, 66 expected "
-            "failures + 1 known failure; see triage doc)",
+            "unittest discover (FULL suite, slow, 67 expected "
+            "failures, 0 failures; see triage doc)",
             [python, "-m", "unittest", "discover", "-s", "tests"],
         ))
     else:

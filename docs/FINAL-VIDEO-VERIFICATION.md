@@ -1,0 +1,1 @@
+33 shorts MP4 ffprobe video-stream full length, records docs/shorts-records/batch*/verification.json regenerated, --check ok, SHA cross-check 33/33. Batch1 all_pass false silent/ loudness. Batch2 07-10 placeholder not publish-ready. Batch5 no_shorts. No editorial approval.

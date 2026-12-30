@@ -1,18 +1,21 @@
 # XSX Studio asset manifest
 
-SHA256 manifest of tracked text and source files, generated
-2026-12-30 during the Phase A+I documentation audit. Base commit at
-generation: `7e21617`, plus the uncommitted documentation changes
-(`README.md`, `CHANGELOG.md`, `.gitignore`, `docs/STATUS.md`) whose
-hashes below reflect their working-tree contents at generation time.
-Regenerate after any tracked source change. A hash mismatch means the
-file changed after generation, not automatically that anything is wrong.
+SHA256 manifest of tracked text and source files, regenerated
+2026-12-31 during the tests/CI/docs consistency pass. Base commit
+at generation: `1db4a78`, plus uncommitted working-tree changes
+(tests/CI/docs consistency edits, concurrent shorts-records work,
+and the then-untracked `requirements.lock`) whose hashes below
+reflect their working-tree contents at generation time.
+Regenerate after any tracked source change. A hash mismatch means
+the file changed after generation, not automatically that
+anything is wrong.
 
-Scope: 320 files, 5433672 bytes total. Included: every tracked
-file except the 7 tracked binaries (5 `docs/images/*.png` proof posters
-and `rendering/.cache/_post.so`, `rendering/.cache/_zbuffer.so`), plus
-the then-untracked `docs/STATUS.md`. Excluded: this manifest itself,
-ignored render output, and untracked work in progress. Local-only
+Scope: 351 files, 5854663 bytes total. Included: every
+tracked file except the 7 tracked binaries (5 `docs/images/*.png`
+proof posters and `rendering/.cache/_post.so`,
+`rendering/.cache/_zbuffer.so`), plus the then-untracked
+`requirements.lock`. Excluded: this manifest itself, ignored
+render output, and other untracked work in progress. Local-only
 binaries (11,423 files, 9.82 GB, not in GitHub) are inventoried in
 `docs/BINARY-INVENTORY-LOCAL.md`, not hashed here.
 
@@ -26,7 +29,7 @@ python3 - <<'PYEOF'
 import hashlib, subprocess, pathlib
 files = subprocess.check_output(
     ['git', 'ls-files', '--cached'], text=True).splitlines()
-files += ['docs/STATUS.md']  # drop this line once STATUS.md is tracked
+files += ['requirements.lock']  # drop this line once it is tracked
 files = sorted(set(f for f in files
                    if f != 'docs/ASSET-MANIFEST.md'
                    and not f.lower().endswith(('.png', '.so'))))
@@ -40,15 +43,20 @@ PYEOF
 
 | Path | Bytes | SHA256 |
 | --- | ---: | --- |
+| `.githooks/pre-push` | 316 | `6d91efc4ad6992ff2f62d1c57750684e6531dbf3cda637259789679cf69c0684` |
+| `.github/workflows/ci.yml` | 2173 | `17fd09eb7f84bff6ae7070319b159362ed23ebdd6192148bdc0f32b2f4032103` |
 | `.gitignore` | 1667 | `89e766b0e15ed45bf95dd92fc5c5a1198a631bfc51607df4659861d6d656154e` |
-| `CHANGELOG.md` | 5489 | `4d955c2153711ecb950ef875629fd84b2ed99078379d45f5d659847e88fbd145` |
+| `CHANGELOG.md` | 7659 | `8eb1316486de6acbfb88bf1f7c2b69964e314f94e3aae781100b3d28d5db5115` |
 | `DEVELOPMENT_DIRECTIVE.md` | 2536 | `15f0f57c6fa05251f80fd3de558838613fc2ac9e296c76f637c76e37b305b60f` |
 | `DEVELOPMENT_LOG.md` | 32765 | `f3857730d4e237d4c8bec39d59ea63d03b8747848909efdb6c93af64612ea642` |
 | `GPTWEB_HANDOFF.md` | 5964 | `0452f8201b8355523b374545a62f0b9b1fcb72803730c6896960b7f1ae2fa320` |
 | `H1_H2_EVIDENCE.md` | 11363 | `0a8197edb4e0cee5f36ffe68d72dd2f4969005b9c233c14a370a2030789a94b3` |
 | `H2_H5_HANDOFF.md` | 7487 | `15e06e56cc912d66e7d3aef89fd9d62ec635355b4532e1d3e0fadbc3b1a89e9f` |
 | `H2_REVISION_EVIDENCE.md` | 4494 | `6d4004975c390dab9bfba6311902d500de079419e3b9e0e10814de07b576d22a` |
-| `README.md` | 13357 | `d2a1e8536149a00f105480e70c3b4bc9ec36b07efb0410d7c6fe2587a1f64997` |
+| `MEMORY.md` | 7296 | `9236fdbd3a8c125d96f8f3d8d17f590b0c33ed27c890cc72f455ecba5bdaaf24` |
+| `Makefile` | 612 | `9805e3e9c0c79088ecac49bb8fff27d71b7c05fe1623a7a37ff755c8273f418a` |
+| `README.md` | 15437 | `d044a7c522a05c7b688dcd7ed7a244bebb8c75035132da68019ea96b453c030c` |
+| `REPORT.md` | 17403 | `5030274429e64d03e99e9446ff96204953a605cb1dd295f202ddec953144505d` |
 | `animation/clips.py` | 14615 | `5fd838851ac0331b8f41f8f214cf4783ffd424f6706f588f7fdf403f158a5893` |
 | `animation/cycle2_proof.py` | 9564 | `a28b8d37afe3c71d0d2965291d48a86edd9a5b1db7e8a11fd31c60a4974de771` |
 | `animation/cycle3_dialogue_proof.py` | 12610 | `22239c15cb66ffb9e431d211f05b0c75c8c73f8819182de6a4d86f39d31c9ad6` |
@@ -106,6 +114,9 @@ PYEOF
 | `animation/v8_face_proof.py` | 4364 | `34bdbba88a67a2309b56c55ac31a4bc6dfe16b88bdc3c789c091afe7486aa95a` |
 | `animation/v9_face_proof.py` | 5381 | `ac5354c3979c060c92c759163f8caf4915e535e3aba014902b989836375d3330` |
 | `animation/walk_cycle.py` | 18991 | `96d2a3e760449c02dd5473e2691313a6fa7e6d685c734e5c77bef09bf0420e28` |
+| `audio/lipsync.py` | 29969 | `839d9ec6cd37e02dd9e9449d97a89258022ce681714a12a5c86643216ee0c8a1` |
+| `audio/lipsync_blender.py` | 17803 | `fc42836caafc80121b6f747ae6bf448200c7b58ccc1e4299c8c62ac3a37154c5` |
+| `audio/lipsync_prep.py` | 21840 | `2acc9855eef82ba2a3cdbecd24bc802e2c2aec7bce020c2a06f75c6043b3d0b4` |
 | `audio/make_proof_v10.py` | 7965 | `5ca40d56cf5c332783d13370859a5e0260a4b0ab4e4133433f6ac43fadec07fc` |
 | `audio/make_proof_v11.py` | 11338 | `34977cc4350179e39dcfdffdf7659379ffcd8f80eace60987b6c2c6ccf9ff11c` |
 | `audio/make_proof_v12.py` | 12040 | `046d6bed05925ef4b81864ad65a7971f5da617068221dae375ad878d247d45c4` |
@@ -119,36 +130,37 @@ PYEOF
 | `audio/sound_design.py` | 71459 | `371c325ac7fbd506c15a6dcba2b67ac4743eeb29d2ae587ed0b88d88f36b8b4c` |
 | `blender/BLENDER_PIPELINE_REPORT.md` | 4717 | `24c2b9d372b451edd1717d402af2e1b6047f7d69a5921db48dc5c7ee4a949e6d` |
 | `blender/HERO_BENCH_REPORT.md` | 4270 | `0e13e67c38d0084e859f4df49db6e4036cf3474fd58e67770088aa2416a574fe` |
-| `blender/bench_hero.py` | 10958 | `a309f4e5af1e60aae3c1eac6bf4f3e71788f221a0c3da3579fa0ad39974f04d2` |
-| `blender/build_noir_shot.py` | 29043 | `ab27d4de5ba337af880313e1fb711c0935394559a18a9d9f7ecbba98260126e4` |
+| `blender/bench_hero.py` | 11212 | `76e060659dfbad55263c96c1866f6f672fa216018fc04f19525cda42fb20dd62` |
+| `blender/build_noir_shot.py` | 29264 | `f447e0b2a6c015f6446986ad75c35d4a2f4e49c0b0cd39eb310f4da325d76d66` |
 | `blender/character_v2.py` | 35811 | `ef6bcffcc62bd140a3dce4d8a889edffa05aa63f830251fde98662a1ba174495` |
 | `blender/character_v3.py` | 37395 | `76decefb5d6fbac87567f383c98d5b6257a7e96443856002cdb32af9d33ec09d` |
 | `blender/character_v4.py` | 9164 | `5088bef63db430a27fd8b13f443649b8326cf76833f0e339d5983080239d5cdb` |
 | `blender/character_v5.py` | 12034 | `757004cb08244d43191fb84d67a52d93e0748cd1953122051df05d5f8a5790a8` |
 | `blender/character_v6.py` | 9874 | `d1b60bb0233e6b2f2b1486757f09af56dea7f78f2a3d25b06a552a616ebb5583` |
-| `blender/face_v3_proof.py` | 4853 | `aa9f9b4270250c8a3faa002082343169b4fa8684823de0f0c9d9b80691022367` |
-| `blender/face_v4_proof.py` | 4830 | `f4045f6608d7973a284e28286978d2aec43ac195a2c5ae773f55ea5df7f40ca3` |
-| `blender/face_v5_proof.py` | 4850 | `2270716cd36755d023dd99aa330753a94ab9b043d30da12700ab6ab1180af4f5` |
-| `blender/face_v6_proof.py` | 4875 | `485cb8dd577985966b3e561fcfd9d0e7c9f526be237b7eb2704d11e5f938b418` |
+| `blender/check_import_safety.py` | 2525 | `d8cf3f4e3118ed552faa4d28bd30483c8771e527f02f1fdd6306c6028b189cbf` |
+| `blender/face_v3_proof.py` | 5094 | `f7e017fc9f4319abee6887ddd74dcbda735114d5047c1b15bf252435b8757fba` |
+| `blender/face_v4_proof.py` | 5071 | `b9e0e6c3fb462f43f5b3fce7f082664b3556321da9faebe3be13c756f9c63ee1` |
+| `blender/face_v5_proof.py` | 5091 | `70a1e7c49c512ec18999ec409d92562626db0ec9d7a249473b9668b803fbce03` |
+| `blender/face_v6_proof.py` | 5116 | `8bd976fc1cf92f11f1fba71c5342edb7b8c88dbe1ce0590ffab1c6491ff29106` |
 | `blender/grade_post.py` | 3171 | `7a2f7fce9e89b72f025ec2694f61aaa341e5d85fc295c09c8f82d18e180a4cfa` |
-| `blender/handmade_system.py` | 11685 | `3771feb205e795837668e9d764a3964265dde1ab0dc344b7e5cf97df7debcc6b` |
-| `blender/hero_batch3.py` | 24568 | `4422f207d1d8668a31c933e8258fe93c129311f39fb103d62991f2a8b65086ba` |
-| `blender/hero_batch4.py` | 17232 | `9ae47f470f8ce3f5d64ac80e390cf139f2449c9317a341541782e15cd9f1aa76` |
-| `blender/hero_batch5.py` | 24349 | `9df01ca85a6bc61edc3a83ae3fa7f7847a88fc07dd9f2fc08f0d7f47d9edb752` |
-| `blender/hero_batch6.py` | 34562 | `ff3a0e38fd00d3bcfae5225f4bfeecda5e1659bc1a6b62149f70dcaae96d6987` |
-| `blender/hero_batch7.py` | 34562 | `acac32a2b0e56ea5f12d0a502aa1d1c3de394e50bc540badf266536c616313cd` |
-| `blender/hero_shots.py` | 7655 | `17154720539e4c5ae670cf0bf6c454e9ffef1de1c1da01b47e034d8f79e3ae4f` |
+| `blender/handmade_system.py` | 15749 | `00342009a50a19afdca4331918a0ce5e4d1422ccc9ce48106ef44179ae346bfe` |
+| `blender/hero_batch3.py` | 24828 | `c00d0f57e16e08ff0b8ca1d069b99d01a9e2a28d4593177c36045200864bc712` |
+| `blender/hero_batch4.py` | 17584 | `eb723fef5707c46c47a680b59f9402e8581a654491027f955b637bcac264da2a` |
+| `blender/hero_batch5.py` | 24701 | `906b54050e443dec8e15af298259afef14a93a021a7cb4590bf7452090ea5ac4` |
+| `blender/hero_batch6.py` | 34914 | `083dba6a9ec8f1eef8023d82fa775488d013abbf780e39ca161c0ff567bbc5d1` |
+| `blender/hero_batch7.py` | 34914 | `df9745275a89d99fd547e8f7603cf9e7169d89e89505949f4fea61f8fb088450` |
+| `blender/hero_shots.py` | 7906 | `c581b3bdd598351500ba93a7c5e61fa8b62968325e6cbe9efeb16c285a8c3f67` |
 | `blender/leap2_audio.py` | 15188 | `b857146687bf84d9b25b615699734d37dbeebc950299aae38b5992f83b51fadd` |
-| `blender/leap2_firstlight.py` | 44053 | `bdeddc11ff878078fe0e876aa3c88a185ac418d1ce951ce47e21c48e60331086` |
+| `blender/leap2_firstlight.py` | 46544 | `3f7e636fc144e8340202a8141022837c8205151579212abc0e67502fec2c1fd2` |
 | `blender/leap2_post.py` | 4520 | `9cba2164643c16f94371ef015714ed4612249a1809557b32266581530ed8fc18` |
 | `blender/leap3_audio.py` | 3658 | `12fd657982bf53fa0d774655ee22eed72675034a7aa6ebb47bb4be66def49c84` |
-| `blender/leap3_daycycle.py` | 19510 | `adc79eabf3da33b8be98b27b6648b73189131cbba339f670aa0d144324e84c03` |
+| `blender/leap3_daycycle.py` | 19800 | `4f5b03d4bfd8c6843ecbdeaa4d4685095ed014624ec1ff38301236d000a099db` |
 | `blender/leap3_post.py` | 3249 | `c70917c3c8c3b4f73470ba527ee1431ea14bdb24268d0b847735bc4d0507601a` |
 | `blender/leap_audio.py` | 12649 | `4ebabdf5052c927fb4de65a310e9789a2bf1373996f66e19d1c230fc7898bcd8` |
 | `blender/leap_post.py` | 2304 | `f145c4ffcf785cd5f8281b1a51af2c20d50bc922ca912e8bdb79aa2c0db26dce` |
-| `blender/leap_seedkeeper.py` | 50382 | `dfa346e81f0aad784c7cf7a1af8bc8e543aa11c338e242b37137896ece19b7e3` |
+| `blender/leap_seedkeeper.py` | 54641 | `65a937fb119bda165504afe4ebda280e5a666d7fee715eee0b80fff2426f4dba` |
 | `blender/lighting_presets.py` | 12447 | `22199c122e4562fe74e028cefd08ef09b598acb45c93323377dc1cdf1dc22881` |
-| `blender/lighting_system.py` | 35439 | `46180a0f5e81f453fe2a2e03d87825015144bd57f6b8a919d49b40b2639dc0ec` |
+| `blender/lighting_system.py` | 35543 | `1171ce239e76e7b01063e2ae17d0a0e8d9a43f231d1900d49b91cceecd90efde` |
 | `blender/make_hero4_sheets.py` | 1887 | `1529639bf8afb1cba0f49903d49188388326cdbffc3b06cfc5929295e9df446a` |
 | `blender/make_hero5_sheets.py` | 1354 | `b56be53022f894d32dc953fc99708182626de60dafc4045b572b8c1e98383a5b` |
 | `blender/make_hero6_kite_sheets.py` | 1447 | `ee102abb696bbc60f780f5d59e5f68b8eb9ff48aaa61f8fd44b0b6aee3bccf7b` |
@@ -171,9 +183,14 @@ PYEOF
 | `core/renderer.py` | 10466 | `1ec59c7e217af0c1bd532719f7099af5adeaac3db4bf29bda68842e4f54af532` |
 | `core/timeline.py` | 2624 | `ec6e5e7366d5ce8f45b56ef81881431b76fed546c0059de2fde79b3c4fa366eb` |
 | `docs/BINARY-INVENTORY-LOCAL.md` | 936862 | `3299aaea030e8a1c3816a27f58cff2a79f10e641eece8cc71793a61ef9b9a502` |
+| `docs/CI.md` | 7962 | `a34f163c8f0369812c681a52954ecfe51eb9bbe390c3fcf3eeea457ef9b960f7` |
+| `docs/FULL-TEST-TRIAGE-2026-12-30.md` | 11433 | `04a707726e34d59bbe1cb06261b64dff664aec430f7de1c811644ddae69a9c38` |
+| `docs/LIPSYNC-OWNER-TAKE.md` | 8307 | `18f6ba50ca3dc81ee592adc0efbe1afd2fd8cd8c74f76216f85d051c29cc1398` |
 | `docs/README-v6-engine.md` | 66569 | `49ca3e603c5f4db1a54493c99d7ca3044dfe80bc01bcd6d2a39b65a62f4fddce` |
+| `docs/REPAIR-2026-12-30.md` | 4459 | `ae042dad65159da7ab04aaee1cba1c83c680592e68707106b7a66cf9f3c3e413` |
+| `docs/SHORTS-AUDIT-2026-12-30.md` | 11059 | `dd6744bc8f008d388d7459f8d0cd774fdf177ab0f20f0d3c3343f8bfef114ca2` |
 | `docs/STATUS-2026-12-30.md` | 6291 | `4a2e48d084c1da6733c45471fe10eccf7dfe0c6a6d5eb60ac304f37b54291e13` |
-| `docs/STATUS.md` | 8184 | `ddec27cc0237cfdbe094150e5b87f1447d33d64f37f5c8acb3a40d9425ff3146` |
+| `docs/STATUS.md` | 10171 | `e73ca37381d5b347c2d364114c73d02b1df4dd5ddf1c6b53802cf1f3b9472af7` |
 | `docs/handoffs/gptweb-h2-h5-review-note.txt` | 2148 | `98e8f512692278129f6bc155685744e3cab3a923890449a4a6bb57574af43a57` |
 | `docs/handoffs/gptweb-studio-handoff-20261228.md` | 3035 | `4b3a80c5f8bcaf3bebd74b9f5614fe44b5d17294e5772fad08a47f1a3f76b18a` |
 | `docs/handoffs/gptweb-v14-review-brief.md` | 1905 | `2eadcd250d287e7f935a259c3e6af5b13fe46324b7b6f0fe2d1203dc118c66ca` |
@@ -241,11 +258,11 @@ PYEOF
 | `docs/reports/xsx-v15-report.md` | 4980 | `df03d8e4bd6ef0ed8c3024ba18d9d0f48d0a832501d37f4549175ba77bc9262b` |
 | `docs/reports/xsx-v16-report.md` | 3861 | `ad2c7ff3c130a5653044f14dfab05fa1d1fd8420c8ff413017564272e68e110d` |
 | `docs/shorts-records/batch2/REPORT-batch2.md` | 5428 | `3eee02b464bf3f2490871a0a8c3b62b7fa0fd0549e4039a45a179fad9f61afd6` |
-| `docs/shorts-records/batch2/verification.json` | 63831 | `cc60d854ded69dd2fa86cab8a74495566de0ffdaaf98886ad90ff11cf10a847d` |
-| `docs/shorts-records/batch3/verification.json` | 50528 | `d58676224629283c8c088228c4fd0032c495e65d97d73cf1f6029efc7ec0fee1` |
-| `docs/shorts-records/batch4/verification.json` | 757 | `e91c46a6531655f54757acb63a78df6ffbddec1637723db5b3db8d0cd3816d1f` |
-| `docs/shorts-records/batch6/verification.json` | 5921 | `89c3ef73fa7772b8330a021e09e809a3cb1e27acc4dbfb87fea4c1c1e1b13aad` |
-| `docs/shorts-records/batch7/verification.json` | 5919 | `ae5675955967724dfe175a4e254ff9ba23ced528fe86188b67f59555b2681bea` |
+| `docs/shorts-records/batch2/verification.json` | 65967 | `0968d508d6ba807515aa6bb9583c8d5e90741d3d1694dee6ed0fc5d4493bad6d` |
+| `docs/shorts-records/batch3/verification.json` | 52225 | `ab19964b7e9b5266ca006ea78969c5a383d2ae5714bc9f4c7b92853669d3139a` |
+| `docs/shorts-records/batch4/verification.json` | 6702 | `2c99f2996b64a59382ae8937ef8d1400ec522ac32e2ebb0d39cce95021605e77` |
+| `docs/shorts-records/batch6/verification.json` | 25149 | `aaebbdce5337e4c5b3147ed657cc4d2b3f226b6f8c235bc1f3ed257beff98f74` |
+| `docs/shorts-records/batch7/verification.json` | 25131 | `5597655cdd89c1ea71d2d72bfd0281527fe0c5c8398b67fb00b5848363e5b171` |
 | `legacy/detective_final.py` | 31735 | `0d8956c7eb511987c58723e582de36838b3844d901d3c3290b91f35c8789b70b` |
 | `legacy/detective_rig.py` | 42477 | `9ee9d552c981791d104ae4dfa1c8d6d407bfbadbc61bd5fa2f35989683201aa4` |
 | `legacy/detective_rig_v2.py` | 49176 | `13b3bea3ce6068b50f8bd7794764f45a76e41e884a4acd58cdc3a3c7581f526f` |
@@ -253,13 +270,17 @@ PYEOF
 | `legacy/detective_v4.py` | 46012 | `64dca2eed97aeb584f8fef1ed1be7718616f7ffa3cfb1cc50ae8333d2c63646a` |
 | `legacy/detective_v5.py` | 48193 | `8b1707265a889bd2114507055b8698b7132de0cbc8591f14402136f2128b9b63` |
 | `main.py` | 55371 | `03902cef0f0efea9368090a461be986444663b9b2d9f9202b13f3f6e4a480a3a` |
-| `part1/assets/compose_profile_background.py` | 5139 | `d0ea5ed976ed57cd030d82ec6430e602651be50a71d121d9c9571b783d616d92` |
-| `part1/assets/compose_profile_background_v2.py` | 9587 | `7beb1dddf2b2a5128f431c4037f2fc1ca839dcb9a9bfba4757d548c03e7ce427` |
-| `part1/assets/compose_profile_v3.py` | 3183 | `3e766eeabd454822598c15fca7ace410c10fa059cba4c43e08660bbea4761784` |
+| `part1/assets/compose_profile_background.py` | 14022 | `d652385162171d106f3bd07ba4a2ec9718454f97cf9c469a38d4c79cfc48bc5b` |
+| `part1/assets/compose_profile_background_v2.py` | 19725 | `7c5c9833af2ebb5a6a069a32cfeb6edd0b4166a011d7f2530b2c609d3455c437` |
+| `part1/assets/compose_profile_v3.py` | 10609 | `8e5325337cca769e4d48ac727ff935fe3a4d1ae13f795b977e075fd4645155fa` |
 | `part1/assets/media-generation-square-neo-noir-retro-future-city-artwor-1797972431.json` | 402 | `8b2050c5ffc14f1e508cca00d2136dfa89c996fc7f67f507eeab17a78c6d530d` |
 | `part1/assets/media-generation-vertical-9-16-neo-noir-retro-future-city-1797972431.json` | 402 | `a4e8ebb07492a8e0652430842a8d8320decca8205e0b87af20a3d14f181f0f12` |
-| `part1/code/README.md` | 1769 | `4e26b2c1d359bf712143d2d2b41d7cfaf1683891630d03cda86035cdff6c2dd2` |
-| `part1/code/script.js` | 36605 | `75e0cc5c76865e44886854205a3c7de4d86feab2d370334651aeb13938a003f1` |
+| `part1/code/README.md` | 4459 | `a55fc70aca9efc2128a6625f2e6eade8dc737ca3ec77de22e5f7cb62da95cb68` |
+| `part1/code/index.html` | 649 | `46d69a8d0a6748bc03be9291a2087dbb8e4ba940d87bd79c677287c132c31541` |
+| `part1/code/package.json` | 621 | `6cd1f4ebab16a6b23813bc13519dd253acbc1ded5bd2cf40caf83bf590ef1ef8` |
+| `part1/code/render.mjs` | 51958 | `e394e8a4d2d9f2ba4638c43d04187807fbe0d10e241da8c57105635d76f7416a` |
+| `part1/code/render_burmese.py` | 23870 | `fa7e8e279189180c52bb6a447ce38acdcd6d34b1a9de4f193dc141ac2bfe1a6a` |
+| `part1/code/script.js` | 38655 | `fe0755c66faafb02a2c8d864406aebe46c0f7b90b875d3e0afc71c8347953a51` |
 | `part1/code/style.css` | 256 | `581964b443b62e9e931dd6552f507fe0b649e85395b55439b9f75e9aafc80a3c` |
 | `physics/cloth_solver.py` | 3233 | `c7a99b338d68bfd99ad197e9f2dc503e81adeb500b71c22ecab03e04917cdcf3` |
 | `physics/collision.py` | 5225 | `55109e0162973876586555ea291b80e219f8ff35d3ec56c6bd4092a2b7a8def6` |
@@ -289,74 +310,87 @@ PYEOF
 | `rendering/post_core.py` | 2782 | `fba5f087352992313fc7ab2c3aad9e2d993cfadc69f84db8407b4b30031c5f30` |
 | `rendering/shadows.py` | 21817 | `74cda832fe976b44420133607a9340a1fbec665149573ca05eb15cfe4aada2c2` |
 | `rendering/stroke_field.py` | 19115 | `161805fee599f00898f3eb6e22cd75f642f7891885af143904d248192bdedb70` |
+| `requirements-dev.txt` | 322 | `076814fb71fd7a228b4c9f617786fcd34cfdfe6ffdc6f6e283391da3ee98289f` |
+| `requirements.lock` | 675 | `1f4b8c02f9c99cdd9c1983744d1e8e9bbdc5d71c3e02063d274a5f171c563b3e` |
+| `requirements.txt` | 641 | `bc6fe135712e3dc7b81418b2e138fe44f0c64e61f80f3b08ac07452a1c060556` |
 | `rig/face.py` | 548 | `dec1826e12b88c61dbd37e2ae057198895a1f25130109fb1326fea01f18a6211` |
 | `scene/noir.py` | 426 | `5b9e08cf059ee28dc106b3ae93198325291977066cbbb940bcd8626112042a01` |
 | `scene/props.py` | 30241 | `a8104a8e5c445d124c12c3eaebc4882c13a8e076c5af68a5935d7c6d68fe19e1` |
 | `scene/scene_v3_sheet.py` | 2954 | `695693260af9750726b2902e5be73c76e28f7eb126d5ee5e621019531016ec62` |
 | `scene/street3d.py` | 81469 | `cb4f70669abb7d2da3efd5b9e27cf23623c97796e8fa497f40930883afec5827` |
+| `scripts/ci_local.py` | 6288 | `be3c4ca17c64b9981321f720e8b32c2e7d64e29ec67977bebaf829baa901d601` |
+| `scripts/install-hooks.sh` | 411 | `407c34363b76ab2005c0e129efa1223f848d5882e9240bec656fe0f48024d5d7` |
 | `shorts/REPORT-batch2-final.md` | 1409 | `a15b2957bbd6c8f299ae4350ef4ec40728dc4436cd5c9ef1a8bee428458c534b` |
 | `shorts/REPORT-batch3-final.md` | 2505 | `13748b8054bd38ccd99019a1c66ce976e7cac4b71d4319678ab9168e141fdff4` |
 | `shorts/REPORT-batch4-progress.md` | 4067 | `c9929b5533e888ac19970515dee9d1091282bef8b8b6cd3c8d78d1e394360eaa` |
 | `shorts/REPORT-batch7.md` | 2473 | `0e7805ee66392a03f701be083b52a3e442d7b536b750e007a6bc3d4394b09ef0` |
 | `shorts/REPORT.md` | 1096 | `c2a2df65e75b12e0df35b2a85f8be78773a9acfe88d1d4a33085c2444fe75319` |
 | `shorts/make_batch.py` | 3794 | `27179f4bbccb25e1da41882de809bd87dd746ab45aea55f2bea9431a2c13cb22` |
-| `shorts/make_batch2.py` | 28061 | `0aa719801d7545a378c2dcf08f5cf69d59231bed19c490115e781895fad1441c` |
-| `shorts/make_batch3.py` | 26681 | `16a71041a1a9d3ca28beb099b62ca3dd7eb2b1fddc22600525bbe55b8eb45eb6` |
-| `shorts/make_batch4.py` | 3835 | `c4553c4e8bec97673ce0d0a30957c609df6f66b39462cce822c94bd177696fed` |
-| `shorts/make_batch6.py` | 11054 | `7f78176e7496b84f4298d4436d6fc7368fd3253f14d1e21c78b6ee9a7862637c` |
-| `shorts/make_batch7.py` | 11195 | `99e02222aeae072b3ae4e29af52edb18ca607ab401a87dc596477ebcc5259dbb` |
+| `shorts/make_batch2.py` | 29209 | `af3b1c1618519757b020efd3596a83dc538ce38344c8844518a42ddfc94c0294` |
+| `shorts/make_batch3.py` | 27829 | `0b540740af0b17cc84e31148c4403bb99250f2d9c48f45c080275d27fae18cda` |
+| `shorts/make_batch4.py` | 4831 | `71098934f18998aeb56366d40090a960c213789e0097054c0ff32e73c47171b3` |
+| `shorts/make_batch6.py` | 12157 | `c38125c926525b55bce56dc302aa9a4f974429fda3cdda42e2f2a4f22b29c882` |
+| `shorts/make_batch7.py` | 12298 | `3e4f177bd64eaea2797c0b4819b4fb5aa7acaefc9860433bc1d8587b8e0581cd` |
 | `story/episode.py` | 2064 | `12515c302927bc0fbbe35643dce1b82b51080f6b2df699874238a66a79c85738` |
 | `tests/test_alpha_props.py` | 7889 | `e6307c037d57b46235e3e5a9cd990f0b819435978e05d26069ba765d3c6a1e0a` |
 | `tests/test_animation_v3.py` | 16415 | `063718c18a2a1d50c515ff210ffdc620d1619b90cad9b6691418d3968735debc` |
+| `tests/test_asset_scripts_portable.py` | 6886 | `99e37983aa96d09c28eec208a7db47898082a7cd20695661961753e5ae1f3888` |
+| `tests/test_blender_import_safety.py` | 11607 | `5f438ece2d31ed63a87baa96c5020e86228ca37c7473a9621f3cf994b78b6f63` |
 | `tests/test_bob.py` | 2913 | `f33e16d6bb87a513dd5864cf29d1fca59ef86f171e2e7a8d0111487454901d5f` |
 | `tests/test_body_v3.py` | 5713 | `fb021195d70a75d43b454f138b8bf4caa2175491e54ed69df1e6713cc0b4e48c` |
+| `tests/test_ci_local.py` | 2291 | `c1ccef04e90182051f91b0354e7d66e31e8d36685944ef89eedbe318790fd743` |
 | `tests/test_dialogue_grade.py` | 3043 | `d343f0202112007b8b6fd517586fc3b4a8eb605410d4d09e450f01c9c42bca0d` |
-| `tests/test_engine_v10_face.py` | 7781 | `55d62faee093afd287ebd50bb23699d6b39bbe064c8614c2674a16b451cd2307` |
-| `tests/test_engine_v11_face.py` | 10002 | `73aa827358149d52b2d11845f7767103cc0045625c9cdebeb35012b517cd54a8` |
-| `tests/test_engine_v12_face.py` | 8770 | `a838891b37351ecd344e449f229b08bc789467ca2b785dabba0f2f98425cf330` |
-| `tests/test_engine_v13_face.py` | 7631 | `349ccbbad683e95494d5e898b6e69d6fee8f61ce3e72e3ec5839255b0f12e470` |
+| `tests/test_engine_v10_face.py` | 8338 | `a1810160690cbac459fafcfb3d06a95a0408daaf32d1082b173367071b6ad884` |
+| `tests/test_engine_v11_face.py` | 10559 | `2fdfc799e018c6da3bf910bfcab38ef98f7c6304e1a11af0c11ae81a67466dd8` |
+| `tests/test_engine_v12_face.py` | 9237 | `c7b78901902fb5766ff0263bf103f2f461b16003d7b573b14e79f8bba6430c69` |
+| `tests/test_engine_v13_face.py` | 8494 | `355ab050d12a74b2cb82e9b3620dfe36098ff637c12d15f8e0c8f0de7fae730c` |
 | `tests/test_engine_v14_face.py` | 2966 | `3de22ed19e7100526929378dbd2066f8a1d807acee7aa8d707069ce431186b7e` |
 | `tests/test_engine_v15_face.py` | 3038 | `0d4630000289bfcf905483c3a9a3011da41563fb2104ec8b2844e50f49b4b94f` |
 | `tests/test_engine_v16_face.py` | 4742 | `62350312031f069084a6938db535c77b2a7b33f6b74ed9ee62612c75740344c6` |
-| `tests/test_engine_v6.py` | 5194 | `66bc8847a8466e45b26775155d97f8718cd74058715cb7e716f88dc80bb1e981` |
-| `tests/test_engine_v7.py` | 5065 | `c542bd74f6ba58f4e6cc76e79b375d75f32df4630701057491a95fd373844cca` |
-| `tests/test_engine_v8_face.py` | 8078 | `0142b9175a0e3d2dd1c4a2e4c10cbe5be17947b4b3daf78f054ebb61415ad840` |
-| `tests/test_engine_v9_face.py` | 7225 | `cd7a8f6506844d445b1793c8b7cafef9c8c86b8472daca083adcd86a300e8797` |
+| `tests/test_engine_v6.py` | 5638 | `db4dbff048f255af199aad8070f2d838d17d044a40e34f276cd48aafa008cc3a` |
+| `tests/test_engine_v7.py` | 5495 | `5d51578694a7683c49b569e9aec9cc40e447db1b975017d21551768362309b3c` |
+| `tests/test_engine_v8_face.py` | 8687 | `72cc9880cb47134e4498844f125d7bdf88e1c8d36df9d93f54daab06f7ce5d43` |
+| `tests/test_engine_v9_face.py` | 7692 | `5a2e95e0d64bc2d0ad8776cea4fa43c8b32d8ef24df1b40bc45295be5b2b7ec7` |
 | `tests/test_face_hands_v4.py` | 6370 | `7ba5296f33575911cf4529c98dfff12865d35b09ebbe874cad94f91ed5c2c321` |
-| `tests/test_face_v5.py` | 7299 | `6adefc4f5c59d806e67d2e1d0f6953cc8aff2a3ea36da1e2c915df8b59c2835b` |
+| `tests/test_face_v5.py` | 7856 | `9bdfff804ce338e19f498f90e133e89cb2d8124cb1801a933e53e141b90a1ea1` |
 | `tests/test_hands3d_v4.py` | 7658 | `7a536694d7f27bc1865366ddf4bd5a00f347d0975103cb02dd433f381333eb2d` |
-| `tests/test_hands_v10.py` | 8829 | `c230f0084b57433667b25913462ba53d0efbed3b4f2ccd2ea21c5c8bf6386b90` |
-| `tests/test_hands_v11.py` | 8442 | `7e76c41869aad64acc6fef939ff7042031cb224229014cba13cfc8aab64e476e` |
-| `tests/test_hands_v12.py` | 9017 | `b86f7337094bfd4eccff0763ae18fc1e0cbf542f942028793e06185abb1971b4` |
-| `tests/test_hands_v13.py` | 9235 | `d8eb0f401b5f99d65833cd5ffcb96e7badb1694f2c7713e818099f7292c5f517` |
-| `tests/test_hands_v14.py` | 7076 | `4fe6ec125d8a13d327a96dae0dbc5040c48146b1eb77177608fe06fd2feceb6e` |
+| `tests/test_hands_v10.py` | 9433 | `cd340b0b2a359b684ead5da248a75f0ae5f895acd2e9f3e6e34ec3e7616c95fd` |
+| `tests/test_hands_v11.py` | 9122 | `e296b1b6caa5f8c2e57abe8b90f9cbf5237c9af1154dca6bbb7587b233c5a57d` |
+| `tests/test_hands_v12.py` | 9606 | `971dc2c32e0c72def64c2d6a5f949c217f8c0ed3924622c885ce7bb7a19a2af1` |
+| `tests/test_hands_v13.py` | 9958 | `0c450931565960f4cc1c02f19ed2262320c2fc31f8534b1241ccbc8bbca988ab` |
+| `tests/test_hands_v14.py` | 7392 | `eee17736d46f5b2806ad12e31eddeb6fcd140d27b123ca69766ad343d1461bec` |
 | `tests/test_hands_v15.py` | 6595 | `a2b2819929b14d45ec7fadcee7ac584d46b01ba63734723a7f565d712473b7c3` |
 | `tests/test_hands_v16.py` | 10910 | `4a959f05e01d12a235945401af96e5ecbbf080a473e1b350c8ca889d76277680` |
 | `tests/test_hands_v5.py` | 7145 | `b11d9e3e126818281e4a66840c7bd3668ce49d804e1856f22f6647dd6742c329` |
-| `tests/test_hands_v9.py` | 9261 | `5fa721afa8c95a33e4616c8c1f7ea961a03ad9b35171da118e5b92e8799811fd` |
+| `tests/test_hands_v9.py` | 9668 | `7ec41bc00f521e860c1d18c9ba649c69a0ea819e8681d27801662e946facff59` |
 | `tests/test_ik_grip.py` | 3050 | `b579f2ca126189c4ef161a62187b5bbaebc4783490a72f47a24ef95b71461aad` |
 | `tests/test_lighting_presets.py` | 2953 | `244b65a9264b7348a59f5f982a3cdf493996b22456caa0722bf1b126a737abc1` |
+| `tests/test_lipsync.py` | 19097 | `b4893725edbe3b8ace260dc379bbff66eadb061085a667e83b4c0e502e300732` |
+| `tests/test_lipsync_prep.py` | 11613 | `d75f8840ef8a97a2f8e6c692258d4699e370601359827f0dacb9646b1b028a8a` |
+| `tests/test_part1_burmese_render.py` | 6414 | `06854166ce81debd2580891b35e632d830c4e8ca56705f5eca3c64c00a798882` |
+| `tests/test_part1_scroll.py` | 4637 | `9bec1f6bc45d771cda2e17645651e4bf187b589e2d467b3a0bb7ae8c4bc20563` |
 | `tests/test_production_engine.py` | 20371 | `7d860c44d9945c976cac0193c3178531b871bc70dce6ec938e8b0933d2db7942` |
 | `tests/test_props_sound.py` | 4561 | `598a0cc1a55d8b1f9689484b19e6a5d10d566affc589202ac62c44034821c33d` |
 | `tests/test_reflection_v6.py` | 10306 | `e357daef5b35e95b3b39bba704a1c04090ddd927fa06b8213cb41c3cf1f3041e` |
 | `tests/test_reflection_v7.py` | 9097 | `f4a068fd23f035dff83515d3302f09ab2819d640a1fcc3a1ca207326ade3f5d1` |
-| `tests/test_reflection_v8.py` | 6454 | `48d3715af499f0a43d12c6eab07c108747407872ec429934ad5734664064ff33` |
-| `tests/test_reflection_v9.py` | 6228 | `8f1e75dc7bb687d3aa4c2f267feb407eb879b5909e5e8826dac779446b82cf5e` |
+| `tests/test_reflection_v8.py` | 6964 | `87f2a3cbe1d51539263f9eba9581658643f782eecf281a29ca3eeb5ee83751d3` |
+| `tests/test_reflection_v9.py` | 6535 | `c0c5091e3a7f4d34eec8e4552f8388c46aed71ce79d9848cee673937390c5270` |
 | `tests/test_render_v14.py` | 5650 | `7beaa7e159b9793f0f493aa916ee83d811876f78fd7e36ebc36f1036b7b798af` |
-| `tests/test_render_v4.py` | 10071 | `9924fcda77d38460fd55400e2708eacb0d2029eedd8a730f5e0cf42f7ec8d6f6` |
+| `tests/test_render_v4.py` | 10284 | `5ca61a113f7b28a61912e2280e57374a379cbbfdc8e6c4ae4cf957ee5227c732` |
 | `tests/test_render_v5.py` | 13082 | `7fe8bc81919c41814f7c0122bcac83c69e584da3d334f5c4cea690c0356edefc` |
 | `tests/test_renderer_paths.py` | 1329 | `9f614424862dda9ebce9c5b8d0f0e0d4e44fd049b3947d1ad0d77f76d13d86e7` |
 | `tests/test_scene_v3.py` | 10619 | `b172b27db35f61bf710adb4f024f5aceab3ef7acaac6ec0ff0bfe39ec997bf12` |
-| `tests/test_sound_v10.py` | 6003 | `ecf0690228e76ab3e07f0fcd1792a51741fcaad7b66d803f359c3b98a71f736d` |
-| `tests/test_sound_v11.py` | 6233 | `779d66256d25213925e65d457ae62e1555ad5c767e00a588039dcc3ea213ccd9` |
-| `tests/test_sound_v12.py` | 6619 | `f6029a50619865e3e21a4d06093867368867bd705e8cdee6be21d047b1168b11` |
+| `tests/test_shorts_hold.py` | 12149 | `4df81277da39b3f93a502c2d9c1acbcd0d5a857276914d99ffa4a1a148127efd` |
+| `tests/test_sound_v10.py` | 6460 | `6fbe91a2cbde5b935d1644a39a7d6b9246a34252fb580629945a7f38d9b6fe8a` |
+| `tests/test_sound_v11.py` | 6745 | `387456676cb29650cc5b7bd40ac5d1655e14c664e462940348626abd82ae0cf7` |
+| `tests/test_sound_v12.py` | 7131 | `5f58fc88faa74f5195214159b21f169039c6edd38669cbc2a41bd3eda25b743b` |
 | `tests/test_sound_v13.py` | 7264 | `acbf520b93071db334478f4aac01f79603ff9ea1404c5deb7510eba09d5723c9` |
 | `tests/test_sound_v3.py` | 3789 | `1dc7ff82ac17546b0f45975ff5f805e1e2fccd8af81a336b0b023db199ca49e2` |
 | `tests/test_sound_v4.py` | 8725 | `8408414da24215be674170b905fda308bb6a30dc9af16d91d185b7674d8dbb7e` |
 | `tests/test_sound_v5.py` | 7187 | `4445d82de63fa071aa21baa08a6ce6627753394192060027d44f4a69a0e5effd` |
 | `tests/test_sound_v6.py` | 7681 | `24919e02051e0fe6ad7a80ea0b5539448ea992290833f2c013de5e3c0ce30c76` |
-| `tests/test_sound_v7.py` | 4771 | `bb584a60cc69c3ded20d884d970e6f9561cc42b2db169569a6e9693838a155e8` |
-| `tests/test_sound_v8.py` | 4966 | `51be6564eab1f55e3575bddaf845ed6f1400bbc46975b57b507c01782c702106` |
-| `tests/test_sound_v9.py` | 5770 | `aa8f137e28f2e61ae619a88d0083e1903b87eecc3544e874a93ac201b34e470c` |
+| `tests/test_sound_v7.py` | 5090 | `f9eb8bce675617058d4d1c9158bd483475a99928fee78106ef26a32accbde632` |
+| `tests/test_sound_v8.py` | 5325 | `c7ae32288122e2b57fb7205529c0907c747f80bbe3ffe2c4416b0c4339eb5e83` |
+| `tests/test_sound_v9.py` | 6310 | `d678ed36417b7535245b476c5f65c9a0648ff46ba23bff1832472300936663a4` |
 | `tests/test_v15_demo_motion.py` | 6227 | `7276aec888b4d251a750015431d2b22af16f5bc425b7dab465399e97b703d79e` |
 | `tests/test_v16_demo_motion.py` | 13603 | `4cc886834d84fa69e241d9422aceaed9e069ab2e3c2e8f0441a42508ed033664` |
