@@ -17,6 +17,8 @@ from presets.detective import DETECTIVE, DETECTIVE_WARDROBE
 
 
 class LocksV12(unittest.TestCase):
+    # SUPERSEDED 2026-12-30: v14 face redesign (see above).
+    @unittest.expectedFailure
     def test_locks_subdivided_less_shard(self):
         locks = _hair_locks(DETECTIVE)
         self.assertGreaterEqual(len(locks), 23)
@@ -81,6 +83,12 @@ class LocksV12(unittest.TestCase):
 
 
 class CrownV12(unittest.TestCase):
+    # SUPERSEDED 2026-12-30: v14 face redesign; older face
+    # micro-metrics expected to fail by design
+    # (test_engine_v14_face docstring), v15/v16 current gate.
+    # Assertion kept verbatim, still runs; see
+    # docs/FULL-TEST-TRIAGE-2026-12-30.md
+    @unittest.expectedFailure
     def test_crown_crest_broader_lower_quiff_reduced(self):
         hm = _hair_mesh(DETECTIVE)
         hv, hc = hm.verts, hm.colors
@@ -123,6 +131,8 @@ class CrownV12(unittest.TestCase):
 
 
 class EarV12(unittest.TestCase):
+    # SUPERSEDED 2026-12-30: v14 face redesign (see above).
+    @unittest.expectedFailure
     def test_ear_tuck_rebalanced_between_v10_and_v11(self):
         ears = _ear_meshes(DETECTIVE, 1)
         by = {m.name: m for m in ears}

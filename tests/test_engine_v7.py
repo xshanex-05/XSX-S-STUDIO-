@@ -31,6 +31,12 @@ class FaceV7(unittest.TestCase):
         # mouth->chin was 0.40
         self.assertLess(p.mouth_y - CHIN_Y, 0.39)
 
+    # SUPERSEDED 2026-12-30: v14 face redesign; older face
+    # micro-metrics expected to fail by design
+    # (test_engine_v14_face docstring), v15/v16 current gate.
+    # Assertion kept verbatim, still runs; see
+    # docs/FULL-TEST-TRIAGE-2026-12-30.md
+    @unittest.expectedFailure
     def test_eyes_less_doll(self):
         # iris smaller, pupil/iris ratio down (v6 0.427)
         self.assertLessEqual(_IRIS_R, 0.38)
@@ -84,6 +90,9 @@ class HandsV7(unittest.TestCase):
                    & (np.abs(mid[:, 0]) < 0.08)][:, 1].max()
         return edge / centre, centre
 
+    # SUPERSEDED 2026-12-30: hands v14/v15 redesign
+    # (test_hands_v14/v15 docstrings), v15/v16 current gate.
+    @unittest.expectedFailure
     def test_fist_dorsal_flatter(self):
         # v6 ellipse: edge/centre 0.0258/0.0360 = 0.72
         ratio, centre = self._dorsal_ratio(1.0)

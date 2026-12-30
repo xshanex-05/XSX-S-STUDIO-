@@ -15,6 +15,9 @@ Method, per 40 ms frame (configurable):
     quiet vowels when a take contains little true silence
   * mouth-shape heuristic from (openness, centroid, ZCR):
         silence / very low, long gap      -> REST
+        first ~80 ms of a pause after
+          speech (configurable)           -> CLOSED (mouth shuts,
+                                                   then relaxes to REST)
         silence / very low, short gap
           flanked by voiced frames        -> MBP  (M/B/P closure)
         low centroid, low openness        -> U    (rounded, small)
@@ -23,27 +26,40 @@ Method, per 40 ms frame (configurable):
         mid-high centroid                 -> E    (spread, mid)
         high centroid / high ZCR          -> I    (spread, narrow;
                                                    also fricative-ish)
-  * isolated one-frame vowel flips flanked by the same shape are
-    removed; MBP closures are never smoothed away.
+  * short vowel segments (< min_hold_ms, default 80 ms) are absorbed
+    into a voiced neighbour; MBP/CLOSED/FV beats are never absorbed
+    or smoothed away.
+  * coarticulation: jaw/round/width are kernel-smoothed over
+    +/- coarticulation_ms (default 60 ms) across voiced frames only,
+    and each frame carries normalised `weights` over neighbouring
+    shapes for blending.  Closures stay hard: jaw 0, weight 1.
+  * offset_ms shifts the whole timeline (positive = mouth later)
+    to line up against picture / a trimmed take.
 
 Honest limits: this is an envelope/spectrum heuristic, NOT phoneme
 recognition and NOT forced alignment.  It cannot tell /m/ from a
 pause, or /u/ from a dark /o/, without help.  The optional text
-hint (`--text`, English graphemes + Burmese script) supplies the
-shape sequence and the audio only gates *when* the mouth is open
-vs closed -- hints are spread evenly over voiced frames, which is
-a rough timing guess, not alignment.  Judge it on a real owner
-voice take at phone size before trusting it in a talking short;
+hint (`--text`, English graphemes + Burmese script clusters) or
+ARPAbet list (`--phonemes "M AH N ..."`) supplies the shape
+sequence and the audio only gates *when* the mouth is open vs
+closed -- hints are spread evenly over voiced frames, which is a
+rough timing guess, not alignment.  Judge it on a real owner voice
+take at phone size before trusting it in a talking short;
 synthetic-tone unit tests prove the plumbing, not the acting.
+Every timeline carries ``audio_verified: false`` until that review
+exists; nothing in this module can set it true.
 
-Shape names match the studio viseme set where possible
-(REST/A/E/I/O/U/MBP; cf. animation/dialogue_timing.py, which uses
-lowercase rest/MBP/A/E/I/O/U/FV for the code-engine head).
+Shape names match the studio viseme set
+(REST/CLOSED/MBP/A/E/I/O/U/FV; cf. animation/dialogue_timing.py,
+which uses lowercase rest/closed/MBP/A/E/I/O/U/FV for the
+code-engine head).  audio/lipsync_blender.py adapts a timeline to
+blender/handmade_system.py ReplacementFaces schedules.
 
 CLI:
     python3 -m audio.lipsync voice.wav -o timeline.json
     python3 audio/lipsync.py voice.wav --text "မင်္ဂလာပါ hello"
-    python3 audio/lipsync.py voice.wav --frame-ms 40 --summary
+    python3 audio/lipsync.py voice.wav --phonemes "HH AH L OW"
+    python3 audio/lipsync.py voice.wav --frame-ms 40 --offset-ms -40
 """
 from __future__ import annotations
 
@@ -55,19 +71,28 @@ import sys
 import wave
 from dataclasses import dataclass
 
-SHAPES = ("REST", "A", "E", "I", "O", "U", "MBP")
+SHAPES = ("REST", "CLOSED", "MBP", "A", "E", "I", "O", "U", "FV")
+
+# Shapes whose jaw is forced shut and which coarticulation /
+# min-hold smoothing must never soften or absorb.
+CLOSURE_SHAPES = frozenset(("REST", "CLOSED", "MBP"))
+# Vowel shapes eligible for min-hold absorption (FV is a readable
+# consonant beat, closures are beats; neither is ever absorbed).
+_VOWEL_SHAPES = frozenset(("A", "E", "I", "O", "U"))
 
 # Renderer-facing targets per shape (0..1).  jaw_open mirrors the
 # dialogue_timing VISEME_JAW scale; round/width let a puppet or
 # replacement-face picker distinguish O/U from E/I at equal jaw.
 SHAPE_PARAMS = {
-    "REST": dict(jaw_open=0.0, lip_round=0.0, lip_width=0.45),
-    "MBP":  dict(jaw_open=0.0, lip_round=0.0, lip_width=0.40),
-    "A":    dict(jaw_open=0.85, lip_round=0.10, lip_width=0.55),
-    "E":    dict(jaw_open=0.35, lip_round=0.0, lip_width=0.80),
-    "I":    dict(jaw_open=0.22, lip_round=0.0, lip_width=0.95),
-    "O":    dict(jaw_open=0.62, lip_round=0.85, lip_width=0.35),
-    "U":    dict(jaw_open=0.22, lip_round=1.0, lip_width=0.25),
+    "REST":   dict(jaw_open=0.0, lip_round=0.0, lip_width=0.45),
+    "CLOSED": dict(jaw_open=0.0, lip_round=0.0, lip_width=0.42),
+    "MBP":    dict(jaw_open=0.0, lip_round=0.0, lip_width=0.40),
+    "A":      dict(jaw_open=0.85, lip_round=0.10, lip_width=0.55),
+    "E":      dict(jaw_open=0.35, lip_round=0.0, lip_width=0.80),
+    "I":      dict(jaw_open=0.22, lip_round=0.0, lip_width=0.95),
+    "O":      dict(jaw_open=0.62, lip_round=0.85, lip_width=0.35),
+    "U":      dict(jaw_open=0.22, lip_round=1.0, lip_width=0.25),
+    "FV":     dict(jaw_open=0.18, lip_round=0.0, lip_width=0.70),
 }
 
 # Log-spaced (~x1.25) so an off-bin tone still lands energy in
@@ -123,42 +148,166 @@ def load_wav(path: str) -> WavData:
 EN_HINTS = {
     "oo": "U", "ou": "O", "ow": "O", "ee": "I", "ea": "I", "ie": "I",
     "ai": "E", "ay": "E", "oa": "O", "au": "O", "aw": "O", "oi": "O",
+    "sh": "U", "ch": "U", "th": "I", "ph": "FV", "ng": "E",
+    "qu": "U", "wh": "U",
     "a": "A", "e": "E", "i": "I", "o": "O", "u": "U", "y": "I",
     "m": "MBP", "b": "MBP", "p": "MBP", "w": "U",
-    "f": "I", "v": "I", "s": "I", "z": "I", "t": "E", "d": "E",
+    "f": "FV", "v": "FV", "s": "I", "z": "I", "t": "E", "d": "E",
     "n": "E", "l": "E", "r": "E", "k": "A", "g": "A", "h": "A",
-    "c": "A", "j": "U",
+    "c": "A", "j": "U", "x": "E",
 }
-# Burmese script -> shape.  Labial consonants close the mouth;
-# vowel signs carry the visible shape.  (မ/ပ/ဖ/ဗ/ဘ = m/p/ph/b/bh,
-# ာ/ာ = -a, ေ = e-, ိ/ီ = -i/-ii, ု/ူ = -u/-uu, ော/ော = -aw,
-# ဲ = -ai, ွ = -wa glide -> U, ဝ = wa -> U.)
-MY_HINTS = {
-    "မ": "MBP", "ပ": "MBP", "ဖ": "MBP", "ဗ": "MBP", "ဘ": "MBP",
+
+# ARPAbet phoneme -> shape tuple (diphthongs expand to two beats).
+# Mirrors animation/dialogue_timing.py's viseme choices so a hint
+# list means the same mouth in both systems.  Q = checked/glottal
+# closure (romanised Burmese codas); SIL/PAU/SP/_ = pause.
+PHONEME_TO_SHAPES = {
+    "AA": ("A",), "AE": ("A",), "AH": ("A",), "AO": ("O",),
+    "EH": ("E",), "ER": ("E",), "IH": ("I",), "IY": ("I",),
+    "UH": ("U",), "UW": ("U",),
+    "AW": ("A", "U"), "AY": ("A", "I"), "EY": ("E", "I"),
+    "OW": ("O", "U"), "OY": ("O", "I"),
+    "P": ("MBP",), "B": ("MBP",), "M": ("MBP",),
+    "F": ("FV",), "V": ("FV",), "W": ("U",),
+    "TH": ("I",), "DH": ("I",), "S": ("I",), "Z": ("I",),
+    "SH": ("U",), "ZH": ("U",), "CH": ("U",), "JH": ("U",),
+    "T": ("E",), "D": ("E",), "K": ("E",), "G": ("E",),
+    "N": ("E",), "NG": ("E",), "L": ("E",), "R": ("O",),
+    "Y": ("I",), "HH": ("A",), "Q": ("CLOSED",),
+    "SIL": ("REST",), "PAU": ("REST",), "SP": ("REST",),
+    "_": ("REST",),
+}
+
+
+def phonemes_to_hints(phonemes) -> list:
+    """ARPAbet tokens (str or iterable) -> [{token, shape, lang}].
+
+    Stress digits are stripped (AH0 -> AH).  Unknown tokens raise
+    ValueError rather than being silently dropped: a typo in a
+    hand-written phoneme list should surface before rendering.
+    """
+    tokens = phonemes.split() if isinstance(phonemes, str) else list(phonemes)
+    hints, unknown = [], []
+    for raw in tokens:
+        tok = str(raw).strip().strip(",.!?;:").upper().rstrip("012")
+        if not tok:
+            continue
+        if tok not in PHONEME_TO_SHAPES:
+            unknown.append(raw)
+            continue
+        for shape in PHONEME_TO_SHAPES[tok]:
+            hints.append(dict(token=tok, shape=shape, lang="phoneme"))
+    if unknown:
+        raise ValueError(
+            "unknown phoneme token(s): %s (ARPAbet expected, e.g. "
+            "'HH AH L OW'; use --text for Burmese/English script)"
+            % ", ".join(str(u) for u in unknown))
+    return hints
+
+
+# Burmese script -> shape, parsed by grapheme cluster (onset +
+# medials + vowel sign), not per codepoint: a bare consonant carries
+# its inherent -a vowel, so က is A and ကာ is still one A, while a
+# labial onset keeps its closure beat (မာ -> MBP, A).  A consonant
+# killed by asat (်) is a coda: MBP for labials, CLOSED otherwise
+# (မနက် -> MBP A A CLOSED).  Vowel signs: ာ/ါ -a, ေ e-, ိ/ီ -i/-ii,
+# ု/ူ -u/-uu, ို -o, ော/ော -aw, ဲ -ai.  Medial ွ is a -wa glide (U);
+# ျ/ြ/ှ barely change the visible mouth and are folded in.  This is
+# still a rough order hint, not a Burmese phonemizer: stacked
+# consonants, tone and nasalisation are not modelled.
+_MY_LABIALS = frozenset("မပဖဗဘ")          # m p ph b bh
+_MY_INDEPENDENT = {                        # independent vowels
+    "ဣ": "I", "ဤ": "I", "ဥ": "U", "ဦ": "U",
+    "ဧ": "E", "ဩ": "O", "ဪ": "O",
+}
+_MY_VOWEL_SIGNS = {                        # longest match first;
+    "ို": "O",                            # ို -o (U+102D U+102F)
+    "ော": "O", "ေါ": "O",                # ော/ေါ -aw
     "ာ": "A", "ါ": "A", "ေ": "E", "ိ": "I", "ီ": "I",
-    "ု": "U", "ူ": "U", "ော": "O", "ဲ": "E",
-    "ွ": "U", "ဝ": "U", "အ": "A", "ဣ": "I", "ဤ": "I",
-    "ဥ": "U", "ဦ": "U", "ဧ": "E", "ဩ": "O", "ဪ": "O",
+    "ု": "U", "ူ": "U", "ဲ": "E",
 }
+_MY_MEDIALS = frozenset("ျြွှ")            # ျ ြ ွ ှ
+_MY_WA_MEDIAL = "ွ"
+_MY_ASAT = "်"                             # kills the vowel (coda)
+_MY_VIRAMA = "္"                           # stacks next consonant
+_MY_TONES = frozenset("့းံ")               # ့ း ံ (tone/anusvara)
+
+
+def _is_my_consonant(ch: str) -> bool:
+    return "က" <= ch <= "အ"                # U+1000..U+1021
+
+
+def _my_cluster_hints(text: str, i: int):
+    """Parse one Burmese cluster at i -> (hints, next_index)."""
+    base = text[i]
+    j = i + 1
+    # Stacked consonants (င်္ဂ etc.): consume virama + consonant pairs;
+    # the visible mouth is the syllable vowel, handled below.
+    while j + 1 < len(text) and text[j] == _MY_VIRAMA \
+            and _is_my_consonant(text[j + 1]):
+        j += 2
+    medials = ""
+    while j < len(text) and text[j] in _MY_MEDIALS:
+        medials += text[j]
+        j += 1
+    # Coda check: asat may follow a tone mark (သင့် = င + ့ + ်).
+    k = j
+    while k < len(text) and text[k] in _MY_TONES:
+        k += 1
+    if k < len(text) and text[k] == _MY_ASAT:
+        # Coda consonant: mouth shuts, no vowel beat.
+        shape = "MBP" if base in _MY_LABIALS else "CLOSED"
+        return [dict(token=text[i:k + 1], shape=shape, lang="my")], k + 1
+    vowel, vlen = None, 0
+    for sign in sorted(_MY_VOWEL_SIGNS, key=len, reverse=True):
+        if text.startswith(sign, j):
+            vowel, vlen = _MY_VOWEL_SIGNS[sign], len(sign)
+            break
+    j += vlen
+    while j < len(text) and text[j] in _MY_TONES:
+        j += 1
+    token = text[i:j]
+    hints = []
+    if base in _MY_LABIALS:
+        hints.append(dict(token=token, shape="MBP", lang="my"))
+    elif base == "ဝ":                      # wa onset: rounded glide
+        hints.append(dict(token=token, shape="U", lang="my"))
+    if _MY_WA_MEDIAL in medials and vowel not in ("U", "O"):
+        hints.append(dict(token=token, shape="U", lang="my"))
+    # Vowel sign shape, or inherent -a when there is no sign.  A wa
+    # onset with inherent vowel is just U (ဝ alone), not U+A.
+    if vowel is not None:
+        hints.append(dict(token=token, shape=vowel, lang="my"))
+    elif base != "ဝ" or medials:
+        hints.append(dict(token=token, shape="A", lang="my"))
+    return hints, j
 
 
 def text_to_hints(text: str) -> list:
     """Ordered [{token, shape, lang}] hints from EN + Burmese text."""
     hints, i, low = [], 0, text.lower()
     while i < len(text):
-        two = text[i:i + 2]
-        if two in MY_HINTS:                       # Burmese digraph ော
-            hints.append(dict(token=two, shape=MY_HINTS[two], lang="my"))
-            i += 2
-        elif text[i] in MY_HINTS:
-            hints.append(dict(token=text[i], shape=MY_HINTS[text[i]], lang="my"))
+        ch = text[i]
+        if ch in _MY_INDEPENDENT:
+            hints.append(dict(token=ch, shape=_MY_INDEPENDENT[ch],
+                              lang="my"))
+            i += 1
+        elif _is_my_consonant(ch):
+            cluster, i = _my_cluster_hints(text, i)
+            hints.extend(cluster)
+        elif ch in _MY_VOWEL_SIGNS or ch == _MY_WA_MEDIAL:
+            # Orphan vowel sign / medial (malformed or split input):
+            # keep the old per-codepoint behaviour as a fallback.
+            shape = _MY_VOWEL_SIGNS.get(ch, "U")
+            hints.append(dict(token=ch, shape=shape, lang="my"))
             i += 1
         elif low[i:i + 2] in EN_HINTS:
             hints.append(dict(token=low[i:i + 2],
                               shape=EN_HINTS[low[i:i + 2]], lang="en"))
             i += 2
         elif low[i] in EN_HINTS:
-            hints.append(dict(token=low[i], shape=EN_HINTS[low[i]], lang="en"))
+            hints.append(dict(token=low[i], shape=EN_HINTS[low[i]],
+                              lang="en"))
             i += 1
         else:
             i += 1                                # spaces/punct/other
@@ -202,8 +351,36 @@ def _classify_voiced(openness, centroid, zcr):
 
 
 def analyze(wav: WavData, frame_ms: float = 40.0, text: str | None = None,
-            source: str = "") -> dict:
-    """Return the JSON-serialisable lip-sync timeline dict."""
+            source: str = "", *, phonemes=None, offset_ms: float = 0.0,
+            coarticulation_ms: float = 60.0, closure_max_ms: float = 120.0,
+            silence_closure_ms: float = 80.0,
+            min_hold_ms: float = 80.0) -> dict:
+    """Return the JSON-serialisable lip-sync timeline dict.
+
+    offset_ms: shift every frame/segment time (positive = mouth
+        later than the audio; use to line up against picture).
+    coarticulation_ms: half-window for jaw/round/width smoothing
+        and per-frame shape `weights` (0 = hard per-frame shapes).
+    closure_max_ms: longest flanked low gap still read as an MBP
+        closure instead of a pause.
+    silence_closure_ms: after speech, this much of a longer pause
+        is CLOSED before relaxing to REST (0 = straight to REST).
+    min_hold_ms: vowel segments shorter than this are absorbed
+        into a voiced neighbour (closures/FV are never absorbed).
+    phonemes: ARPAbet string/list hint, alternative to `text`.
+    """
+    if frame_ms <= 0:
+        raise ValueError("frame_ms must be > 0")
+    for name, val in (("coarticulation_ms", coarticulation_ms),
+                      ("closure_max_ms", closure_max_ms),
+                      ("silence_closure_ms", silence_closure_ms),
+                      ("min_hold_ms", min_hold_ms)):
+        if val < 0 or not math.isfinite(val):
+            raise ValueError(f"{name} must be a finite number >= 0")
+    if not math.isfinite(offset_ms):
+        raise ValueError("offset_ms must be finite")
+    if text and phonemes:
+        raise ValueError("pass text or phonemes, not both")
     rate = wav.sample_rate
     frame_len = max(1, int(round(rate * frame_ms / 1000.0)))
     bins = [f for f in GOERTZEL_BINS_HZ if f < rate / 2] or [100]
@@ -251,8 +428,10 @@ def analyze(wav: WavData, frame_ms: float = 40.0, text: str | None = None,
                       if f["voiced"] else "REST")
         f["source"] = "audio"
 
-    # Short low gaps flanked by voiced frames = M/B/P closure;
-    # long gaps stay REST.  (<=3 frames = <=120 ms at 40 ms.)
+    # Silence handling.  Short low gap flanked by voiced frames =
+    # M/B/P closure.  Longer pause after speech: mouth shuts
+    # (CLOSED for silence_closure_ms) then relaxes to REST; leading
+    # silence is plain REST (nothing to close from).
     n = len(raw_frames)
     i = 0
     while i < n:
@@ -262,15 +441,28 @@ def analyze(wav: WavData, frame_ms: float = 40.0, text: str | None = None,
         j = i
         while j < n and not raw_frames[j]["voiced"]:
             j += 1
-        if 0 < i and j < n and (j - i) <= 3:
+        gap_ms = sum(raw_frames[k]["dur"] for k in range(i, j)) * 1000.0
+        if 0 < i and j < n and gap_ms <= closure_max_ms:
             for k in range(i, j):
                 raw_frames[k]["shape"] = "MBP"
+        elif i > 0 and silence_closure_ms > 0:
+            shut = 0.0
+            for k in range(i, j):
+                if shut >= silence_closure_ms:
+                    break
+                raw_frames[k]["shape"] = "CLOSED"
+                shut += raw_frames[k]["dur"] * 1000.0
         i = j
 
-    # Optional text hints: shape order from text, timing gated by
-    # audio.  Voiced frames are split evenly among hints; closures
-    # and rests from the audio always win.
-    hints = text_to_hints(text) if text else []
+    # Optional hints: shape order from text/phonemes, timing gated
+    # by audio.  Voiced frames are split evenly among hints;
+    # closures and rests from the audio always win.
+    if phonemes:
+        hints = phonemes_to_hints(phonemes)
+    elif text:
+        hints = text_to_hints(text)
+    else:
+        hints = []
     if hints:
         voiced_idx = [k for k, f in enumerate(raw_frames) if f["voiced"]]
         for pos, k in enumerate(voiced_idx):
@@ -280,24 +472,87 @@ def analyze(wav: WavData, frame_ms: float = 40.0, text: str | None = None,
             raw_frames[k]["source"] = "text_hint+audio_gate"
             raw_frames[k]["hint_token"] = h["token"]
 
-    # De-flutter: isolated 1-frame vowel flip between identical
-    # shapes.  Never touches REST/MBP closures.
-    for k in range(1, n - 1):
-        a, b, c = (raw_frames[k - 1]["shape"], raw_frames[k]["shape"],
-                   raw_frames[k + 1]["shape"])
-        if a == c and b not in (a, "REST", "MBP"):
-            raw_frames[k]["shape"] = a
+    # Min-hold de-flutter: a vowel segment shorter than
+    # min_hold_ms is absorbed into the previous voiced shape (or
+    # the next, at the start).  Closures and FV are readable beats
+    # and are never absorbed; a short vowel flanked only by
+    # closures/silence is kept (it may be a real short syllable).
+    if min_hold_ms > 0 and n:
+        shapes = [f["shape"] for f in raw_frames]
+        absorbed = list(shapes)
+        i = 0
+        while i < n:
+            j = i
+            while j < n and shapes[j] == shapes[i]:
+                j += 1
+            dur_ms = sum(raw_frames[k]["dur"]
+                         for k in range(i, j)) * 1000.0
+            if shapes[i] in _VOWEL_SHAPES and dur_ms < min_hold_ms:
+                prev = shapes[i - 1] if i > 0 else None
+                nxt = shapes[j] if j < n else None
+                donor = None
+                if prev is not None and prev not in CLOSURE_SHAPES:
+                    donor = prev
+                elif nxt is not None and nxt not in CLOSURE_SHAPES:
+                    donor = nxt
+                if donor is not None:
+                    for k in range(i, j):
+                        absorbed[k] = donor
+            i = j
+        for f, shape in zip(raw_frames, absorbed):
+            f["shape"] = shape
 
-    frames = []
+    # Per-frame renderer params, then coarticulation smoothing.
+    # Jaw follows the envelope inside the shape's ceiling, so a
+    # quiet "A" does not open as wide as a shouted one.  Smoothing
+    # blends voiced non-closure frames with a triangular kernel;
+    # closure frames neither give nor receive blend, so an MBP /
+    # CLOSED beat stays a hard shut mouth.
+    raw_params = []
     for f in raw_frames:
         p = SHAPE_PARAMS[f["shape"]]
-        # Jaw follows the envelope inside the shape's ceiling, so a
-        # quiet "A" does not open as wide as a shouted one.
-        jaw = p["jaw_open"] * (0.35 + 0.65 * f["openness"]) if f["voiced"] else 0.0
+        jaw = (p["jaw_open"] * (0.35 + 0.65 * f["openness"])
+               if f["voiced"] and f["shape"] not in CLOSURE_SHAPES
+               else 0.0)
+        raw_params.append((jaw, p["lip_round"], p["lip_width"]))
+    radius = int(round(coarticulation_ms / frame_ms)) \
+        if coarticulation_ms > 0 else 0
+    smooth_params, frame_weights = [], []
+    for idx, f in enumerate(raw_frames):
+        if radius == 0 or f["shape"] in CLOSURE_SHAPES or not f["voiced"]:
+            smooth_params.append(raw_params[idx])
+            frame_weights.append({f["shape"]: 1.0})
+            continue
+        acc = [0.0, 0.0, 0.0]
+        weights = {}
+        total_w = 0.0
+        for k in range(max(0, idx - radius), min(n, idx + radius + 1)):
+            g = raw_frames[k]
+            if not g["voiced"] or g["shape"] in CLOSURE_SHAPES:
+                continue
+            w = 1.0 / (1.0 + abs(k - idx))
+            total_w += w
+            weights[g["shape"]] = weights.get(g["shape"], 0.0) + w
+            for a in range(3):
+                acc[a] += w * raw_params[k][a]
+        if total_w == 0:                  # isolated voiced frame
+            smooth_params.append(raw_params[idx])
+            frame_weights.append({f["shape"]: 1.0})
+            continue
+        smooth_params.append(tuple(a / total_w for a in acc))
+        frame_weights.append({s: round(w / total_w, 3)
+                              for s, w in sorted(weights.items())})
+
+    offset_s = offset_ms / 1000.0
+    frames = []
+    for f, (jaw, lip_round, lip_width), weights in zip(
+            raw_frames, smooth_params, frame_weights):
         frames.append(dict(
-            t=f["t"], dur=f["dur"], shape=f["shape"], voiced=f["voiced"],
-            jaw_open=round(jaw, 3), lip_round=p["lip_round"],
-            lip_width=p["lip_width"], rms=round(f["rms"], 5),
+            t=round(f["t"] + offset_s, 4), dur=f["dur"],
+            shape=f["shape"], voiced=f["voiced"],
+            jaw_open=round(jaw, 3), lip_round=round(lip_round, 3),
+            lip_width=round(lip_width, 3), weights=weights,
+            rms=round(f["rms"], 5),
             dbfs=round(f["dbfs"], 2), peak=round(f["peak"], 5),
             zcr=round(f["zcr"], 4), centroid_hz=round(f["centroid"], 1),
             band_low=round(f["low"], 3), band_mid=round(f["mid"], 3),
@@ -310,23 +565,38 @@ def analyze(wav: WavData, frame_ms: float = 40.0, text: str | None = None,
         if segments and segments[-1]["shape"] == fr["shape"]:
             segments[-1]["end"] = round(fr["t"] + fr["dur"], 4)
             segments[-1]["frames"] += 1
+            segments[-1]["_jaw_sum"] += fr["jaw_open"]
         else:
             segments.append(dict(shape=fr["shape"], start=fr["t"],
-                                 end=round(fr["t"] + fr["dur"], 4), frames=1))
+                                 end=round(fr["t"] + fr["dur"], 4),
+                                 frames=1, _jaw_sum=fr["jaw_open"]))
+    for seg in segments:
+        seg["mean_jaw_open"] = round(seg.pop("_jaw_sum") / seg["frames"], 3)
     counts = {s: sum(1 for fr in frames if fr["shape"] == s) for s in SHAPES}
+    config = dict(frame_ms=frame_ms, offset_ms=offset_ms,
+                  coarticulation_ms=coarticulation_ms,
+                  closure_max_ms=closure_max_ms,
+                  silence_closure_ms=silence_closure_ms,
+                  min_hold_ms=min_hold_ms,
+                  hint_source=("phonemes" if phonemes else
+                               "text" if text else None))
     return dict(
         format="xsx-lipsync/1", source=source, sample_rate=rate,
         channels=wav.channels, duration_s=round(wav.duration, 4),
-        frame_ms=frame_ms, gate_rms=round(gate, 5),
+        frame_ms=frame_ms, offset_ms=offset_ms, config=config,
+        gate_rms=round(gate, 5),
         noise_floor_rms=round(noise_floor, 5),
-        method=("40ms RMS envelope + ZCR + Goertzel spectral-centroid "
-                "proxy; heuristic shape map; silence/low -> REST, "
-                "short flanked gap -> MBP closure"
-                + ("; text hints gate shape order" if hints else "")),
+        audio_verified=False,
+        method=("%gms RMS envelope + ZCR + Goertzel spectral-centroid "
+                "proxy; heuristic shape map; short flanked gap -> MBP "
+                "closure, pause after speech -> CLOSED then REST; "
+                "coarticulation smoothing over voiced frames only"
+                % frame_ms
+                + ("; hint shape order gated by audio" if hints else "")),
         limitations=("Heuristic, not phoneme recognition or forced "
                      "alignment. Validate on a real owner voice take "
                      "at phone size; synthetic tests prove plumbing "
-                     "only."),
+                     "only. audio_verified stays false until then."),
         hints=hints, shape_frame_counts=counts,
         segments=segments, frames=frames)
 
@@ -346,6 +616,18 @@ def main(argv=None) -> int:
     ap.add_argument("--frame-ms", type=float, default=40.0)
     ap.add_argument("--text", help="optional EN/Burmese hint text")
     ap.add_argument("--text-file", help="read hint text from file (UTF-8)")
+    ap.add_argument("--phonemes",
+                    help="optional ARPAbet hint list, e.g. 'HH AH L OW'")
+    ap.add_argument("--offset-ms", type=float, default=0.0,
+                    help="shift timeline; positive = mouth later")
+    ap.add_argument("--coarticulation-ms", type=float, default=60.0,
+                    help="smoothing half-window (0 = hard shapes)")
+    ap.add_argument("--closure-max-ms", type=float, default=120.0,
+                    help="longest flanked gap read as MBP closure")
+    ap.add_argument("--silence-closure-ms", type=float, default=80.0,
+                    help="CLOSED beat at the start of a pause (0=off)")
+    ap.add_argument("--min-hold-ms", type=float, default=80.0,
+                    help="absorb vowel segments shorter than this")
     ap.add_argument("--summary", action="store_true",
                     help="print counts/segments only, no per-frame JSON")
     args = ap.parse_args(argv)
@@ -353,8 +635,18 @@ def main(argv=None) -> int:
     if args.text_file:
         with open(args.text_file, encoding="utf-8") as fh:
             text = fh.read().strip()
-    timeline = analyze(load_wav(args.wav), frame_ms=args.frame_ms,
-                       text=text, source=args.wav)
+    try:
+        timeline = analyze(
+            load_wav(args.wav), frame_ms=args.frame_ms, text=text,
+            phonemes=args.phonemes, source=args.wav,
+            offset_ms=args.offset_ms,
+            coarticulation_ms=args.coarticulation_ms,
+            closure_max_ms=args.closure_max_ms,
+            silence_closure_ms=args.silence_closure_ms,
+            min_hold_ms=args.min_hold_ms)
+    except ValueError as exc:
+        print(f"FAIL: {exc}", file=sys.stderr)
+        return 2
     if args.summary:
         print(json.dumps({k: timeline[k] for k in
                           ("source", "duration_s", "frame_ms", "gate_rms",

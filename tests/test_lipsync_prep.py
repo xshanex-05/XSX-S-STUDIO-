@@ -174,6 +174,45 @@ class SyntheticPrepTest(unittest.TestCase):
         self.assertIn("VERDICT: PASS", report)
         self.assertIn("[PASS] clipping", report)
         self.assertIn("NOT proven", report)
+        self.assertIn("variants:", report)
+
+    def test_blender_exports_written(self):
+        result = self.prep(text="မာ moon", fps=12)
+        for key in ("blender_json", "blender_csv"):
+            self.assertTrue(os.path.exists(result["outputs"][key]),
+                            key)
+        with open(result["outputs"]["blender_json"],
+                  encoding="utf-8") as fh:
+            blender = json.load(fh)
+        self.assertEqual(blender["format"], "xsx-lipsync-blender/1")
+        self.assertFalse(blender["audio_verified"])
+        self.assertEqual(blender["fps"], 12)
+        self.assertTrue(blender["schedule"])
+        self.assertTrue(blender["required_variants"])
+        # Schedule is sorted/non-overlapping (ReplacementFaces-ready).
+        ends = [e["t_end"] for e in blender["schedule"]]
+        starts = [e["t_start"] for e in blender["schedule"]]
+        for prev_end, start in zip(ends, starts[1:]):
+            self.assertLessEqual(prev_end, start + 1e-9)
+        with open(result["outputs"]["blender_csv"], newline="",
+                  encoding="utf-8") as fh:
+            rows = list(csv.DictReader(fh))
+        self.assertEqual(rows[0]["frame"], "1")
+        self.assertIn("w_MBP", rows[0])
+        self.assertAlmostEqual(float(rows[-1]["t_s"]), 3.1, delta=0.1)
+
+    def test_offset_and_phonemes_pass_through(self):
+        result = self.prep(phonemes="M AH N", offset_ms=100, fps=24)
+        timeline = result["timeline"]
+        self.assertEqual(timeline["config"]["offset_ms"], 100)
+        self.assertEqual(timeline["config"]["hint_source"],
+                         "phonemes")
+        self.assertFalse(timeline["audio_verified"])
+        self.assertEqual(result["blender"]["fps"], 24)
+        # First schedule entry respects the +100ms mouth offset.
+        if result["blender"]["schedule"]:
+            self.assertGreaterEqual(
+                result["blender"]["schedule"][0]["t_start"], 0.1)
 
     # ---------------------------------------------------------- errors
     def test_missing_corrupt_and_non_wav_fail_gracefully(self):

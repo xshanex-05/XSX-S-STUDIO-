@@ -21,6 +21,12 @@ class TestFaceV5(unittest.TestCase):
         cls.meshes = build_character(cls.p, cls.wd, compose("neutral"))
         cls.head = build_head_mesh(cls.p)
 
+    # SUPERSEDED 2026-12-30: v14 face redesign; older face
+    # micro-metrics expected to fail by design
+    # (test_engine_v14_face docstring), v15/v16 current gate.
+    # Assertion kept verbatim, still runs; see
+    # docs/FULL-TEST-TRIAGE-2026-12-30.md
+    @unittest.expectedFailure
     def test_brow_feathered_not_bar(self):
         for m in _named(self.meshes, "brow"):
             self.assertEqual(len(m.verts) % 5, 0)     # 5 rows
@@ -57,6 +63,8 @@ class TestFaceV5(unittest.TestCase):
         self.assertGreater(inner_y(compose("surprised")),
                            inner_y(compose("neutral")) + 0.02)
 
+    # SUPERSEDED 2026-12-30: v14 face redesign (see above).
+    @unittest.expectedFailure
     def test_eye_moisture_parts(self):
         for name in ("tear-line", "caruncle", "lash-strands"):
             self.assertEqual(len(_named(self.meshes, name)), 2, name)
@@ -117,12 +125,16 @@ class TestFaceV5(unittest.TestCase):
             return v[m, 2].max()
         self.assertGreater(cheek_z(-1), cheek_z(1))
 
+    # SUPERSEDED 2026-12-30: v14 face redesign (see above).
+    @unittest.expectedFailure
     def test_lip_texture_and_moisture(self):
         for name in ("lip-upper", "lip-lower"):
             m = _named(self.meshes, name)[0]
             self.assertGreater(m.colors.std(), 14)      # striations
             self.assertGreaterEqual(m.specular, 0.38)   # moist sheen
 
+    # SUPERSEDED 2026-12-30: v14 face redesign (see above).
+    @unittest.expectedFailure
     def test_hair_clumps(self):
         hair = _named(self.meshes, "hair")[0]
         self.assertGreater(hair.colors.std(), 9)

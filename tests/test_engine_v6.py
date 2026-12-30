@@ -25,6 +25,12 @@ class FaceV6(unittest.TestCase):
         self.assertGreater(b / r, 0.55)   # v5 was 0.49 (orange)
         self.assertLess(r - b, 85)        # v5 was 102
 
+    # SUPERSEDED 2026-12-30: v14 face redesign (larger eyes);
+    # older face micro-metrics expected to fail by design
+    # (test_engine_v14_face docstring), v15/v16 current gate.
+    # Assertion kept verbatim, still runs; see
+    # docs/FULL-TEST-TRIAGE-2026-12-30.md
+    @unittest.expectedFailure
     def test_aperture_and_blink_invariant(self):
         p = DETECTIVE
         open_st = compose("neutral")
@@ -55,6 +61,9 @@ class FaceV6(unittest.TestCase):
 
 
 class HandsV6(unittest.TestCase):
+    # SUPERSEDED 2026-12-30: hands v14/v15 redesign
+    # (test_hands_v14/v15 docstrings), v15/v16 current gate.
+    @unittest.expectedFailure
     def test_palm_wider_and_flatter(self):
         skin = np.array(DETECTIVE.skin, float)
         mesh = _palm_loft(np.zeros(3), np.array([0, 0, 1.0]),

@@ -20,10 +20,13 @@
 // as glyphs: each Burmese cluster becomes an outlined placeholder box
 // at the correct position/size, so layout and timing are right but the
 // words are not readable. For a publishable master with real Burmese
-// captions, either install `canvas` (node-canvas, needs a Myanmar font
-// such as Noto Sans Myanmar on the system) or capture frames from
-// index.html in a browser. Shadows/glow are also approximated, and
-// edges are not antialiased in the software backend.
+// captions use render_burmese.py (this renderer with
+// --raw-stdout --suppress-placeholder, genuine Burmese composited by
+// PIL+raqm), install `canvas` (node-canvas, needs a Myanmar font such
+// as Noto Sans Myanmar on the system), or capture frames from
+// index.html in a browser. --publishable refuses the placeholder
+// backend. Shadows/glow are also approximated, and edges are not
+// antialiased in the software backend.
 //
 // A full 63s/60fps/1080x1920 software render is slow (thousands of
 // frames). Use --fps 30 and/or a smaller --width/--height for previews.
@@ -37,7 +40,8 @@ const { drawFrame, DURATION, W: SRC_W, H: SRC_H } = part1;
 function parseArgs(argv) {
   const opts = { duration: DURATION, fps: 60, width: SRC_W, height: SRC_H,
     out: "part1-render.mp4", audio: null, start: 0, crf: 18,
-    preset: "medium", software: false };
+    preset: "medium", software: false, rawStdout: false,
+    suppressPlaceholder: false, publishable: false };
   const num = (name, v) => {
     const n = Number(v);
     if (!Number.isFinite(n)) throw new Error(`--${name} needs a number, got "${v}"`);
@@ -60,6 +64,9 @@ function parseArgs(argv) {
       case "--audio": opts.audio = next(); break;
       case "--preset": opts.preset = next(); break;
       case "--software": opts.software = true; break;
+      case "--raw-stdout": opts.rawStdout = true; break;
+      case "--suppress-placeholder": opts.suppressPlaceholder = true; break;
+      case "--publishable": opts.publishable = true; break;
       case "--help": case "-h": opts.help = true; break;
       default: throw new Error(`unknown argument: ${a} (try --help)`);
     }
@@ -76,6 +83,8 @@ function parseArgs(argv) {
       `(got ${opts.width}x${opts.height})`);
   if (opts.audio && !fs.existsSync(opts.audio))
     throw new Error(`--audio file not found: ${opts.audio}`);
+  if (opts.rawStdout && opts.audio)
+    throw new Error("--raw-stdout cannot mux --audio (frames only)");
   return opts;
 }
 const USAGE = `Usage: node render.mjs [options]
@@ -89,6 +98,16 @@ const USAGE = `Usage: node render.mjs [options]
   --crf <n>          x264 quality, lower is better (default 18)
   --preset <name>    x264 preset (default medium)
   --software         force the pure-JS rasterizer even if canvas exists
+  --raw-stdout       write raw RGBA frames to stdout (no ffmpeg/mp4);
+                     progress and summary go to stderr
+  --suppress-placeholder
+                     software backend: skip Burmese placeholder boxes
+                     (measureText unchanged) for an external text
+                     compositor such as render_burmese.py
+  --publishable      fail unless the backend draws real glyphs
+                     (node-canvas); the software placeholder backend
+                     is refused. render_burmese.py is the publishable
+                     software path.
 Non-9:16 sizes stretch the 1080x1920 scene to fit.`;
 
 // ---------------- colors & gradients ----------------
@@ -145,7 +164,11 @@ class Gradient {
       pb[i] = (s0.color.b * a0 + (s1.color.b * a1 - s0.color.b * a0) * k) * alphaMul;
       pa[i] = a * 255;
     }
-    return { pr, pg, pb, pa, n: N };
+    // Signature identifies this exact LUT (stops + alpha) so paintSpan
+    // can cache per-row runs for static gradients across frames.
+    const sig = stops.map(s => `${s.offset}:${s.color.r},${s.color.g},` +
+      `${s.color.b},${s.color.a}`).join(";") + `@${alphaMul}`;
+    return { pr, pg, pb, pa, n: N, sig };
   }
 }
 
@@ -268,7 +291,18 @@ function matMul(m, n) { // m after n
           m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5]];
 }
 class SoftwareContext {
-  constructor(width, height) {
+  constructor(width, height, opts = {}) {
+    this.suppressPlaceholder = !!opts.suppressPlaceholder;
+    // Exact gradient run cache: key -> Map(row -> [[x0, x1, lutIndex]]).
+    // Static full-screen gradients (vignette, moon) repeat every frame;
+    // runs reproduce the identical per-pixel LUT indices, so output is
+    // pixel-identical to the uncached path (verified against baselines).
+    this.gradientRuns = new Map();
+    // Only gradients whose key also appeared last frame get cached;
+    // moving/alpha-varying gradients keep the per-pixel path and never
+    // allocate run arrays. The render loop calls beginFrame().
+    this.gradientPrevKeys = new Set();
+    this.gradientCurKeys = new Set();
     this.canvas = { width, height };
     this.width = width; this.height = height;
     this.fb = new Uint8ClampedArray(width * height * 4);
@@ -301,6 +335,12 @@ class SoftwareContext {
   get shadowBlur() { return this.state.shadowBlur; }
   set shadowBlur(v) { this.state.shadowBlur = v; }
 
+  beginFrame() {
+    this.gradientPrevKeys = this.gradientCurKeys;
+    this.gradientCurKeys = new Set();
+    for (const key of this.gradientRuns.keys())
+      if (!this.gradientPrevKeys.has(key)) this.gradientRuns.delete(key);
+  }
   save() { this.stack.push({ ...this.state, matrix: [...this.state.matrix] }); }
   restore() { if (this.stack.length) this.state = this.stack.pop(); }
   translate(x, y) { this.state.matrix = matMul(this.state.matrix, [1, 0, 0, 1, x, y]); }
@@ -400,12 +440,15 @@ class SoftwareContext {
         const [x0, y0] = this.pt(c.x0, c.y0), [x1, y1] = this.pt(c.x1, c.y1);
         const dx = x1 - x0, dy = y1 - y0, len2 = dx * dx + dy * dy;
         if (len2 === 0) return { kind: "solid", pr: 0, pg: 0, pb: 0, a: 0 };
-        return { kind: "linear", lut, x0, y0, dx, dy, invLen2: 1 / len2 };
+        return { kind: "linear", lut, x0, y0, dx, dy, invLen2: 1 / len2,
+                 cacheKey: `L${x0},${y0},${dx},${dy}|${lut.sig}` };
       }
       const [cx0, cy0] = this.pt(c.x0, c.y0), [cx1, cy1] = this.pt(c.x1, c.y1);
       const sf = this.scaleFactor;
       return { kind: "radial", lut, cx0, cy0, r0: c.r0 * sf,
-               cx1, cy1, r1: c.r1 * sf };
+               cx1, cy1, r1: c.r1 * sf,
+               cacheKey: `R${cx0},${cy0},${c.r0 * sf},${cx1},${cy1},` +
+                 `${c.r1 * sf}|${lut.sig}` };
     }
     const col = parseColor(style), a = col.a * alphaMul;
     return { kind: "solid", pr: col.r * a, pg: col.g * a, pb: col.b * a, a };
@@ -438,6 +481,105 @@ class SoftwareContext {
       return;
     }
     const { lut } = painter, fb = this.fb;
+    // Exact fast paths: identical LUT indices to the per-pixel loops
+    // below, painted as solid runs. Vertical gradients are constant
+    // across a row; horizontal gradients repeat down every row of one
+    // fill; wide static gradients (vignette, moon) repeat every frame
+    // and are cached by geometry+stops+alpha in this.gradientRuns.
+    const paintRuns = (runs) => {
+      for (const [rx0, rx1, li] of runs) {
+        const pa = lut.pa[li];
+        if (!pa) continue;
+        if (pa === 255 && IS_LE) {
+          const packed = (255 << 24) | (lut.pb[li] << 16) |
+            (lut.pg[li] << 8) | lut.pr[li];
+          this.fb32.fill(packed >>> 0, row + rx0, row + rx1 + 1);
+          continue;
+        }
+        const inv = 1 - pa / 255, pr = lut.pr[li], pg = lut.pg[li],
+              pb = lut.pb[li];
+        for (let x = rx0; x <= rx1; x++) {
+          const idx = (row + x) * 4;
+          if (fb[idx + 3] === 255) {
+            fb[idx] = pr + fb[idx] * inv;
+            fb[idx + 1] = pg + fb[idx + 1] * inv;
+            fb[idx + 2] = pb + fb[idx + 2] * inv;
+          } else this.blendSlow(idx, pr, pg, pb, pa / 255);
+        }
+      }
+    };
+    const liOf = (t) => t <= 0 ? 0 : t >= 1 ? lut.n - 1 : (t * (lut.n - 1)) | 0;
+    if (painter.kind === "linear" && painter.dx === 0) {
+      const t = (y + 0.5 - painter.y0) * painter.dy * painter.invLen2;
+      paintRuns([[x0, x1, liOf(t)]]);
+      return;
+    }
+    const computeRuns = () => {
+      const runs = [];
+      let runStart = x0, prevLi = -1;
+      const push = (x, li) => {
+        if (li !== prevLi) {
+          if (prevLi >= 0) runs.push([runStart, x - 1, prevLi]);
+          runStart = x; prevLi = li;
+        }
+      };
+      if (painter.kind === "linear") {
+        const step = painter.dx * painter.invLen2;
+        let t = ((x0 + 0.5 - painter.x0) * painter.dx +
+                 (y + 0.5 - painter.y0) * painter.dy) * painter.invLen2;
+        for (let x = x0; x <= x1; x++, t += step) push(x, liOf(t));
+      } else {
+        const { cx0, cy0, r0, cx1, cy1, r1 } = painter;
+        const dcx = cx1 - cx0, dcy = cy1 - cy0, dr = r1 - r0;
+        const concentric = Math.abs(dcx) < 0.01 && Math.abs(dcy) < 0.01;
+        for (let x = x0; x <= x1; x++) {
+          const px = x + 0.5, py = y + 0.5;
+          let t;
+          if (concentric) {
+            const dist = Math.hypot(px - cx1, py - cy1);
+            t = dr === 0 ? (dist <= r1 ? 0 : 1) : (dist - r0) / dr;
+          } else {
+            const ex = px - cx0, ey = py - cy0;
+            const A = dcx * dcx + dcy * dcy - dr * dr;
+            const B = -2 * (ex * dcx + ey * dcy + r0 * dr);
+            const C = ex * ex + ey * ey - r0 * r0;
+            const disc = B * B - 4 * A * C;
+            if (disc < 0 || A === 0) t = 1;
+            else { const sq = Math.sqrt(disc);
+              t = Math.max((-B + sq) / (2 * A), (-B - sq) / (2 * A)); }
+          }
+          push(x, liOf(t));
+        }
+      }
+      if (prevLi >= 0) runs.push([runStart, x1, prevLi]);
+      return runs;
+    };
+    if (painter.kind === "linear" && painter.dy === 0) {
+      if (!painter._colRuns) painter._colRuns = new Map();
+      const key = `${x0},${x1}`;
+      let runs = painter._colRuns.get(key);
+      if (!runs) { runs = computeRuns(); painter._colRuns.set(key, runs); }
+      paintRuns(runs);
+      return;
+    }
+    if (x1 - x0 >= 255 && painter.cacheKey) {
+      this.gradientCurKeys.add(painter.cacheKey);
+      if (!this.gradientPrevKeys.has(painter.cacheKey)) {
+        // first frame with this geometry: per-pixel path below
+      } else {
+      let byRow = this.gradientRuns.get(painter.cacheKey);
+      if (!byRow) {
+        if (this.gradientRuns.size >= 96) this.gradientRuns.clear();
+        byRow = new Map();
+        this.gradientRuns.set(painter.cacheKey, byRow);
+      }
+      const key = `${y}:${x0}:${x1}`;
+      let runs = byRow.get(key);
+      if (!runs) { runs = computeRuns(); byRow.set(key, runs); }
+      paintRuns(runs);
+      return;
+      }
+    }
     if (painter.kind === "linear") {
       const step = painter.dx * painter.invLen2;
       let t = ((x0 + 0.5 - painter.x0) * painter.dx +
@@ -720,7 +862,7 @@ class SoftwareContext {
           subs.push({ pts: stroke.map(([gx, gy]) =>
             this.pt(cursor + (gx + (u.shift || 0)) * unit,
                     y + (gy - 6) * unit)), closed: false });
-      } else if (u.kind === "box") {
+      } else if (u.kind === "box" && !this.suppressPlaceholder) {
         const bw = u.adv * unit * 0.88, bx = cursor + u.adv * unit * 0.06;
         const by = y - size * 0.68, bh = size * 0.85, r = size * 0.1;
         const user = [[bx + r, by], [bx + bw - r, by], [bx + bw, by + r],
@@ -764,13 +906,16 @@ async function makeBackend(opts) {
       }
     } catch { /* canvas package absent: fall through to software */ }
   }
-  const ctx = new SoftwareContext(opts.width, opts.height);
-  return { name: "software (pure JS)", ctx,
+  const ctx = new SoftwareContext(opts.width, opts.height,
+    { suppressPlaceholder: opts.suppressPlaceholder });
+  return { name: opts.suppressPlaceholder
+             ? "software (pure JS, placeholder text suppressed)"
+             : "software (pure JS)", ctx,
            frame: () => Buffer.from(ctx.fb) }; // copy: pipe may hold it
 }
 function probe(file) {
   const r = spawnSync("ffprobe", ["-v", "error", "-show_entries",
-    "stream=codec_type,codec_name,width,height,r_frame_rate,nb_frames",
+    "stream=codec_type,codec_name,width,height,r_frame_rate,nb_frames,duration",
     "-show_entries", "format=duration", "-of", "json", file],
     { encoding: "utf8" });
   if (r.error) return { error: `ffprobe unavailable: ${r.error.message}` };
@@ -799,12 +944,24 @@ function validate(file, opts, frames) {
   if (opts.audio && !a) problems.push("audio requested but no audio stream");
   const dur = Number(data.format?.duration);
   const expected = frames / opts.fps;
-  if (Number.isFinite(dur) && Math.abs(dur - expected) > Math.max(0.2, 2 / opts.fps))
+  const tol = Math.max(0.2, 2 / opts.fps);
+  if (Number.isFinite(dur) && Math.abs(dur - expected) > tol)
     problems.push(`duration is ${dur.toFixed(3)}s, expected ~${expected.toFixed(3)}s`);
+  // Video-stream duration checked independently of the container: a
+  // container duration can look right (e.g. padded by audio) while the
+  // video stream itself is short.
+  const streamDur = Number(v?.duration);
+  if (v && !Number.isFinite(streamDur))
+    problems.push("video stream duration missing from probe");
+  else if (v && Math.abs(streamDur - expected) > tol)
+    problems.push(`video stream duration is ${streamDur.toFixed(3)}s, ` +
+      `expected ~${expected.toFixed(3)}s`);
   return { ok: problems.length === 0, fatal: problems.length > 0, problems,
            info: { codec: v?.codec_name, width: v?.width, height: v?.height,
                    fps: v?.r_frame_rate, nbFrames: v?.nb_frames,
                    durationSec: Number.isFinite(dur) ? +dur.toFixed(3) : null,
+                   streamDurationSec: Number.isFinite(streamDur)
+                     ? +streamDur.toFixed(3) : null,
                    audio: a ? a.codec_name : null } };
 }
 async function main() {
@@ -812,7 +969,8 @@ async function main() {
   try { opts = parseArgs(process.argv.slice(2)); }
   catch (e) { console.error(`error: ${e.message}\n\n${USAGE}`); process.exit(2); }
   if (opts.help) { console.log(USAGE); return; }
-  const ff = spawnSync("ffmpeg", ["-version"], { encoding: "utf8" });
+  const ff = opts.rawStdout ? {} :
+    spawnSync("ffmpeg", ["-version"], { encoding: "utf8" });
   if (ff.error) {
     console.error("error: ffmpeg not found on PATH; install ffmpeg to render.");
     process.exit(1);
@@ -824,6 +982,31 @@ async function main() {
   if (backend.name.startsWith("software"))
     console.error("note: software backend draws Burmese captions as placeholder " +
       "boxes (no font rasterizer). See header of render.mjs.");
+  if (opts.publishable && backend.name.startsWith("software")) {
+    console.error("error: --publishable refused: the software backend cannot " +
+      "draw Burmese glyphs (placeholder boxes" +
+      (opts.suppressPlaceholder ? ", here suppressed with no compositor" : "") +
+      "). Use render_burmese.py for a publishable master, or install " +
+      "the `canvas` package for real Canvas2D text.");
+    process.exit(1);
+  }
+  if (opts.rawStdout) {
+    const t0 = Date.now();
+    for (let i = 0; i < frames; i++) {
+      backend.ctx.beginFrame?.();
+      backend.ctx.save();
+      backend.ctx.scale(opts.width / SRC_W, opts.height / SRC_H);
+      drawFrame(opts.start + i / opts.fps, backend.ctx);
+      backend.ctx.restore();
+      if (!process.stdout.write(backend.frame()))
+        await new Promise(res => process.stdout.once("drain", res));
+    }
+    console.error(JSON.stringify({ rawStdout: true, backend: backend.name,
+      frames, fps: opts.fps, width: opts.width, height: opts.height,
+      startSec: opts.start,
+      elapsedSec: +((Date.now() - t0) / 1000).toFixed(2) }));
+    return;
+  }
   const args = ["-y", "-nostats", "-loglevel", "error",
     "-f", "rawvideo", "-pix_fmt", "rgba",
     "-s", `${opts.width}x${opts.height}`, "-r", String(opts.fps), "-i", "pipe:0"];
@@ -846,6 +1029,7 @@ async function main() {
   try {
     for (let i = 0; i < frames; i++) {
       const t = opts.start + i / opts.fps;
+      backend.ctx.beginFrame?.();
       backend.ctx.save();
       backend.ctx.scale(opts.width / SRC_W, opts.height / SRC_H);
       drawFrame(t, backend.ctx);

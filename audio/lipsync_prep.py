@@ -12,7 +12,10 @@ Drop in a WAV voice take, get back:
   * the mouth-shape timeline JSON from audio.lipsync, with the
     intake result embedded under "prep",
   * a segment timing CSV (start/end/duration/shape/frames/jaw)
-    for eyeballing against the take.
+    for eyeballing against the take,
+  * Blender exports from audio.lipsync_blender: a
+    ReplacementFaces schedule JSON (mouth_* variants, frame-grid
+    quantised) and a per-frame CSV with shape weights.
 
 Normalization uses ffmpeg when available (better resampling),
 otherwise a stdlib `wave` fallback with linear-interpolation
@@ -49,10 +52,11 @@ import sys
 import wave
 
 try:
-    from audio import lipsync
+    from audio import lipsync, lipsync_blender
 except ImportError:                       # run as a plain script
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import lipsync
+    import lipsync_blender
 
 TARGET_RATE = 16000
 TARGET_PEAK_DBFS = -3.0
@@ -357,8 +361,17 @@ def _write_csv(timeline: dict, path: str) -> None:
 
 def run_prep(path: str, out_dir: str | None = None,
              text: str | None = None, frame_ms: float = 40.0,
-             use_ffmpeg: bool = True) -> dict:
-    """Validate, normalize, lip-sync; return the full result dict."""
+             use_ffmpeg: bool = True, phonemes=None,
+             offset_ms: float = 0.0, coarticulation_ms: float = 60.0,
+             closure_max_ms: float = 120.0,
+             silence_closure_ms: float = 80.0,
+             min_hold_ms: float = 80.0, fps: float = 12.0) -> dict:
+    """Validate, normalize, lip-sync; return the full result dict.
+
+    Timing/coarticulation options pass through to lipsync.analyze;
+    fps is the Blender frame grid for the schedule/CSV exports
+    (12 = studio stop-motion rate).
+    """
     intake = validate_wav(path)
     out_dir = out_dir or os.path.dirname(os.path.abspath(path))
     os.makedirs(out_dir, exist_ok=True)
@@ -366,12 +379,18 @@ def run_prep(path: str, out_dir: str | None = None,
     working = os.path.join(out_dir, stem + "_16k_mono.wav")
     json_path = os.path.join(out_dir, stem + "_lipsync.json")
     csv_path = os.path.join(out_dir, stem + "_timing.csv")
+    blender_json = os.path.join(out_dir, stem + "_blender.json")
+    blender_csv = os.path.join(out_dir, stem + "_blender.csv")
 
     normalized = normalize_wav(path, working, intake["peak"],
                                use_ffmpeg=use_ffmpeg)
-    timeline = lipsync.analyze(lipsync.load_wav(working),
-                               frame_ms=frame_ms, text=text,
-                               source=path)
+    timeline = lipsync.analyze(
+        lipsync.load_wav(working), frame_ms=frame_ms, text=text,
+        phonemes=phonemes, source=path, offset_ms=offset_ms,
+        coarticulation_ms=coarticulation_ms,
+        closure_max_ms=closure_max_ms,
+        silence_closure_ms=silence_closure_ms,
+        min_hold_ms=min_hold_ms)
     timeline["prep"] = dict(intake=intake, normalized=normalized,
                             verdict=intake["verdict"],
                             note=("Intake PASS means usable input only; "
@@ -380,10 +399,15 @@ def run_prep(path: str, out_dir: str | None = None,
     with open(json_path, "w", encoding="utf-8") as fh:
         fh.write(json.dumps(timeline, ensure_ascii=False, indent=2) + "\n")
     _write_csv(timeline, csv_path)
+    blender = lipsync_blender.write_blender_json(
+        timeline, blender_json, fps=fps)
+    lipsync_blender.write_blender_csv(timeline, blender_csv, fps=fps)
     return dict(intake=intake, normalized=normalized,
                 verdict=intake["verdict"], timeline=timeline,
+                blender=blender,
                 outputs=dict(working_copy=working, json=json_path,
-                             csv=csv_path))
+                             csv=csv_path, blender_json=blender_json,
+                             blender_csv=blender_csv))
 
 
 def format_report(result: dict) -> str:
@@ -412,6 +436,11 @@ def format_report(result: dict) -> str:
         f"  shapes:    {counts}",
         f"  json:      {result['outputs']['json']}",
         f"  csv:       {result['outputs']['csv']}",
+        f"  blender:   {result['outputs']['blender_json']} + "
+        f"{result['outputs']['blender_csv']}",
+        "  variants:  "
+        + (", ".join(result['blender']['required_variants'])
+           or "(none -- all REST)"),
         f"VERDICT: {result['verdict']}"
         + (" -- usable take" if result["verdict"] == "PASS" else
            " -- usable, see WARN checks above"
@@ -434,7 +463,21 @@ def main(argv=None) -> int:
                     help="optional EN/Burmese hint text (the line read)")
     ap.add_argument("--text-file",
                     help="read hint text from file (UTF-8)")
+    ap.add_argument("--phonemes",
+                    help="optional ARPAbet hint list, e.g. 'HH AH L OW'")
     ap.add_argument("--frame-ms", type=float, default=40.0)
+    ap.add_argument("--offset-ms", type=float, default=0.0,
+                    help="shift timeline; positive = mouth later")
+    ap.add_argument("--coarticulation-ms", type=float, default=60.0,
+                    help="smoothing half-window (0 = hard shapes)")
+    ap.add_argument("--closure-max-ms", type=float, default=120.0,
+                    help="longest flanked gap read as MBP closure")
+    ap.add_argument("--silence-closure-ms", type=float, default=80.0,
+                    help="CLOSED beat at the start of a pause (0=off)")
+    ap.add_argument("--min-hold-ms", type=float, default=80.0,
+                    help="absorb vowel segments shorter than this")
+    ap.add_argument("--fps", type=float, default=12.0,
+                    help="Blender frame grid (default 12)")
     ap.add_argument("--no-ffmpeg", action="store_true",
                     help="force the stdlib wave normalization path")
     args = ap.parse_args(argv)
@@ -445,11 +488,17 @@ def main(argv=None) -> int:
                 text = fh.read().strip()
         result = run_prep(args.wav, out_dir=args.out_dir, text=text,
                           frame_ms=args.frame_ms,
-                          use_ffmpeg=not args.no_ffmpeg)
+                          use_ffmpeg=not args.no_ffmpeg,
+                          phonemes=args.phonemes,
+                          offset_ms=args.offset_ms,
+                          coarticulation_ms=args.coarticulation_ms,
+                          closure_max_ms=args.closure_max_ms,
+                          silence_closure_ms=args.silence_closure_ms,
+                          min_hold_ms=args.min_hold_ms, fps=args.fps)
     except PrepError as exc:
         print(f"FAIL: {exc}", file=sys.stderr)
         return 2
-    except OSError as exc:
+    except (OSError, ValueError) as exc:
         print(f"FAIL: {exc}", file=sys.stderr)
         return 2
     print(format_report(result))

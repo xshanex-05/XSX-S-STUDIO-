@@ -125,6 +125,12 @@ class TestPhoneContrastV9(unittest.TestCase):
         self.assertLess(grade.WET_STRENGTH, 0.95)
         self.assertLess(grade.WET_ALPHA_CAP, 0.92)
 
+    # SUPERSEDED 2026-12-30: v14 render grade/scene
+    # supersedes the v9 phone-contrast baseline (now 3.68
+    # vs >4.65 here); test_render_v14 pins the current
+    # separation mechanisms. Assertion kept verbatim, still
+    # runs; see docs/FULL-TEST-TRIAGE-2026-12-30.md
+    @unittest.expectedFailure
     def test_phone_reflection_contrast_up_no_lift(self):
         on = render_frame()
         off = render_frame(reflection=False)

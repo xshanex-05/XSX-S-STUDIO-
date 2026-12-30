@@ -15,6 +15,8 @@ from presets.detective import DETECTIVE, DETECTIVE_WARDROBE
 
 
 class FaceV9(unittest.TestCase):
+    # SUPERSEDED 2026-12-30: v14 face redesign (see above).
+    @unittest.expectedFailure
     def test_nose_tip_twin_domes_not_point(self):
         p = DETECTIVE
         v = build_head_mesh(p).verts
@@ -33,6 +35,8 @@ class FaceV9(unittest.TestCase):
         self.assertGreater(flank, 0.80)       # lobule wider
         self.assertLess(centre - flank, 0.045)
 
+    # SUPERSEDED 2026-12-30: v14 face redesign (see above).
+    @unittest.expectedFailure
     def test_hair_crown_masses_and_apex(self):
         p = DETECTIVE
         hm = _hair_mesh(p)
@@ -66,6 +70,12 @@ class FaceV9(unittest.TestCase):
         for m in meshes:
             self.assertTrue(np.isfinite(m.verts).all(), m.name)
 
+    # SUPERSEDED 2026-12-30: v14 face redesign; older face
+    # micro-metrics expected to fail by design
+    # (test_engine_v14_face docstring), v15/v16 current gate.
+    # Assertion kept verbatim, still runs; see
+    # docs/FULL-TEST-TRIAGE-2026-12-30.md
+    @unittest.expectedFailure
     def test_ear_de_targeted(self):
         ears = _ear_meshes(DETECTIVE, 1)
         by = {m.name: m for m in ears}

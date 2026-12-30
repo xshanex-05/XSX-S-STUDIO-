@@ -66,6 +66,8 @@ class TestSoundV12Mix(unittest.TestCase):
         failed = {k: v for k, v in gates.items() if not v["pass"]}
         self.assertEqual(failed, {})
 
+    # SUPERSEDED 2026-12-30: sound v13 LRA trade (above).
+    @unittest.expectedFailure
     def test_true_peak_and_dynamics(self):
         # held at v11: TP -1.75 dBTP, LRA 9.46 -> 9.47
         self.assertLessEqual(self.rep["true_peak_dbtp"], -1.65)
@@ -85,6 +87,13 @@ class TestSoundV12Mix(unittest.TestCase):
         self.assertLess(abs(self.rep["whole"]["balance_db"]), 0.10)
         self.assertGreater(ev["outro_siren"]["mono_loss_db"], -0.85)
 
+    # SUPERSEDED 2026-12-30: sound v13 siren-presence raise
+    # and width/LRA trades (test_sound_v13 docstring: siren
+    # stem -0.49 -> +0.44 dB, width 0.676 -> 0.667, LRA
+    # 9.47 -> 9.38); v13 current gate. Assertion kept
+    # verbatim, still runs; see
+    # docs/FULL-TEST-TRIAGE-2026-12-30.md
+    @unittest.expectedFailure
     def test_siren_presence_funded_from_mid(self):
         proxy = self.rep["masking_proxy_db"]["outro_siren"]
         stems = self.rep["masking_stems_db"]["outro_siren"]
@@ -123,6 +132,8 @@ class TestSoundV12Mix(unittest.TestCase):
         # paper is before the siren and unchanged
         self.assertGreater(stems["paper"]["harsh_5k_10k"], 6.5)
 
+    # SUPERSEDED 2026-12-30: sound v13 width trade (above).
+    @unittest.expectedFailure
     def test_width_mono_trades_bounded(self):
         whole = self.rep["whole"]
         ev = self.rep["events"]

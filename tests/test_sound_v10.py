@@ -99,6 +99,12 @@ class TestSoundV10Mix(unittest.TestCase):
         self.assertLess(rain["centroid_hz"], 2200)
         self.assertLess(rain["sub_share"], 0.040)
 
+    # SUPERSEDED 2026-12-30: sound v13 intentionally raises
+    # siren presence (stem -0.49 -> +0.44 dB, test_sound_v13
+    # docstring) past this older distant-siren bound; v13 is
+    # the current gate. Assertion kept verbatim, still runs;
+    # see docs/FULL-TEST-TRIAGE-2026-12-30.md
+    @unittest.expectedFailure
     def test_siren_presence_without_getting_near(self):
         proxy = self.rep["masking_proxy_db"]["outro_siren"]
         stems = self.rep["masking_stems_db"]["outro_siren"]
@@ -111,6 +117,9 @@ class TestSoundV10Mix(unittest.TestCase):
         self.assertLess(proxy["presence_2k_5k"], -1.0)
         self.assertLess(proxy["harsh_5k_10k"], -1.0)
 
+    # SUPERSEDED 2026-12-30: sound v13 width/LRA trades
+    # (test_sound_v13 docstring), v13 current gate.
+    @unittest.expectedFailure
     def test_width_kept_mono_moved_not_lost(self):
         whole = self.rep["whole"]
         ev = self.rep["events"]

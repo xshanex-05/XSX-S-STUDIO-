@@ -82,6 +82,13 @@ class TestSoundV8Mix(unittest.TestCase):
         self.assertLess(abs(ev["paper"]["balance_db"]), 0.30)
         self.assertLess(abs(self.rep["whole"]["balance_db"]), 0.20)
 
+    # SUPERSEDED 2026-12-30: sound v13 intentionally raises
+    # siren presence (stem -0.49 -> +0.44 dB, test_sound_v13
+    # docstring) past this older distant-siren bound
+    # (presence proxy now -0.66, bound < -1.0); v13 current
+    # gate. Assertion kept verbatim, still runs; see
+    # docs/FULL-TEST-TRIAGE-2026-12-30.md
+    @unittest.expectedFailure
     def test_siren_presence_without_shouting(self):
         proxy = self.rep["masking_proxy_db"]["outro_siren"]
         stems = self.rep["masking_stems_db"]["outro_siren"]

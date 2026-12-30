@@ -106,6 +106,12 @@ class TestCostV10(unittest.TestCase):
 
 
 class TestDorsalAnatomyV10(unittest.TestCase):
+    # SUPERSEDED 2026-12-30: hands v14/v15 redesign
+    # (test_hands_v14/v15 docstrings: thicker digits, tendon
+    # ridges cut, envelope intentionally not byte-identical);
+    # v15/v16 current gate. Assertion kept verbatim, still
+    # runs; see docs/FULL-TEST-TRIAGE-2026-12-30.md
+    @unittest.expectedFailure
     def test_eminence_shoulders_and_valleys(self):
         for grip in (0.05, 1.0):
             meshes = _hand(np.zeros(3), FWD, 1, SKIN, grip=grip)
@@ -141,6 +147,8 @@ class TestDorsalAnatomyV10(unittest.TestCase):
 
 
 class TestFingerLobesV10(unittest.TestCase):
+    # SUPERSEDED 2026-12-30: hands v14/v15 redesign (above).
+    @unittest.expectedFailure
     def test_segment_taper_and_crease_constriction(self):
         meshes = _hand(np.zeros(3), FWD, 1, SKIN, grip=0.05)
         for finger in [m for m in meshes if m.name == "finger"]:
@@ -190,6 +198,10 @@ class TestFingerLobesV10(unittest.TestCase):
 
 
 class TestEnvelopeIdenticalV10(unittest.TestCase):
+    # SUPERSEDED 2026-12-30: hands v14 intentionally leaves
+    # the legacy skeletal envelope path (test_hands_v14
+    # docstring), so the pre-v14 hash cannot hold.
+    @unittest.expectedFailure
     def test_envelope_grip_byte_identical(self):
         meshes = _envelope_grip_meshes(np.zeros(3), SKIN,
                                        tightness=0.85)

@@ -49,19 +49,44 @@ node render.mjs --start 41.5 --duration 2 --fps 12 \
 ```
 
 Options: `--duration --fps --width --height --out --audio --start
---crf --preset --software`. Progress goes to stderr; the output is
-validated with ffprobe (codec, size, fps, frame count, duration)
-before success is reported.
+--crf --preset --software --raw-stdout --suppress-placeholder
+--publishable`. Progress goes to stderr; the output is validated with
+ffprobe (codec, size, fps, frame count, container duration and
+video-stream duration checked independently) before success is
+reported. `--publishable` refuses the placeholder software backend.
 
 Backend: the `canvas` npm package if installed, otherwise a built-in
 pure-JS software rasterizer. Honest limitation of the software
 backend: it has no font rasterizer, so Latin text uses a built-in
 stroke font and Burmese captions are drawn as outlined placeholder
-boxes at the right position and size, not readable glyphs. For a
-publishable master with real Burmese captions, install `canvas`
-(with a Myanmar font such as Noto Sans Myanmar on the system) or
-capture frames from `index.html` in a browser. A full-length
-full-size software render is slow; use lower fps/size for previews.
+boxes at the right position and size, not readable glyphs. A
+full-length full-size software render is slow; use lower fps/size for
+previews, or the chunked Burmese pipeline below.
+
+## Publishable Burmese render
+
+`render_burmese.py` is the publishable master path, no browser and no
+node-canvas needed: `render.mjs --raw-stdout --suppress-placeholder`
+renders the scene, PIL + libraqm shapes and composites the genuine
+Burmese captions and letter text (Noto Sans Myanmar Bold, solid
+white), ffmpeg encodes. Caption text/timings are parsed from
+`script.js` (`CAPS`/`BEAT_START`/`DURATION`) so they cannot drift.
+Timeline segments render in parallel (`--chunks`, default up to 4)
+and concatenate losslessly; the result is ffprobe-validated the same
+way. It fails loudly if Pillow lacks raqm or no Myanmar font is found
+(`--font` / `$XSX_MYANMAR_FONT` to override).
+
+```sh
+python3 render_burmese.py --publishable --out part1-burmese.mp4
+python3 render_burmese.py --audio voice.wav --out part1-burmese.mp4
+python3 render_burmese.py --start 27 --duration 3 --fps 30 \
+  --width 540 --height 960 --out /tmp/preview.mp4
+```
+
+`package.json` is metadata/scripts only (no dependencies, and no
+`"type": "module"` on purpose: `script.js` uses CommonJS exports that
+`render.mjs` imports). Covered by
+`tests/test_part1_burmese_render.py`.
 
 Parallax scroll is `scrollAt(t)`: 24px/s, 74px/s during the chase
 (42.2-51.8s), integrated analytically so it never jumps at a beat

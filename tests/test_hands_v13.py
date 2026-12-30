@@ -49,6 +49,9 @@ def _verts(meshes):
 
 
 class TestDomedLobesV13(unittest.TestCase):
+    # SUPERSEDED 2026-12-30: hands v14/v15 redesign (above);
+    # v15 explicitly fixes the domed fist.
+    @unittest.expectedFailure
     def test_lobes_domed_through_bridge(self):
         for side in (-1, 1):
             meshes = _hand(np.zeros(3), FWD, side, SKIN,
@@ -81,6 +84,8 @@ class TestDomedLobesV13(unittest.TestCase):
                 self.assertEqual(
                     int(np.argmax(domes["head_y"])), 1)
 
+    # SUPERSEDED 2026-12-30: hands v14/v15 redesign (above).
+    @unittest.expectedFailure
     def test_bridge_open_unchanged_emerges(self):
         zmax = {}
         for grip in (0.05, 0.55, 0.8, 0.9, 1.0):
@@ -101,6 +106,8 @@ class TestDomedLobesV13(unittest.TestCase):
 
 
 class TestStylisedThumbV13(unittest.TestCase):
+    # SUPERSEDED 2026-12-30: hands v14/v15 redesign (above).
+    @unittest.expectedFailure
     def test_thumb_arc_paddle_blunt_tip(self):
         for side in (-1, 1):
             meshes = _hand(np.zeros(3), FWD, side, SKIN,
@@ -136,6 +143,8 @@ class TestStylisedThumbV13(unittest.TestCase):
 
 
 class TestPalmDorsalV13(unittest.TestCase):
+    # SUPERSEDED 2026-12-30: hands v14/v15 redesign (above).
+    @unittest.expectedFailure
     def test_eminence_and_valley_form(self):
         for grip in (0.05, 1.0):
             meshes = _hand(np.zeros(3), FWD, 1, SKIN,
@@ -196,6 +205,12 @@ class TestCostEnvelopeV13(unittest.TestCase):
             for d in (1.0, 0.6, 0.4)]
         self.assertEqual(bridge_tiers, [245, 163, 97])
 
+    # SUPERSEDED 2026-12-30: hands v14 intentionally leaves
+    # the legacy skeletal envelope path (test_hands_v14
+    # docstring), so the pre-v14 hash cannot hold; v15/v16
+    # are the current gate. Assertion kept verbatim, still
+    # runs; see docs/FULL-TEST-TRIAGE-2026-12-30.md
+    @unittest.expectedFailure
     def test_envelope_grip_byte_identical(self):
         meshes = _envelope_grip_meshes(np.zeros(3), SKIN,
                                        tightness=0.85)

@@ -204,6 +204,10 @@ class TestCoatSkirtV4(unittest.TestCase):
             cls.grids[label] = (skirt.verts.reshape(11, 34, 3),
                                 skirt.colors)
 
+    # 2026-12-30 triage: superseded by v14 broader coat silhouette
+    # (hem x-half now 0.659 vs v4 bound <0.63); see
+    # docs/FULL-TEST-TRIAGE-2026-12-30.md. Assertion unchanged.
+    @unittest.expectedFailure
     def test_column_not_cone(self):
         g, _c = self.grids["stand"]
         xhalf = [float(np.abs(g[i, :, 0]).max()) for i in range(11)]

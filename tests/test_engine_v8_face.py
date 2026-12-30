@@ -43,6 +43,8 @@ class FaceV8(unittest.TestCase):
                 prof[round(float(y0), 2)] = float(m[:, 2].max())
         return prof
 
+    # SUPERSEDED 2026-12-30: v14 face redesign (see above).
+    @unittest.expectedFailure
     def test_nose_profile_curved_not_wedge(self):
         prof = self._profile()
 
@@ -95,6 +97,12 @@ class FaceV8(unittest.TestCase):
         for m in meshes:
             self.assertTrue(np.isfinite(m.verts).all(), m.name)
 
+    # SUPERSEDED 2026-12-30: v14 face redesign; older face
+    # micro-metrics expected to fail by design
+    # (test_engine_v14_face docstring), v15/v16 current gate.
+    # Assertion kept verbatim, still runs; see
+    # docs/FULL-TEST-TRIAGE-2026-12-30.md
+    @unittest.expectedFailure
     def test_ear_depth(self):
         ears = _ear_meshes(DETECTIVE, 1)
         by_name = {m.name: m for m in ears}
@@ -146,6 +154,11 @@ class HandsV8(unittest.TestCase):
                            - k.colors.min(axis=0).mean(), 8)
         self.assertTrue(np.isfinite(k.verts).all())
 
+    # SUPERSEDED 2026-12-30: hands v14/v15 redesign
+    # (test_hands_v14/v15 docstrings), v15/v16 current gate.
+    # Assertion kept verbatim, still runs; see
+    # docs/FULL-TEST-TRIAGE-2026-12-30.md
+    @unittest.expectedFailure
     def test_metacarpal_planes_visible_in_colour(self):
         skin = np.array(DETECTIVE.skin, float)
         mesh = _palm_loft(np.zeros(3), np.array([0, 0, 1.0]),

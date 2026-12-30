@@ -77,6 +77,12 @@ class TestSoundV7Mix(unittest.TestCase):
         self.assertGreater(
             stems["footsteps_min"]["presence_2k_5k"], 0.0)
 
+    # SUPERSEDED 2026-12-30: sound v13 intentionally raises
+    # siren presence (stem -0.49 -> +0.44 dB, test_sound_v13
+    # docstring) past this older distant-siren bound; v13 is
+    # the current gate. Assertion kept verbatim, still runs;
+    # see docs/FULL-TEST-TRIAGE-2026-12-30.md
+    @unittest.expectedFailure
     def test_siren_balance(self):
         proxy = self.rep["masking_proxy_db"]["outro_siren"]
         stems = self.rep["masking_stems_db"]["outro_siren"]

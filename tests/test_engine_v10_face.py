@@ -15,6 +15,8 @@ from presets.detective import DETECTIVE, DETECTIVE_WARDROBE
 
 
 class NoseV10(unittest.TestCase):
+    # SUPERSEDED 2026-12-30: v14 face redesign (see above).
+    @unittest.expectedFailure
     def test_tdp_domes_are_highest_not_centreline(self):
         p = DETECTIVE
         v = build_head_mesh(p).verts
@@ -47,6 +49,8 @@ class NoseV10(unittest.TestCase):
 
 
 class HairV10(unittest.TestCase):
+    # SUPERSEDED 2026-12-30: v14 face redesign (see above).
+    @unittest.expectedFailure
     def test_crown_colour_striping_down(self):
         hm = _hair_mesh(DETECTIVE)
         hv, hc = hm.verts, hm.colors
@@ -68,6 +72,8 @@ class HairV10(unittest.TestCase):
         front = edge[edge[:, 2] > 0.45]
         self.assertGreater(float(front[:, 1].std()), 0.064)
 
+    # SUPERSEDED 2026-12-30: v14 face redesign (see above).
+    @unittest.expectedFailure
     def test_locks_are_clumps_not_slashes(self):
         locks = _hair_locks(DETECTIVE)
         # v9: 19 locks; v10: 24 (wide underlayer added)
@@ -104,6 +110,12 @@ class HairV10(unittest.TestCase):
 
 
 class EarV10(unittest.TestCase):
+    # SUPERSEDED 2026-12-30: v14 face redesign; older face
+    # micro-metrics expected to fail by design
+    # (test_engine_v14_face docstring), v15/v16 current gate.
+    # Assertion kept verbatim, still runs; see
+    # docs/FULL-TEST-TRIAGE-2026-12-30.md
+    @unittest.expectedFailure
     def test_ear_cup_renders_and_de_ringed(self):
         ears = _ear_meshes(DETECTIVE, 1)
         by = {m.name: m for m in ears}

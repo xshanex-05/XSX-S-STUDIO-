@@ -75,6 +75,12 @@ class TestFreeHandV14(unittest.TestCase):
 
 
 class TestEnvelopeV14(unittest.TestCase):
+    # SUPERSEDED 2026-12-30: v15 fixes the v14 sausage
+    # envelope fingers (test_hands_v15 docstring), moving
+    # max finger spacing 0.0676 past this v14 bound (<0.067);
+    # v15/v16 current gate. Assertion kept verbatim, still
+    # runs; see docs/FULL-TEST-TRIAGE-2026-12-30.md
+    @unittest.expectedFailure
     def test_fingers_touch_thicker_thumb(self):
         m = envelope_metrics()
         self.assertTrue(m["finite"])

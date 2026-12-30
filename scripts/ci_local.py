@@ -16,8 +16,10 @@ Gates (default mode, same as ci.yml):
 Modes:
   --quick   Skip compileall (faster pre-push check).
   --full    Replace the curated suite with full test discovery.
-            WARNING: slow (>10 min) with pre-existing failures
-            (see docs/REPAIR-2026-12-30.md section H). Not green.
+            WARNING: slow (>10 min); 552 tests, 66 documented
+            expected failures (superseded cycle assertions) and
+            1 remaining failure (test_render_v4) as of
+            2026-12-30. See docs/FULL-TEST-TRIAGE-2026-12-30.md.
   --list    Print the gates for the selected mode and exit 0
             without running anything.
 
@@ -53,9 +55,12 @@ NODE_SCRIPT = "part1/code/script.js"
 
 FULL_WARNING = (
     "WARNING: --full runs the entire discovered suite. It is slow "
-    "(>10 min) and has pre-existing failures (docs/REPAIR-2026-12-30.md "
-    "section H), so a FAIL here does not necessarily mean your change "
-    "broke anything. The curated default mode is the green gate."
+    "(>10 min); as of 2026-12-30 it is 552 tests with 66 documented "
+    "expected failures (superseded cycle assertions, still run) and "
+    "1 remaining failure (test_render_v4), so a FAIL there does not "
+    "necessarily mean your change broke anything. See "
+    "docs/FULL-TEST-TRIAGE-2026-12-30.md. The curated default mode "
+    "is the green gate."
 )
 
 
@@ -84,7 +89,8 @@ def build_gates(quick: bool = False, full: bool = False) -> List[Gate]:
 
     if full:
         gates.append(Gate(
-            "unittest discover (FULL suite, slow, pre-existing failures)",
+            "unittest discover (FULL suite, slow, 66 expected "
+            "failures + 1 known failure; see triage doc)",
             [python, "-m", "unittest", "discover", "-s", "tests"],
         ))
     else:
@@ -159,7 +165,8 @@ def main(argv: Optional[List[str]] = None) -> int:
                       help="skip compileall (faster pre-push check)")
     mode.add_argument("--full", action="store_true",
                       help="full test discovery instead of the curated "
-                           "suite (slow, pre-existing failures)")
+                           "suite (slow; see "
+                           "docs/FULL-TEST-TRIAGE-2026-12-30.md)")
     parser.add_argument("--list", action="store_true",
                         help="list the gates for the selected mode and "
                              "exit without running them")

@@ -56,6 +56,8 @@ def _mcp_overlap(meshes):
 
 
 class TestOpenFingersV11(unittest.TestCase):
+    # SUPERSEDED 2026-12-30: hands v14/v15 redesign (above).
+    @unittest.expectedFailure
     def test_fingers_thicker_across_full(self):
         for side in (-1, 1):
             meshes = _hand(np.zeros(3), FWD, side, SKIN,
@@ -85,6 +87,8 @@ class TestOpenFingersV11(unittest.TestCase):
                 self.assertLess(
                     p["pip_constriction_width"], 0.97)
 
+    # SUPERSEDED 2026-12-30: hands v14/v15 redesign (above).
+    @unittest.expectedFailure
     def test_open_gap_narrower_not_merged(self):
         meshes = _hand(np.zeros(3), FWD, 1, SKIN, grip=0.05)
         profs = [_finger_open(f) for f in meshes
@@ -104,6 +108,8 @@ class TestOpenFingersV11(unittest.TestCase):
 
 
 class TestFistLobesV11(unittest.TestCase):
+    # SUPERSEDED 2026-12-30: hands v14/v15 redesign (above).
+    @unittest.expectedFailure
     def test_mcp_arc_merged_less_toe(self):
         for side in (-1, 1):
             meshes = _hand(np.zeros(3), FWD, side, SKIN,
@@ -119,6 +125,8 @@ class TestFistLobesV11(unittest.TestCase):
                 protrusion,
                 0.65 * V10["fist_mcp_distal_protrusion"])
 
+    # SUPERSEDED 2026-12-30: hands v14/v15 redesign (above).
+    @unittest.expectedFailure
     def test_pip_dip_ridge_not_plate(self):
         for grip in (0.05, 1.0):
             meshes = _hand(np.zeros(3), FWD, 1, SKIN, grip=grip)
@@ -183,6 +191,12 @@ class TestCostEnvelopeV11(unittest.TestCase):
         self.assertLess(tiers[0.6], 0.82 * tiers[1.0])
         self.assertLess(tiers[0.4], 0.65 * tiers[1.0])
 
+    # SUPERSEDED 2026-12-30: hands v14 intentionally leaves
+    # the legacy skeletal envelope path (test_hands_v14
+    # docstring), so the pre-v14 hash cannot hold; v15/v16
+    # are the current gate. Assertion kept verbatim, still
+    # runs; see docs/FULL-TEST-TRIAGE-2026-12-30.md
+    @unittest.expectedFailure
     def test_envelope_grip_byte_identical(self):
         meshes = _envelope_grip_meshes(np.zeros(3), SKIN,
                                        tightness=0.85)

@@ -89,6 +89,10 @@ class TestSoundV9Mix(unittest.TestCase):
         self.assertGreaterEqual(self.rep["lra_lu"], 9.35)
         self.assertLessEqual(self.rep["lra_lu"], 11.0)
 
+    # SUPERSEDED 2026-12-30: sound v13 width trade
+    # (0.676 -> 0.667, test_sound_v13 docstring) crosses
+    # this >=0.67 bound; v13 current gate.
+    @unittest.expectedFailure
     def test_width_restored_mono_bounded(self):
         whole = self.rep["whole"]
         # v8 width 0.660, v7 0.695
@@ -105,6 +109,13 @@ class TestSoundV9Mix(unittest.TestCase):
         self.assertGreater(ev["train_pass"]["mono_loss_db"], -1.95)
         self.assertGreater(ev["thunder"]["mono_loss_db"], -2.2)
 
+    # SUPERSEDED 2026-12-30: sound v13 intentionally raises
+    # siren presence (stem -0.49 -> +0.44 dB, test_sound_v13
+    # docstring) past this older distant-siren bound
+    # (presence proxy now -0.66, bound < -1.0); v13 current
+    # gate. Assertion kept verbatim, still runs; see
+    # docs/FULL-TEST-TRIAGE-2026-12-30.md
+    @unittest.expectedFailure
     def test_siren_stem_audibility(self):
         proxy = self.rep["masking_proxy_db"]["outro_siren"]
         stems = self.rep["masking_stems_db"]["outro_siren"]

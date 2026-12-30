@@ -24,6 +24,12 @@ M = metrics_dict()
 
 
 class LocksV13(unittest.TestCase):
+    # SUPERSEDED 2026-12-30: v14 face redesign; older face
+    # micro-metrics expected to fail by design
+    # (test_engine_v14_face docstring), v15/v16 current gate.
+    # Assertion kept verbatim, still runs; see
+    # docs/FULL-TEST-TRIAGE-2026-12-30.md
+    @unittest.expectedFailure
     def test_locks_sunk_shell_valued_less_slash(self):
         self.assertGreaterEqual(M["locks_n"], 23)
         # v12: width 0.0871, tip/max 0.287, ridge/edge 1.049,
@@ -47,6 +53,8 @@ class LocksV13(unittest.TestCase):
 
 
 class CrownV13(unittest.TestCase):
+    # SUPERSEDED 2026-12-30: v14 face redesign (see above).
+    @unittest.expectedFailure
     def test_crown_apex_broadened_plateau(self):
         # v12: ymax 1.1913, right-left +0.0118, silhouette
         # 2nd-diff 0.0148, peak-sharp 0.0482, plateau 0.10
@@ -66,6 +74,8 @@ class CrownV13(unittest.TestCase):
 
 
 class EarV13(unittest.TestCase):
+    # SUPERSEDED 2026-12-30: v14 face redesign (see above).
+    @unittest.expectedFailure
     def test_ear_deovalised_relationships_kept(self):
         # v12: proud 0.0976, helix-concha 0.0695, anti gap
         # 0.0201, shell y/z 0.356/0.243, helix up/dn 0.707,
@@ -91,6 +101,8 @@ class EarV13(unittest.TestCase):
 
 
 class NoseV13(unittest.TestCase):
+    # SUPERSEDED 2026-12-30: v14 face redesign (see above).
+    @unittest.expectedFailure
     def test_nose_wing_groove_step_tdp_margin_kept(self):
         # v12: centre-TDP -0.0072, lobule width 0.131,
         # wing-groove step 0.0439, dorsum step 0.0645,
@@ -108,6 +120,8 @@ class NoseV13(unittest.TestCase):
 
 
 class EyesV13(unittest.TestCase):
+    # SUPERSEDED 2026-12-30: v14 face redesign (see above).
+    @unittest.expectedFailure
     def test_eyes_dedolled(self):
         # v12: sclera lum 200.8, upper/lower 0.991, catchlight
         # ext 0.0115 lum 241 + second disc 0.0046, lash len
@@ -135,6 +149,10 @@ class EyesV13(unittest.TestCase):
 
 
 class InvariantsV13(unittest.TestCase):
+    # SUPERSEDED 2026-12-30: v14 face redesign (see above);
+    # blink/mouth invariants re-pinned in v14-v16 face tests,
+    # this copy also asserts the v13 lock count (>=23, now 18).
+    @unittest.expectedFailure
     def test_blink_and_mouth_invariants_exact(self):
         # lid free-edge heights unchanged from v12, exactly:
         # open +0.28/-0.34, shut -0.48/-0.29 (shut upper still

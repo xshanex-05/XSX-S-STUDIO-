@@ -1,11 +1,23 @@
 # Lip-sync owner take — recording guide
 
 **Honest status first:** lip-sync has only synthetic-tone tests so far
-(7 in `tests/test_lipsync.py`, plus intake tests in
-`tests/test_lipsync_prep.py`). No real voice has been run through it.
-Nobody can claim the lip-sync works until your take below is recorded,
-run through the prep CLI, and reviewed at phone size. This doc exists
-so that moment is drop-in, not a research project.
+(23 in `tests/test_lipsync.py`, 14 intake/export tests in
+`tests/test_lipsync_prep.py`). No real voice has been run through it,
+and no `mouth_*` replacement-face variants are sculpted yet.
+**AUDIO NOT VERIFIED** — every timeline/export carries
+`audio_verified: false`. Nobody can claim the lip-sync works until
+your take below is recorded, run through the prep CLI, rendered on
+the character, and reviewed at phone size. This doc exists so that
+moment is drop-in, not a research project.
+
+What is ready: intake validation/normalisation, the shape timeline
+(REST/CLOSED/MBP/A/E/I/O/U/FV, coarticulation weights, timing
+offset), Burmese-cluster + English + ARPAbet hint mapping, and a
+Blender adapter (`audio/lipsync_blender.py`) that turns a timeline
+into a `handmade_system.ReplacementFaces` schedule + per-frame CSV.
+What is blocked on you: the two voice takes below. What is blocked
+on sculpting: the `mouth_a` … `mouth_fv` variants the schedule
+names (the report lists exactly which ones a take needs).
 
 ## The two lines
 
@@ -68,16 +80,29 @@ python3 -m audio.lipsync_prep audio/owner_takes/owner_take_en.wav \
 The `--text` is the exact line you read; it hints the mouth-shape
 order while the audio decides timing. Leave it off and the shapes
 come from the audio alone — running both ways is a useful comparison.
+(A hand-written ARPAbet list works too: `--phonemes "HH AH L OW"`,
+instead of `--text`, never both.)
+
+Timing knobs, all optional, defaults in brackets:
+`--offset-ms` [0] shifts the mouth later (+) or earlier (−) against
+picture — the first thing to try if closures land late/early;
+`--fps` [12] is the Blender frame grid for the schedule/CSV;
+`--coarticulation-ms` [60] smoothing half-window (0 = hard shapes);
+`--closure-max-ms` [120] longest gap still read as an MBP closure;
+`--silence-closure-ms` [80] CLOSED beat when a pause starts;
+`--min-hold-ms` [80] shortest vowel segment kept.
 
 ## What you get
 
-Beside each take, three new files:
+Beside each take, five new files:
 
 | File | What it is |
 |---|---|
 | `owner_take_my_16k_mono.wav` | Working copy: mono, 16 kHz, peak-normalized to −3 dBFS. Analysis only — final short audio still uses your original. |
-| `owner_take_my_lipsync.json` | Mouth-shape timeline (40 ms frames + segments), intake result embedded under `prep`. |
+| `owner_take_my_lipsync.json` | Mouth-shape timeline (40 ms frames + segments + coarticulation weights + config), intake result embedded under `prep`, `audio_verified: false`. |
 | `owner_take_my_timing.csv` | Segment timing table: start/end/duration/shape/frames/mean jaw — eyeball it against the take. |
+| `owner_take_my_blender.json` | ReplacementFaces schedule (`mouth_*` variants, snapped to the `--fps` grid; REST = neutral original mouth) + per-frame rows + `required_variants`. |
+| `owner_take_my_blender.csv` | One row per Blender frame: frame/t/shape/variant/jaw/round/width + a weight column per shape, for shape-key drivers or spreadsheet checks. |
 
 And a printed intake report ending in a verdict:
 
@@ -102,15 +127,52 @@ XSX lip-sync intake
   checks:
     [PASS] duration: 3.42s
     ...
+  blender:   audio/owner_takes/owner_take_my_blender.json + ..._blender.csv
+  variants:  mouth_a, mouth_closed, mouth_e, mouth_mbp, ...
 VERDICT: PASS -- usable take
 ```
 
 ## After PASS
 
 PASS means the *input* is usable. It does not mean the mouth looks
-right. Next step is rendering the timeline on the character and
-judging it at phone size against your voice — closures on မ/ပ/b/p,
-round lips on the ော/ူ/oo sounds, no jaw flapping during pauses. Only
-after that review can anyone say the lip-sync works, and the heuristic
-limits in `audio/lipsync.py` (not phoneme recognition, text hints
-spread evenly over voiced frames) stay on the record either way.
+right. Next steps, in order:
+
+1. Sculpt/register the variants named in the report's `variants:`
+   line (one mouth per shape, each hiding the neutral `mouth`
+   group). Until then the schedule names mouths that do not exist,
+   and ReplacementFaces would show the neutral mouth for those
+   beats — the adapter reports them as `missing_variants` instead
+   of hiding that.
+2. In Blender, attach the timeline (repo root + `blender/` on
+   `sys.path`):
+
+   ```python
+   import json, sys
+   sys.path.insert(0, "/path/to/xsx-studio")
+   sys.path.insert(0, "/path/to/xsx-studio/blender")
+   import handmade_system as H
+   from audio.lipsync_blender import apply_to_replacement_faces
+
+   faces = H.ReplacementFaces({"mouth": [mouth_obj]})
+   faces.add_variant("mouth_a", [mouth_a_obj], hides=["mouth"])
+   # ... one add_variant per required variant ...
+   timeline = json.load(open("audio/owner_takes/owner_take_my_lipsync.json"))
+   report = apply_to_replacement_faces(faces, timeline, fps=12)
+   assert not report["missing_variants"], report["missing_variants"]
+   # per frame, as in leap2_firstlight: faces.apply(t, frame)
+   ```
+
+   Or adapt an existing timeline without re-running prep:
+   `python3 -m audio.lipsync_blender owner_take_my_lipsync.json
+   --fps 12 --out-json x_blender.json --out-csv x_blender.csv`
+   (`--offset-ms` there shifts the schedule only).
+3. Render and judge at phone size against your voice — closures on
+   မ/ပ/b/p, round lips on the ော/ူ/oo sounds, FV on f/v, mouth shut
+   (CLOSED) then relaxed (REST) in pauses, no jaw flapping. If
+   everything is uniformly early/late, re-run prep with
+   `--offset-ms` (±40 ms steps) before touching anything else.
+
+Only after that review can anyone say the lip-sync works, and the
+heuristic limits in `audio/lipsync.py` (not phoneme recognition,
+text hints spread evenly over voiced frames) stay on the record
+either way.
