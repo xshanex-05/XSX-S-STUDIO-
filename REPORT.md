@@ -442,3 +442,35 @@ kneel/reach/grip, practical lantern light awakens, hero raise.
 - Contact sheets inspected: story reads beginning->hero; weaknesses pine
   canopy blobs, apron white blob, soft full-size. No visual approval claimed.
 - Local CI PASS (19 modules). GitHub Actions still NOT operational (403).
+
+## 12. Lantern Keeper v2 — value-depth + lantern practical leap (2026-12-31)
+Owner order: bigger/heavier than yesterday, full two-mode v2 render.
+One art-direction leap on the same scene/performance (v1 outputs untouched):
+- `blender/lantern_keeper_v2.py`: forest recedes in three value layers
+  (back indigo-teal silhouettes pushed back + canopies shrunk, mid deep
+  teal, foreground near-black framing moved outward), brighter blue-hour
+  sky so moon/stars/hut window read, hut stepped out from behind the mid
+  pine with darker walls, ground darker/cooler, path stones lighter so
+  they catch light, puddles darker. Lantern glass emission capped
+  deep-amber (no longer clips to a white box); practical light 26 -> 62
+  so warm light pools on face/dress/ground. Hero camera pulls back so
+  girl + fox + raised lantern all stay in frame (v1 cropped the fox).
+  In-scene fresnel halo tested twice (hard ring, opaque balloon) and
+  rejected/hidden; glow is post bloom instead.
+- `blender/lantern_keeper_v2_post.py`: warm-bright PIL bloom (only
+  lantern/window pixels glow), encode, phone-390 contact sheets and
+  v1-vs-v2 hero pairs. `tests/test_lantern_keeper_v2.py` 3 tests OK
+  (import safety AST + bloom behaviour). Local CI PASS (19 modules).
+- Outputs local `lantern-keeper/v2/`: lantern-keeper-v2-stop.mp4
+  (144 unique poses on twos) and lantern-keeper-v2-smooth.mp4
+  (288 frames), both 12.000s, 288 frames, 24fps, encoded 720x1280
+  from native 360x640 Cycles 2spp+OIDN (labelled upscale, NOT native
+  1080x1920), v1 synthesized score reused, not ear-verified.
+  SHA256 stop 7e0016be..., smooth 5b39cd2b... ffprobe JSON beside videos.
+- Phone-size QC (contact + v1-vs-v2 hero pair): lantern amber with
+  frame/handle visible, warm face, full fox, hut window + stars + moon
+  separated, canopy no longer one flat teal mass. Honest remaining
+  weaknesses: canopy tiers still read as dark felt blobs/clouds at the
+  top of frame, apron white blob unchanged, path stones still disc-like,
+  close-up face hotspot at the glow beat, soft at full size.
+  No visual approval claimed; owner/GPTWeb verdict pending.

@@ -147,3 +147,15 @@ Entry point for reviewers: `REPORT.md`
   Encoded 720x1280 from native 360x640, labelled upscale (not native
   1080x1920). No approval claimed; owner/GPTWeb verdict pending.
   Local commit `6457143`, pushed to GitHub `main` as snapshot `a5f3042`.
+
+- 2026-12-31 Lantern Keeper v2: owner ordered bigger/heavier, full
+  two-mode render done (stop on twos + smooth, 12.000s each, native
+  360x640 labelled upscale to 720x1280, v1 score reused not
+  ear-verified). One leap: three value layers of forest + brighter
+  blue-hour sky (moon/stars/hut read), lantern glass capped amber with
+  practical light 26 -> 62 + post bloom (in-scene halo rejected),
+  hero pull-back keeps fox in frame. Code blender/lantern_keeper_v2.py
+  + lantern_keeper_v2_post.py, tests 3 OK, local CI PASS. Outputs in
+  lantern-keeper/v2/ local-only, v1 untouched. Remaining weakness:
+  canopy still felt blobs, apron blob, disc path stones. No approval
+  claimed; owner/GPTWeb verdict pending. See REPORT.md section 12.
