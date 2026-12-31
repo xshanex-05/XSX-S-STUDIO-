@@ -612,3 +612,19 @@ camera cropping planting/bloom beats re-rendered) and honest
 rubric in `docs/VISUAL-QUALITY-STUDY.md`: author score ~7.9/10
 at phone size, finish/polish limiting. Status: IMPLEMENTED —
 VISUAL VALIDATION PENDING. Owner/GPTWeb verdict decides.
+
+### Clockwork Garden smooth + branch push (2026-12-31 evening)
+
+Smooth profile rendered: native 480x854 (not upscaled), 16.000s,
+24fps, 384 unique frames, H.264 + AAC 48kHz, 4,026,376 bytes,
+SHA256 7b39c66c...84445, ffprobe evidence ok. Samples matched to
+stop render (8/6/3 adaptive + OIDN). Zero consecutive duplicates,
+zero frames identical to stop-held frames. Local only:
+clockwork-garden/clockwork-garden-smooth.mp4 + evidence JSON +
+contact-stop-vs-smooth-phone390.png. Score reused, not ear-verified.
+
+Branch `feature/cinematic-rebuild` pushed to GitHub as snapshot
+commit da1a1c1 (18 files, read-back blob SHAs match local 57594a4),
+based on feature/animation-engine-v3 99b15e9. Main untouched
+(9ecdba7), not merged, nothing published. Status remains
+IMPLEMENTED — VISUAL VALIDATION PENDING.

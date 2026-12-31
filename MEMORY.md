@@ -177,3 +177,9 @@ Entry point for reviewers: `REPORT.md`
   lantern-keeper/v3/, native 360x640 labelled upscale. Blender
   integration test 17 checks PASS; curated CI 22 modules/367 tests
   PASS. No approval claimed. See REPORT.md section 13.
+
+- 2026-12-31 evening: Clockwork Garden smooth version rendered
+  (native 480x854, 16s, 384 unique frames, local only) and branch
+  feature/cinematic-rebuild pushed to GitHub snapshot da1a1c1,
+  read-back verified, main untouched, not merged/published.
+  Owner/GPTWeb verdict still pending. See REPORT.md §14 addendum.
