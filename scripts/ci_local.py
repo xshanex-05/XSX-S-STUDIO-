@@ -67,6 +67,8 @@ CURATED_TESTS = [
     "tests.test_encode_cinematic",
     "tests.test_clockwork_performance",
     "tests.test_animation_validation_rebuild",
+    "tests.test_director",
+    "tests.test_ferry_performance",
 ]
 
 NODE_SCRIPT = "part1/code/script.js"

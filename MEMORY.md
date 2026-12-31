@@ -183,3 +183,14 @@ Entry point for reviewers: `REPORT.md`
   feature/cinematic-rebuild pushed to GitHub snapshot da1a1c1,
   read-back verified, main untouched, not merged/published.
   Owner/GPTWeb verdict still pending. See REPORT.md §14 addendum.
+
+- 2026-12-31 night: The Night Ferry multi-shot leap (branch
+  feature/cinematic-rebuild, not merged/published): reusable
+  production/director.py ShotList validation (coverage, 180 rule,
+  eyeline, match-on-action, scale progression; 30 tests) proven by
+  a new 12s three-shot film (cuts 4.0/8.0, ferryman + passenger,
+  pole grip lock, paper-star release 8.15s) rendered stop+smooth
+  native 480x854 local night-ferry/. Ferry performance 22 tests,
+  validate_ferry PASS 288 frames, Blender integration 16 checks,
+  curated CI 27 modules PASS. Score synthesized not ear-verified.
+  No approval claimed. See REPORT.md section 15.

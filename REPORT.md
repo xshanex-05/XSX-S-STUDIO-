@@ -628,3 +628,63 @@ commit da1a1c1 (18 files, read-back blob SHAs match local 57594a4),
 based on feature/animation-engine-v3 99b15e9. Main untouched
 (9ecdba7), not merged, nothing published. Status remains
 IMPLEMENTED — VISUAL VALIDATION PENDING.
+
+## 15. The Night Ferry — multi-shot director leap (2026-12-31 night)
+
+Owner order: keep doing big. New reusable system first, then a new
+film proving it — not another revision of an old scene.
+
+Reusable: `production/director.py` — multi-shot coverage as data.
+`Shot`/`ShotList` validate before any frame renders: contiguous
+coverage of the duration, minimum shot length, 180-degree rule
+(unflagged axis cross at a cut or during a move is an error;
+flagged crossing re-establishes the side), eyeline vs screen side,
+match-on-action phase continuity at same-subject cuts, shot-scale
+progression (same scale = jump cut, leap > 2 rejected), inserts
+exempt where the law allows. `sample(t)` interpolates camera
+dolly/target/lens and bridges to `camera_rig.CameraState`.
+30 tests incl. negative controls for every rule.
+Guide: `docs/DIRECTOR-SYSTEM.md`.
+
+Film: "The Night Ferry", 12.000s, three shots with hard cuts at
+4.0s and 8.0s (wide crossing -> close two-shot -> reverse hero),
+coverage built from the performance camera endpoints and validated
+by the director (report ok, no gaps/overlaps/axis/eyeline/phase/
+scale violations). Tall ferryman poles a lantern boat across a
+moonlit river, hand locked to the sliding pole grip; small
+passenger holds a glowing paper star, releases it at 8.15s just
+after cut 2, it floats up with no pop; both look up, hero hold.
+Performance: `animation/ferry_performance.py` ClipEngine layers +
+analytic helpers, pure functions of time, scrub-safe; boat rock/
+pitch, lantern pendulum, ripple phase, moon glitter shimmer,
+gaze/blink, match-on-action pole phase continuous across cut 1.
+Scene: `blender/night_ferry.py` (307 objects: layered shore,
+pines, hut windows, glitter lane, ripples, mist, fireflies,
+cargo, two handmade characters with gaze/blink). First stills
+caught and fixed: shot-2 camera cropping both characters, mist
+plane hard rectangles, moon-halo grey disc, blown star emission,
+passenger hair covering the face.
+
+Renders (local `night-ferry/`, binaries not in repo): stop on
+twos (144 poses held to 288 frames) and smooth (288 unique
+frames), both native 480x854 (not upscaled), 12.000s, 24fps,
+H.264 + AAC 48kHz, Cycles CPU 4spp adaptive + OIDN, AgX.
+SHA256 stop `0a6cf13e...defe77d`, smooth `8eddbe9d...58943`.
+Synthesized score (`scripts/ferry_audio.py`, music-box + water +
+pole splashes + release chime) measured -18.42 LUFS / -5.59 dBTP,
+not ear-verified.
+
+Tests: director 30 + ferry performance 22 OK;
+`scripts/validate_ferry.py` PASS over 288 sampled frames (finite,
+boat/star/grip max steps 0.014/0.022/0.044, release pop 0.034,
+cuts on held-pose boundaries, director report ok); real Blender
+headless `tests/blender/test_night_ferry.py` 16 checks PASS (grip
+lock exact, star path, scrub determinism, cut reframes, stop
+holds, blink). Curated local CI: 27 modules PASS. GitHub Actions
+still NOT operational (403 workflows permission).
+
+Honest weaknesses: faces simple/stylised (passenger eye reads
+panda-like in close two-shot), sky flat blue gradient, ferryman
+far arm can read as a horizontal bar in shot 2, native 480x854
+soft at full size, score not ear-verified. Status: IMPLEMENTED —
+VISUAL VALIDATION PENDING. No approval, no publish, no merge.

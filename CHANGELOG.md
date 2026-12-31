@@ -12,6 +12,16 @@ as work happened, stop at v7.2, and are not in strict date order
 original record. The backfill summarises later work and points to the
 full reports instead of rewriting history.
 
+## Unreleased: The Night Ferry multi-shot leap (2026-12-31 night)
+- Reusable `production/director.py`: shot-list validation
+  (coverage, 180-degree rule, eyeline, match-on-action, scale
+  progression) with 30 tests incl. negative controls.
+- New film "The Night Ferry" (12s, 3 shots, cuts 4.0/8.0):
+  ferryman + passenger, pole grip lock, paper-star release,
+  stop+smooth native 480x854 renders local-only, validation +
+  Blender integration tests pass. No approval/publish/merge.
+  See REPORT.md section 15.
+
 ## Unreleased: Clockwork Garden cinematic rebuild (2026-12-31, feature branch)
 - New original showcase "The Clockwork Garden" (16s): brass robot
   gardener, dawn greenhouse terrace, seed-pod planting, pump-crank
