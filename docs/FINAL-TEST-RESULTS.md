@@ -63,3 +63,12 @@ match what unittest will execute, including inherited test methods.
 - Visual / audio verdicts: outside this file entirely; owner and
   GPTWeb judge at phone size. Synthetic lip-sync tests passing is
   not real-voice validation.
+
+## V3 addendum (2026-12-31, feature/animation-engine-v3)
+- Curated gate now 22 modules / 367 tests, PASS (ci_local --quick).
+- New: tests/test_lantern_v3_pipeline.py (11) in curated gate;
+  adapter-integration (30) and lantern-keeper-v2 (3) also added.
+- Real Blender headless integration: 17 checks PASS
+  (tests/blender/test_production_animation_pipeline.py).
+- Full discovery: 75 test modules on disk; no fresh full run.
+- GitHub Actions: still zero runs, NOT operational.

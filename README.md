@@ -40,7 +40,8 @@ Current summary (updated 31 Dec 2026, see `docs/STATUS.md` for detail):
 | Blender shorts batches 1 to 7 | `IMPLEMENTED`, author-inspected. Not `APPROVED`, not `PUBLISHED`, not `AUDIO VERIFIED`. |
 | Leap 1, Leap 2, Leap 3 | `IMPLEMENTED`, author-inspected proof scenes. Leap 3 lighting presets `TESTED`. Not `APPROVED`, not `PUBLISHED`, not `AUDIO VERIFIED`. |
 | Part 1 web animation | `IMPLEMENTED` in `part1/`. Not integrated with the engine or Blender work. Not `APPROVED` or `PUBLISHED` per this repo. |
-| Full test suite (62 test files, 588 tests) | `TESTED` 31 Dec 2026: 0 failures, 67 documented expected failures (superseded cycle assertions, still run). Curated CI gate is 9 modules / 120 tests; see Run / test and `docs/FULL-TEST-TRIAGE-2026-12-30.md`. GitHub Actions itself is `NOT TESTED` (workflow file is local only; see `docs/CI.md`). |
+| Lantern Keeper v3 (branch `feature/animation-engine-v3`) | `IMPLEMENTED`, `TESTED` (pure + real Blender headless integration). Clip-driven performance via ShotSampler + apply_shot_sample; not merged to main, not `APPROVED`, not `PUBLISHED`. See REPORT.md §13. |
+| Full test suite | Last full run 62 modules / 588 tests, 0 failures, 67 expected failures (31 Dec 2026); more modules added since, recount in REPORT.md §13. Curated gate: `scripts/ci_local.py` CURATED_TESTS. GitHub Actions `NOT TESTED` (zero runs; workflow local only, `docs/CI.md`). |
 | Exact Laika / Wildwood level | `BLOCKED` on puppet fabrication, sculpt/retopo/rig/hair asset labour, and a GPU or render-farm decision for longer Cycles work. Not claimed. |
 
 ## Direction (owner, Dec 2026)
@@ -167,9 +168,9 @@ numpy 1.26.4, from the repo root:
 
 ```sh
 python3 scripts/ci_local.py   # or: make ci
-# compileall + curated suite (9 modules, 120 tests, OK)
+# compileall + curated suite (see CURATED_TESTS in the script)
 # + node --check part1/code/script.js
-make test                     # curated 9 modules only, same list
+make test                     # curated suite only
 ```
 
 Full suite (slow, >10 min serial; sound/demo modules re-render):

@@ -159,3 +159,14 @@ Entry point for reviewers: `REPORT.md`
   lantern-keeper/v2/ local-only, v1 untouched. Remaining weakness:
   canopy still felt blobs, apron blob, disc path stones. No approval
   claimed; owner/GPTWeb verdict pending. See REPORT.md section 12.
+
+- 2026-12-31 Animation Engine V3 (branch feature/animation-engine-v3,
+  not merged): Lantern Keeper v3 performance is ClipEngine clips
+  (animation/lantern_performance.py) sampled via ShotSampler and
+  applied through apply_shot_sample/SceneBindings
+  (blender/adapters/production.py). Articulated fingers, leg/arm
+  IK with world-locked foot plants, cloth-bake scarf, hair locks,
+  facial replacement. Stop+smooth 12s renders local
+  lantern-keeper/v3/, native 360x640 labelled upscale. Blender
+  integration test 17 checks PASS; curated CI 22 modules/367 tests
+  PASS. No approval claimed. See REPORT.md section 13.

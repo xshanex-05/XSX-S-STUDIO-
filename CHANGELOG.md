@@ -12,6 +12,23 @@ as work happened, stop at v7.2, and are not in strict date order
 original record. The backfill summarises later work and points to the
 full reports instead of rewriting history.
 
+## Unreleased: Animation Engine V3 (2026-12-31, feature branch)
+- Lantern Keeper v3: performance authored as ClipEngine clips
+  (`animation/lantern_performance.py`) with world-locked gait
+  foot plants, sampled through ShotSampler and applied to the
+  real Blender scene via `apply_shot_sample` + `SceneBindings`
+  (`blender/adapters/production.py`, missing bindings fail loudly).
+- Articulated finger/thumb pivots replace static tube fingers;
+  two-bone IK drives both legs and the reaching arm; cloth-bake
+  scarf mesh, hair-bake side locks, facial replacement mouths,
+  firefly particles, camera contract with lens/DOF.
+- ShotSampler hold policy fixed: weather/particles/lighting now
+  sample held pose time in stop-motion mode (regression tests).
+- Real Blender headless integration test:
+  `tests/blender/test_production_animation_pipeline.py`.
+- Branch `feature/animation-engine-v3`, not merged to main.
+  No visual approval claimed. See REPORT.md §13.
+
 ## Unreleased: tests/CI/docs consistency (2026-12-31)
 - Full suite re-run: 62 modules, 588 tests, 0 failures, 67 expected
   failures, 0 skipped (per-module parallel at HEAD `1db4a78` plus

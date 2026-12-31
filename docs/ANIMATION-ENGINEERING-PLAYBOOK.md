@@ -270,3 +270,27 @@ Deterministic seeds always. Import never resets a scene. Proof
 scripts are history; production uses these modules. Automated
 PASS != visual PASS. Judge at phone size. Owner verdict is the
 only APPROVED; nothing here is PUBLISHED or Production Ready.
+
+## V3 production pipeline (2026-12-31)
+
+Objective: clips must drive a real Blender character, not print
+contracts. Data flow: `animation/lantern_performance.py`
+(ClipEngine layers + gait plants) -> `ShotSampler.sample(t)` ->
+`blender/adapters/production.apply_shot_sample(sample, bindings)`
+-> joint pivots / finger pivots / cloth mesh / hair curves /
+facial parts / camera / prop. Missing required bindings raise
+`BindingError`; never silently skip a hand or foot.
+
+Key techniques: stance feet are world-locked plant points (swing
+foot arcs plant-to-plant, heel-strike/toe-off pitch); two-bone IK
+solved in body space, converted once through SpaceMapping;
+joint empties are aimed along the solved chain so segment meshes
+follow; prop attachment switches at the grab event where hand
+target == handle point exactly (no jump); stop-motion holds
+EVERY system at pose time, including weather/particles/lighting.
+
+Tests: `tests/test_lantern_v3_pipeline.py` (pure) and
+`tests/blender/test_production_animation_pipeline.py` (real
+Blender headless; fake-object tests are not integration proof).
+Failure mode: a module existing is not integration; the render
+and the Blender test are the proof.

@@ -1,14 +1,14 @@
 # XSX Studio — Report for GPTWeb
 
-Date: 2026-12-31 (Asia/Yangon), header refreshed at HEAD `6457143`
+Date: 2026-12-31 (Asia/Yangon), header refreshed for Animation
+Engine V3 (see §13; final branch HEAD recorded there)
 From: MuseCold (implementation)
 To: GPTWeb (independent review)
 Owner / final approval: xshanex
 Repository: https://github.com/xshanex-05/XSX-S-STUDIO-
-Branch: `main`
-Current HEAD: `6457143` (Lantern Keeper rebuild: adapters,
-integrated showcase two modes, docs; pushed to GitHub `main` as
-snapshot commit `a5f3042`, same 26 files)
+Branch: `feature/animation-engine-v3` (from GitHub `main`
+`9ecdba7` / local `e8fe9ea`; NOT merged to main, per V3 order)
+Previous HEADs: `6457143` (Lantern Keeper rebuild), v2 on main
 Recent HEADs: `d640bb0` (Advanced animation mastery),
 `70374c4` (allow-all: placeholder audio, editorial
 prep, owner decisions, CI workflow), `24a3f0c` (final completion),
@@ -23,11 +23,14 @@ exists in this repo, what is honestly not done, and exactly what we
 need your verdict on. Detail lives in the linked docs; this report
 does not replace them.
 
-## Current baseline (2026-12-31, HEAD `6457143`)
+## Current baseline (2026-12-31, V3 branch)
 
 Sections 1–6 below are the original 2026-12-30 report and are kept
-as dated history; where they conflict with §§7–11 or this baseline,
-the later text wins. Lantern Keeper (§11) is the newest showcase:
+as dated history; where they conflict with §§7–13 or this baseline,
+the later text wins. Lantern Keeper v3 (§13) is the newest
+showcase, built on the real production pipeline (clips ->
+ShotSampler -> apply_shot_sample -> Blender), superseding the
+manual pose() performance of v1 (§11) and v2 (§12):
 12.000s stop-on-twos and smooth versions, encoded 720x1280 from
 native 360x640 (labelled upscale, not native 1080x1920), no visual
 approval claimed, owner/GPTWeb verdict pending. Current state in
@@ -474,3 +477,81 @@ One art-direction leap on the same scene/performance (v1 outputs untouched):
   top of frame, apron white blob unchanged, path stones still disc-like,
   close-up face hotspot at the glow beat, soft at full size.
   No visual approval claimed; owner/GPTWeb verdict pending.
+
+## 13. Animation Engine V3 — real production integration (2026-12-31)
+
+Branch `feature/animation-engine-v3` from GitHub main `9ecdba7`
+(local `e8fe9ea`), NOT merged to main per order. Starting problem
+confirmed: v1/v2 performance was manual `pose()` formulas; the
+engine modules were not driving the scene.
+
+What changed:
+- `animation/lantern_performance.py`: acting authored as layered
+  ClipEngine clips (locomotion / upper / face / camera) with a
+  `prop_grab` event at 7.0s; gait with world-locked stance-foot
+  plants, swing arc, heel-strike/toe-off pitch, COM sway/bob,
+  pelvis/shoulder counter-rotation; hand target equals the lantern
+  handle exactly at grab (no attachment jump); deterministic
+  non-periodic blinks; scrub-safe pure functions of time.
+- `blender/adapters/production.py`: `SceneBindings` +
+  `apply_shot_sample()` orchestrates pose/IK/hand/facial/cloth/
+  hair/particles/lighting/camera/prop; missing required bindings
+  raise `BindingError` (no silent skips, no auto-created objects).
+- `blender/lantern_keeper_v3.py`: production entry point. Same
+  v2 world/art direction, new performance: two-bone IK (both legs
+  + reaching arm, joint pivots aimed along solved chains),
+  articulated finger/thumb pivots replacing static tube fingers
+  (grip contract), cloth-bake scarf ribbon mesh (anchors follow
+  root/kneel), hair-bake side locks, facial replacement mouths,
+  gaze/head-follow, firefly particle contract, lantern practical
+  light, camera contract (lens/DOF) from camera clip.
+- ShotSampler hold policy fixed: weather/particles/lighting now
+  sample held pose time in stop-motion mode (was output time,
+  leaking smooth subframe motion). Regression tests added.
+- Hero hand target corrected into arm reach after the Blender
+  test caught IK clamping (lantern would float above fingers);
+  affected frames re-rendered via new `--start-frame` resume.
+
+Renders (local `lantern-keeper/v3/`, binaries not in repo):
+- `lantern-keeper-v3-stop.mp4`: 12.000s, 288 frames, 24fps,
+  144 unique poses on twos, H.264 + AAC (v1 score reused, not
+  ear-verified), encoded 720x1280 from native 360x640 Cycles
+  2spp+OIDN (labelled upscale, NOT native 1080x1920; CPU-only
+  VM, ~7s/frame). SHA256
+  `2f4a042210c404a2d283f3c3c3a7f300134a2f22a34ecaeac1931bbb242bdc99`
+- `lantern-keeper-v3-smooth.mp4`: 12.000s, 288 frames, 24fps
+  continuous, same encode/native spec. SHA256
+  `5f05584babbdd19d37d203b66a24b12249d1573ecbf3eb818fd09fdb0ae350f9`
+- Evidence `lantern-keeper/v3/evidence/`: phone-390 contact
+  sheets (stop+smooth), v2-vs-v3 comparison, ffprobe JSON,
+  summary.json, SHA256SUMS, Blender integration log. `.blend`
+  saved beside videos. Render logs: build ~18s, stop 1041s,
+  smooth 2083s (+ fix-segment re-renders).
+- Reproduce: `blender -b --python blender/lantern_keeper_v3.py --
+  --profile stop|smooth --out DIR` then encode frames + score;
+  evidence via `scripts/package_v3_evidence.py`.
+
+Tests:
+- `tests/test_lantern_v3_pipeline.py` 11 tests OK (grab/no-jump,
+  stance lock, swing/heel pitch, determinism, kneel/COM, blink,
+  hold policy, apply flow, missing-binding failures).
+- Real Blender headless
+  `tests/blender/test_production_animation_pipeline.py`:
+  BLENDER_INTEGRATION_PASS 17 checks (root/wrist/knee IK move,
+  finger articulation, prop grab/raise, cloth/hair deform,
+  facial swap, camera/light, out-of-order determinism, stop
+  holds, missing binding raises).
+- Curated local CI: 22 modules / 367 tests PASS
+  (`scripts/ci_local.py --quick`; adapter-integration, lantern-v2
+  and lantern-v3 modules now included). Full discovery is
+  75 test modules on disk; no fresh full run this assignment.
+- GitHub Actions still NOT operational: zero workflow runs,
+  403 workflows permission; local CI PASS is not GitHub CI PASS.
+
+Honest weaknesses: native 360x640 soft at full size; canopy felt
+blobs and apron blob unchanged from v2; kneel reads mostly as
+body lowering under the dress; scarf cloth ribbon can read as a
+yellow strap at some angles; hair locks are simple yarn strands;
+face pale at glow beat; synthesized score not ear-verified.
+Status: IMPLEMENTED — VISUAL VALIDATION PENDING. No approval,
+no publish, no merge claimed.

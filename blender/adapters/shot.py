@@ -332,20 +332,26 @@ class ShotSampler:
                 self.hair_bake, t, mapping=self.mapping, held=held,
                 hold_fps=hold_fps, fps=self.output_fps,
                 frame_start=self.frame_start)
+        # Hold policy (v3): EVERY animated system samples pose_t in
+        # stop-motion mode -- weather, particles and lighting too.
+        # Sampling them at output t leaked smooth subframe motion
+        # into held poses.  Particle bake index derives from pose_t
+        # so both output frames of a held pose show identical data.
         weather = None
         particles = None
         if self.weather is not None:
-            weather = weather_contract_at(self.weather, t,
+            weather = weather_contract_at(self.weather, pose_t,
                                           mapping=self.mapping,
                                           frame=frame)
             if self._particle_frames is not None:
-                index = min(frame - self.frame_start,
-                            len(self._particle_frames) - 1)
+                index = min(int(math.floor(
+                    pose_t * self.output_fps + 1e-9)),
+                    len(self._particle_frames) - 1)
                 particles = self._particle_frames[max(index, 0)]
         lighting = None
         if self.lighting is not None:
             lighting = lighting_contract_at(
-                self.lighting, t, fps=self.output_fps,
+                self.lighting, pose_t, fps=self.output_fps,
                 frame_start=self.frame_start, weather=weather)
         camera = None
         if self.camera is not None:

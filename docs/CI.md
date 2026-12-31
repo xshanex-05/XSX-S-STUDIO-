@@ -13,6 +13,12 @@ fine — only `.github/workflows/*` is blocked. So until the owner does
 one of the two fixes below, GitHub runs no CI and the local runner is
 the gate.
 
+**GitHub Actions is NOT operational: zero workflow runs have ever
+executed for this repo.** There is no GitHub-side PASS/FAIL evidence
+at all. Local CI (`scripts/ci_local.py`, below) is a separate,
+local-only gate; a local PASS must never be reported as a GitHub
+Actions result.
+
 ## Local CI (works today)
 
 `scripts/ci_local.py` (stdlib only) mirrors the `ci.yml` gates:
@@ -74,8 +80,14 @@ python3 scripts/ci_local.py --full    # full discovery instead of curated
 it is slow (>10 min serial). Recounted 2026-12-31 at HEAD
 `d640bb0`: discovery finds 72 modules / 791 tests, including 67
 documented expected failures (superseded cycle assertions, kept
-verbatim and still run). The last completed full run is the
-pre-engine baseline: 62 modules / 588 tests, 0 failures, 67
+verbatim and still run). That recount is now historical, not
+current: `tests/test_adapter_integration.py` and
+`tests/test_lantern_keeper_v2.py` landed after `d640bb0` (74 test
+modules on disk at this audit), neither is in `CURATED_TESTS`, and
+no fresh discovery recount or full run has been done since. Do not
+quote 72 / 791 as the current full-suite size. The last completed
+full run is the pre-engine baseline: 62 modules / 588 tests,
+0 failures, 67
 expected failures; the 10 new engine modules (+203 tests) are so
 far verified through the curated gate only, not a fresh full run.
 See `docs/FINAL-TEST-RESULTS.md` for the recount and

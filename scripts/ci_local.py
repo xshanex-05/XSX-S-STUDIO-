@@ -8,8 +8,8 @@ owner steps to enable real GitHub Actions.
 
 Gates (default mode, same as ci.yml):
   1. python -m compileall -q .
-  2. Curated unittest suite (the nine modules in ci.yml, including
-     tests.test_ci_local, which guards this runner itself).
+  2. Curated unittest suite (CURATED_TESTS below; the embedded
+     ci.yml still lists only the original nine modules).
   3. node --check part1/code/script.js (SKIP with a clear message if
      node is not installed; a skip does not fail the run).
 
@@ -38,8 +38,9 @@ from typing import List, Optional
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
-# Curated suite from .github/workflows/ci.yml (same order),
-# verified green 2026-12-31 (9 modules, 120 tests).
+# Curated suite: original nine from .github/workflows/ci.yml plus
+# animation-engine and Lantern Keeper modules.  Recount tests from
+# an actual run; do not trust a number written here.
 CURATED_TESTS = [
     "tests.test_production_engine",
     "tests.test_lighting_presets",
@@ -60,6 +61,9 @@ CURATED_TESTS = [
     "tests.test_lighting_profiles2",
     "tests.test_camera_materials",
     "tests.test_animation_validation",
+    "tests.test_adapter_integration",
+    "tests.test_lantern_keeper_v2",
+    "tests.test_lantern_v3_pipeline",
 ]
 
 NODE_SCRIPT = "part1/code/script.js"
