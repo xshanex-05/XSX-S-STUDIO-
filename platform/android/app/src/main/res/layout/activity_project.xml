@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:orientation="vertical" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@color/bg">
+  <LinearLayout android:orientation="vertical" android:layout_width="match_parent" android:layout_height="wrap_content" android:padding="20dp">
+    <TextView android:id="@+id/projectTitle" style="@style/XsxTitle" android:layout_width="match_parent" android:layout_height="wrap_content"/>
+    <TextView android:id="@+id/projectMeta" style="@style/XsxSub" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp"/>
+    <TextView android:id="@+id/syncStatus" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="10dp" android:textColor="@color/accent2" android:textSize="13sp"/>
+    <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:scrollbars="none">
+      <LinearLayout android:id="@+id/actionRow" android:orientation="horizontal" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+    </HorizontalScrollView>
+    <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:scrollbars="none">
+      <LinearLayout android:id="@+id/tabRow" android:orientation="horizontal" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+    </HorizontalScrollView>
+  </LinearLayout>
+  <androidx.recyclerview.widget.RecyclerView android:id="@+id/list"
+      android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+      android:paddingHorizontal="16dp" android:clipToPadding="false"/>
+</LinearLayout>

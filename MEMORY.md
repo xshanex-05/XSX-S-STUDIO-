@@ -194,3 +194,17 @@ Entry point for reviewers: `REPORT.md`
   validate_ferry PASS 288 frames, Blender integration 16 checks,
   curated CI 27 modules PASS. Score synthesized not ear-verified.
   No approval claimed. See REPORT.md section 15.
+
+- 2027-01-01 XSX Studio Platform (branch feature/xsx-studio-platform,
+  not merged/published): owner stopped demo films + style lock;
+  general-purpose Animation Coding Studio. Core `xsx/` typed API +
+  project format, Blender add-on workspace `studio_addon/`,
+  authenticated sync server `platform/sync/`, Windows package
+  `platform/windows/` (launch NOT TESTED here), native Android
+  companion source `platform/android/` (APK NOT built: VM Java-TCP
+  interception + RAM, no KVM; client contract smoke-tested vs
+  server). Acceptance A 2D / B character / C mechanical through
+  operators, reopen persistence verified, renders+exports ffprobe
+  ok, evidence local xsx-studio-platform/. Core 33 + sync 19 tests
+  OK, Blender 72 checks PASS, curated CI 29 modules PASS. Lantern
+  v1/v2 rejected; audit + training docs added. See REPORT.md §16.

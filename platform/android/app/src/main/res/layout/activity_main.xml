@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:orientation="vertical" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@color/bg">
+  <LinearLayout android:orientation="vertical" android:layout_width="match_parent" android:layout_height="wrap_content" android:padding="20dp">
+    <TextView style="@style/XsxSection" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="XSX STUDIO"/>
+    <TextView android:id="@+id/titleText" style="@style/XsxTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="@string/projects"/>
+    <TextView android:id="@+id/statusText" style="@style/XsxSub" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp"/>
+  </LinearLayout>
+  <androidx.recyclerview.widget.RecyclerView android:id="@+id/list"
+      android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+      android:paddingHorizontal="16dp" android:clipToPadding="false"/>
+  <com.google.android.material.bottomnavigation.BottomNavigationView android:id="@+id/bottomNav"
+      android:layout_width="match_parent" android:layout_height="wrap_content"
+      android:background="@color/surface" android:menu="@menu/bottom_nav"/>
+</LinearLayout>

@@ -688,3 +688,62 @@ panda-like in close two-shot), sky flat blue gradient, ferryman
 far arm can read as a horizontal bar in shot 2, native 480x854
 soft at full size, score not ear-verified. Status: IMPLEMENTED —
 VISUAL VALIDATION PENDING. No approval, no publish, no merge.
+
+## 16. XSX Studio Platform — general-purpose Animation Coding Studio (2027-01-01)
+
+Owner superseded demo films and any handmade/Laika/fantasy/cartoon
+style lock. Branch `feature/xsx-studio-platform` from
+`feature/cinematic-rebuild` local `25762a4` (remote snapshot
+`d11517d`); remote `main` verified `9ecdba7`. Lantern Keeper v1/v2
+REJECTED for visual quality; v3/Clockwork/Night Ferry preserved, not
+erased. Root-cause audit `docs/VISUAL-QUALITY-ROOT-CAUSE-AUDIT.md`,
+training `docs/VISUAL-DIRECTOR-TRAINING.md` (7 references).
+Architecture: `docs/XSX-STUDIO-PLATFORM-ARCHITECTURE.md`.
+
+Built: typed pure-Python core `xsx/` (Project/Scene/Character/Motion/
+Rig/Timeline/Camera/preview/render, canonical `.xsx.json` lifecycle
+create/open/save/save-as/reopen, assets+relink, scene graph, rig
+templates humanoid/cartoon/quadruped/bird/mechanical/custom/facial/
+BVH, timeline layers/additive/masks/retime/loop/reverse/events/
+procedural/state graph, director, materials/lighting specs, 2D
+vector backend rendering real SVG/PNG, backend protocol + extension
+registry, honest capability matrix); Blender 5.2 add-on
+`studio_addon/xsx_studio/` (real panels/operators: project/asset
+browser, hierarchy, live viewport preview, timeline/keyframes, NLA
+clip layers, rig IK/FK/pole/foot/hand/finger/facial, camera shots,
+material/lighting, code editor/runner connected to live scene,
+render queue preview/final resume + ffmpeg/ffprobe); authenticated
+sync server `platform/sync/` (pairing code -> bearer token, every
+endpoint 401 unauthenticated incl. renders, revision conflicts 409
+preserved, atomic writes/journal/recovery, asset sha256, patch ops,
+render trigger/monitor/cancel, preview frames); Windows package
+`platform/windows/` (reproducible zip, install.ps1, NSIS source;
+Windows launch NOT TESTED in this Linux VM); native Kotlin Android
+companion `platform/android/` (touch UI, Keystore token, offline
+drafts/conflict UI, SAF import, render monitor; client aligned to
+the real `/v1` contract and smoke-tested against the server with
+exact request shapes; APK NOT built — Gradle dependency download is
+blocked by VM Java-TCP interception + ~200MB free RAM, no KVM;
+exact evidence in `docs/XSX-ANDROID.md`, not faked).
+
+Acceptance (Blender 5.2.6 headless, operators only, same Studio):
+A 2D/motion-graphics, B 3D character, C mechanical/vehicle; each
+create -> assets -> scene -> edit animation -> live preview -> save
+-> reopen in fresh Blender subprocess (all persistence checks pass)
+-> preview 270x480 Cycles 4spp + final 16spp, 12 frames @12fps,
+resume skipped 12/12 -> ffmpeg MP4 ffprobe ok h264 270x480 12
+frames 1.000s. Evidence local
+`~/workspace/your_files/xsx-studio-platform/` (sample.blend, contact
+sheet inspected, workflow recording labelled scripted evidence).
+Grease Pencil data created but render-hidden: headless GP Cycles
+render aborts without libEGL (exit 134, verified).
+
+Tests: core 33 OK; sync 19 OK; Blender platform 72 checks PASS;
+curated CI 29 modules PASS (`scripts/ci_local.py`, compileall +
+node check PASS). Full discovery not re-run this assignment.
+GitHub Actions still not operational (workflows permission).
+Status: IMPLEMENTED + TESTED (named scopes above). No approval, no
+publish, no merge, no score. Top blockers: (1) Android APK/emulator
+needs a machine where Java can reach Maven/Google + more RAM/KVM;
+(2) Windows install/launch needs a Windows machine; (3) owner/GPTWeb
+visual + workflow verdict on the actual workspace GUI.

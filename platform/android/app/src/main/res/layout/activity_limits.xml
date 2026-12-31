@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:background="@color/bg" android:fillViewport="true">
+  <TextView android:id="@+id/limitsText" android:layout_width="match_parent" android:layout_height="wrap_content"
+      android:padding="24dp" android:textColor="@color/text" android:textSize="16sp" android:lineSpacingMultiplier="1.35"/>
+</ScrollView>

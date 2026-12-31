@@ -12,6 +12,9 @@ as work happened, stop at v7.2, and are not in strict date order
 original record. The backfill summarises later work and points to the
 full reports instead of rewriting history.
 
+## Unreleased: XSX Studio Platform (2027-01-01)
+- General-purpose Animation Coding Studio: typed core `xsx/`, Blender workspace add-on, authenticated sync, Windows package, Android companion source. A/B/C acceptance, tests in REPORT §16. No merge/publish/approval.
+
 ## Unreleased: The Night Ferry multi-shot leap (2026-12-31 night)
 - Reusable `production/director.py`: shot-list validation
   (coverage, 180-degree rule, eyeline, match-on-action, scale

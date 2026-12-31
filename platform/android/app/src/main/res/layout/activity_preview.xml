@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:orientation="vertical" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#000000">
+  <TextView android:id="@+id/previewTitle" android:layout_width="match_parent" android:layout_height="wrap_content"
+      android:padding="16dp" android:textColor="@color/text" android:textSize="17sp" android:textStyle="bold"/>
+  <ImageView android:id="@+id/frameImage" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+      android:scaleType="fitCenter" android:contentDescription="Preview frame"/>
+  <TextView android:id="@+id/frameLabel" android:layout_width="match_parent" android:layout_height="wrap_content"
+      android:paddingHorizontal="16dp" android:textColor="@color/muted" android:textSize="13sp"/>
+  <SeekBar android:id="@+id/scrub" android:layout_width="match_parent" android:layout_height="48dp" android:paddingHorizontal="16dp"/>
+  <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content" android:padding="12dp" android:gravity="center">
+    <com.google.android.material.button.MaterialButton android:id="@+id/prevButton" android:layout_width="wrap_content" android:layout_height="52dp" android:text="‹ Frame"/>
+    <com.google.android.material.button.MaterialButton android:id="@+id/playButton" android:layout_width="0dp" android:layout_weight="1" android:layout_height="52dp" android:layout_marginHorizontal="10dp" android:text="Play"/>
+    <com.google.android.material.button.MaterialButton android:id="@+id/nextButton" android:layout_width="wrap_content" android:layout_height="52dp" android:text="Frame ›"/>
+  </LinearLayout>
+</LinearLayout>

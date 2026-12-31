@@ -1,0 +1,15 @@
+<resources>
+    <string name="app_name">XSX Studio</string>
+    <string name="connect_title">Connect to your workstation</string>
+    <string name="server_hint">Workstation address  e.g. http://192.168.1.10:8765</string>
+    <string name="pairing_hint">Pairing code shown on the workstation</string>
+    <string name="device_hint">This phone name</string>
+    <string name="pair">Pair and connect</string>
+    <string name="token_hint">…or paste a device token</string>
+    <string name="use_token">Use token</string>
+    <string name="limits">What this phone can and cannot do</string>
+    <string name="projects">Projects</string>
+    <string name="renders">Renders</string>
+    <string name="exports">Exports</string>
+    <string name="offline">Offline — showing cached data. Drafts are kept on this phone.</string>
+</resources>

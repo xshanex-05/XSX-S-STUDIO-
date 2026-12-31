@@ -69,6 +69,8 @@ CURATED_TESTS = [
     "tests.test_animation_validation_rebuild",
     "tests.test_director",
     "tests.test_ferry_performance",
+    "tests.test_xsx_platform_core",
+    "tests.test_xsx_sync",
 ]
 
 NODE_SCRIPT = "part1/code/script.js"

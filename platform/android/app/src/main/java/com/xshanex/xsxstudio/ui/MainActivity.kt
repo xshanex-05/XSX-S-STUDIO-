@@ -1,0 +1,241 @@
+package com.xshanex.xsxstudio.ui
+
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.widget.TextView
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatActivity
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.bottomnavigation.BottomNavigationView
+import com.xshanex.xsxstudio.R
+import com.xshanex.xsxstudio.net.ExportItem
+import com.xshanex.xsxstudio.net.ProjectSummary
+import com.xshanex.xsxstudio.net.RenderJob
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+
+class MainActivity : AppCompatActivity() {
+    private lateinit var title: TextView
+    private lateinit var status: TextView
+    private lateinit var adapter: RowAdapter
+    private var tab = "projects"
+    private var projects: List<ProjectSummary> = emptyList()
+    private var renders: List<RenderJob> = emptyList()
+    private var exports: List<ExportItem> = emptyList()
+    private val poller = Handler(Looper.getMainLooper())
+    private var pendingDownload: ExportItem? = null
+
+    private val saveExport = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("*/*")) { uri: Uri? ->
+        val item = pendingDownload ?: return@registerForActivityResult
+        if (uri == null) return@registerForActivityResult
+        val api = app.api() ?: return@registerForActivityResult
+        status.text = "Downloading ${item.name}…"
+        io({
+            val tmp = File(cacheDir, "export-download")
+            api.download(item.downloadPath, tmp)
+            contentResolver.openOutputStream(uri)?.use { out ->
+                tmp.inputStream().use { it.copyTo(out) }
+            } ?: throw IllegalStateException("Could not open destination")
+            tmp.delete()
+        }, onOk = { status.text = "Saved ${item.name}" })
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (!app.secure.isPaired()) {
+            startActivity(Intent(this, ConnectActivity::class.java)); finish(); return
+        }
+        setContentView(R.layout.activity_main)
+        title = findViewById(R.id.titleText)
+        status = findViewById(R.id.statusText)
+        val list = findViewById<RecyclerView>(R.id.list)
+        list.layoutManager = LinearLayoutManager(this)
+        adapter = RowAdapter(emptyList()) { row -> onRow(row) }
+        list.adapter = adapter
+        findViewById<BottomNavigationView>(R.id.bottomNav)
+            .setOnItemSelectedListener { item ->
+                tab = when (item.itemId) {
+                    R.id.nav_renders -> "renders"
+                    R.id.nav_exports -> "exports"
+                    R.id.nav_more -> "more"
+                    else -> "projects"
+                }
+                refresh(); true
+            }
+        refresh()
+    }
+
+    override fun onResume() { super.onResume(); schedulePoll() }
+    override fun onPause() { super.onPause(); poller.removeCallbacksAndMessages(null) }
+
+    private fun schedulePoll() {
+        poller.removeCallbacksAndMessages(null)
+        if (tab == "renders" && renders.any { it.isActive }) {
+            poller.postDelayed({ refresh(silent = true); schedulePoll() }, 4000)
+        }
+    }
+
+    private fun refresh(silent: Boolean = false) {
+        title.text = when (tab) {
+            "renders" -> "Renders"; "exports" -> "Exports"
+            "more" -> "More"; else -> "Projects"
+        }
+        if (tab == "more") { showMore(); return }
+        if (!silent) status.text = "Loading…"
+        val api = app.api() ?: return
+        io({
+            when (tab) {
+                "renders" -> { val r = api.renders()
+                    app.cache.putCache("renders", JSONObject().put("renders",
+                        JSONArray(r.map { JSONObject(it.raw.toString())
+                            .put("project_name", it.projectName) })).toString()); r }
+                "exports" -> { val e = api.exports()
+                    app.cache.putCache("exports", JSONObject().put("exports",
+                        JSONArray(e.map { JSONObject(it.raw.toString())
+                            .put("project_id", it.projectId)
+                            .put("project_name", it.projectName)
+                            .put("download_path", it.downloadPath) })).toString()); e }
+                else -> { val p = api.projects()
+                    app.cache.putCache("projects", JSONObject().put("projects",
+                        JSONArray(p.map { it.raw })).toString()); p }
+            }
+        }, onOk = { result ->
+            @Suppress("UNCHECKED_CAST")
+            when (tab) {
+                "renders" -> { renders = result as List<RenderJob>; showRenders() }
+                "exports" -> { exports = result as List<ExportItem>; showExports() }
+                else -> { projects = result as List<ProjectSummary>; showProjects() }
+            }
+            status.text = workstationLine()
+            schedulePoll()
+        }, onErr = { err ->
+            // Offline: fall back to cache, say so plainly.
+            if (loadCache()) status.text = getString(R.string.offline)
+            else status.text = "Could not reach workstation: ${err.message}"
+        })
+    }
+
+    private fun workstationLine(): String {
+        val ws = app.secure.workstationName() ?: app.secure.serverUrl() ?: ""
+        val drafts = app.cache.draftProjectIds().size
+        return ws + if (drafts > 0) " · $drafts unsynced draft(s)" else ""
+    }
+
+    private fun loadCache(): Boolean {
+        val text = app.cache.getCache(tab) ?: return false
+        val o = runCatching { JSONObject(text) }.getOrNull() ?: return false
+        fun objs(key: String): List<JSONObject> {
+            val a = o.optJSONArray(key) ?: return emptyList()
+            return (0 until a.length()).mapNotNull { a.optJSONObject(it) }
+        }
+        when (tab) {
+            "renders" -> { renders = objs("renders").map {
+                RenderJob.from(it, it.optString("project_name")) }; showRenders() }
+            "exports" -> { exports = objs("exports")
+                .filter { it.optString("path").isNotBlank() }.map {
+                    ExportItem.from(it, it.optString("project_id"),
+                        it.optString("project_name"),
+                        it.optString("download_path")) }; showExports() }
+            else -> { projects = objs("projects").map { ProjectSummary.from(it) }; showProjects() }
+        }
+        return true
+    }
+
+    private fun showProjects() = adapter.submit(projects.map { p ->
+        Row(p.name,
+            "${p.dimension.uppercase()} · ${p.status} · rev ${p.revision}" +
+                if (p.updatedAt.isNotBlank()) " · ${p.updatedAt}" else "",
+            if (app.cache.hasDraft(p.id)) "UNSYNED DRAFT" else "OPEN",
+            p.id)
+    }.ifEmpty { listOf(Row("No projects yet", "Create one on the workstation, then pull to refresh here.", "")) })
+
+    private fun showRenders() = adapter.submit(renders.map { j ->
+        // Server reports status + frame range, no progress percentage.
+        Row("${j.projectName} · ${j.kind}",
+            listOf(j.status, "frames ${j.frameStart}–${j.frameEnd}",
+                j.queuedAt, j.message)
+                .filter { it.isNotBlank() }.joinToString(" · "),
+            if (j.isActive) "TAP TO CANCEL" else j.status.uppercase(), j.id)
+    }.ifEmpty { listOf(Row("No render jobs", "Start one from a project.", "")) })
+
+    private fun showExports() = adapter.submit(exports.map { e ->
+        Row(e.name, listOf(e.projectName, e.path, humanBytes(e.sizeBytes))
+            .filter { it.isNotBlank() }.joinToString(" · "),
+            if (e.isPng) "PREVIEW · DOWNLOAD" else "DOWNLOAD", e.id)
+    }.ifEmpty { listOf(Row("No exports yet", "Finished renders appear here.", "")) })
+
+    private fun showMore() {
+        status.text = workstationLine()
+        adapter.submit(listOf(
+            Row("What this phone can and cannot do", "Heavy-work limits, honestly", "", "limits"),
+            Row("Refresh", "Reload the current tab from the workstation", "", "refresh"),
+            Row("Disconnect this phone", "Forget the pairing token on this device", "", "disconnect"),
+        ))
+    }
+
+    private fun onRow(row: Row) {
+        when (tab) {
+            "projects" -> projects.firstOrNull { it.id == row.key }?.let { p ->
+                startActivity(Intent(this, ProjectActivity::class.java)
+                    .putExtra(ProjectActivity.EXTRA_ID, p.id)
+                    .putExtra(ProjectActivity.EXTRA_NAME, p.name)
+                    .putExtra(ProjectActivity.EXTRA_REVISION, p.revision))
+            }
+            "renders" -> renders.firstOrNull { it.id == row.key }?.let { job ->
+                if (job.isActive) confirmCancel(job)
+                else toast("${job.projectName}: ${job.status} ${job.message}")
+            }
+            "exports" -> exports.firstOrNull { it.id == row.key }?.let { item ->
+                val options = if (item.isPng)
+                    arrayOf("Play preview frames", "Download to phone")
+                else arrayOf("Download to phone")
+                AlertDialog.Builder(this).setTitle(item.name)
+                    .setItems(options) { _, which ->
+                        if (options[which].startsWith("Play")) {
+                            startActivity(Intent(this, PreviewActivity::class.java)
+                                .putExtra(PreviewActivity.EXTRA_EXPORT_PROJECT_ID,
+                                    item.projectId)
+                                .putExtra(PreviewActivity.EXTRA_TITLE,
+                                    "${item.projectName} exports"))
+                        } else {
+                            pendingDownload = item
+                            saveExport.launch(item.name)
+                        }
+                    }.show()
+            }
+            "more" -> when (row.key) {
+                "limits" -> startActivity(Intent(this, LimitsActivity::class.java))
+                "refresh" -> { tab = "projects"; refresh() }
+                "disconnect" -> AlertDialog.Builder(this)
+                    .setTitle("Disconnect this phone?")
+                    .setMessage("The pairing token is revoked on the workstation and deleted from this phone. Drafts stay until you sync or discard them in each project.")
+                    .setPositiveButton("Disconnect") { _, _ ->
+                        val api = app.api()
+                        io({ runCatching { api?.revoke() } }, onOk = {
+                            app.secure.clear()
+                            startActivity(Intent(this, ConnectActivity::class.java))
+                            finish()
+                        })
+                    }.setNegativeButton("Keep", null).show()
+            }
+        }
+    }
+
+    private fun confirmCancel(job: RenderJob) {
+        AlertDialog.Builder(this)
+            .setTitle("Cancel render?")
+            .setMessage("${job.projectName} (${job.kind}) is ${job.status}.")
+            .setPositiveButton("Cancel render") { _, _ ->
+                val api = app.api() ?: return@setPositiveButton
+                io({ api.cancelRender(job.projectId, job.id) },
+                    onOk = { toast("Cancel requested"); refresh(silent = true) })
+            }.setNegativeButton("Keep rendering", null).show()
+    }
+}

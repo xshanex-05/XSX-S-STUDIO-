@@ -1,6 +1,6 @@
 # XSX Studio status
 
-Current summary, updated 31 Dec 2026 (tests/CI/docs consistency
+Current summary, updated 1 Jan 2027 (XSX Studio Platform, REPORT §16); prior summary 31 Dec 2026 (tests/CI/docs consistency
 pass; component rows otherwise from the 30 Dec 2026 documentation
 audit, Phase A+I). This file is the place to update when a status
 label changes. Dated history stays in `DEVELOPMENT_LOG.md` and
@@ -24,6 +24,7 @@ named decision, asset, or fix.
 
 | Component | Labels | Evidence and limits |
 | --- | --- | --- |
+| XSX Studio Platform (core `xsx/`, Blender add-on, sync, Windows pkg, Android source) | `IMPLEMENTED`, `TESTED` in named scopes | REPORT §16. Core 33 + sync 19 tests OK, Blender 72 checks PASS, curated CI 29 modules PASS, A/B/C acceptance reopen-verified. Windows launch + Android APK `NOT TESTED`/`BLOCKED` (VM limits, docs/XSX-ANDROID.md). Not `APPROVED`/`PUBLISHED`. |
 | Code engine v6 to v13 | `IMPLEMENTED` | Source in repo. Historical reports in `DEVELOPMENT_LOG.md`. No current approval claim. |
 | Code engine v14 | `IMPLEMENTED`, `VISUALLY VERIFIED` (GPTWeb, partial acceptance) | `docs/reports/xsx-v14-report.md`, 14s demo. Partial acceptance is not `APPROVED`. Audio measured at -14.67 LUFS, not `AUDIO VERIFIED`. |
 | Code engine v15, v16 | `IMPLEMENTED`, author-inspected | `docs/reports/xsx-v15-report.md`, `xsx-v16-report.md`. Known caveat: internal body3d put-away still has the old crossfade; the rendered v16 demo overrides it. Not `APPROVED`, not `PUBLISHED`, not `AUDIO VERIFIED`. |

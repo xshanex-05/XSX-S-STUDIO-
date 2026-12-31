@@ -1,0 +1,14 @@
+<resources>
+    <style name="Theme.XsxStudio" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/accent</item>
+        <item name="colorOnPrimary">#06121C</item>
+        <item name="colorSurface">@color/surface</item>
+        <item name="colorOnSurface">@color/text</item>
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:statusBarColor">@color/bg</item>
+        <item name="android:navigationBarColor">@color/bg</item>
+    </style>
+    <style name="XsxTitle"><item name="android:textSize">26sp</item><item name="android:textStyle">bold</item><item name="android:textColor">@color/text</item></style>
+    <style name="XsxSub"><item name="android:textSize">14sp</item><item name="android:textColor">@color/muted</item></style>
+    <style name="XsxSection"><item name="android:textSize">13sp</item><item name="android:textStyle">bold</item><item name="android:textColor">@color/accent</item><item name="android:letterSpacing">0.08</item></style>
+</resources>

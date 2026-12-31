@@ -1,0 +1,1164 @@
+"""XSX Studio sync server: authenticated workstation bridge.
+
+Stdlib only (http.server + ssl + hashlib).  The shared project model
+is the canonical XSX manifest (``xsx/project.py``): a JSON object
+``{"format": "xsx-project", "version": 1, "content_hash": ...,
+"project": {...}}`` where ``content_hash`` is sha256 of the canonical
+JSON (sorted keys, tight separators) of the project object.  This
+module deliberately does not import ``xsx`` so the server runs on a
+bare Python install; it validates/migrates the manifest envelope and
+recomputes the hash exactly as the core does.
+
+Auth model
+----------
+* The operator starts the server; it prints a one-time pairing code
+  (or one is supplied with ``--pairing-code``).  Only a salted PBKDF2
+  hash of the code is stored, it expires, it is single-use, and failed
+  attempts are counted and lock pairing after ``MAX_PAIR_FAILURES``.
+* ``POST /v1/pair`` exchanges the code for a high-entropy bearer
+  token.  Only ``sha256(token)`` is stored.  Tokens can be revoked.
+* EVERY other endpoint -- health, project list/open/create, sync
+  push/pull, patch, assets, render trigger/monitor/cancel, exports --
+  returns 401 without a valid ``Authorization: Bearer <token>``.
+  There is no unauthenticated render or project access, ever.
+* TLS: pass ``--tls-cert``/``--tls-key`` for HTTPS.  Binding a
+  non-loopback address without TLS is refused unless the operator
+  passes ``--allow-insecure-lan`` (labelled dangerous in health and
+  logs).  Plain HTTP on loopback is labelled ``localhost-dev-http``.
+
+Sync model
+----------
+Each project carries a monotonic ``revision`` and a version vector
+``{client_id: writes}``.  Push/patch must name the ``base_revision``
+they edited; a stale base is a 409 conflict: the server manifest is
+untouched, the client's manifest is preserved under ``conflicts/``,
+and both revisions are returned.  Nothing is silently overwritten.
+
+Durability: every write is temp-file + fsync + ``os.replace`` +
+directory fsync, preceded by a journal intent record.  On startup,
+leftover temp files are removed and interrupted render jobs are
+marked ``interrupted`` (never silently resumed or lost).
+"""
+from __future__ import annotations
+
+import hashlib
+import hmac
+import json
+import os
+import re
+import secrets
+import ssl
+import subprocess
+import threading
+import time
+import uuid
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from typing import Any, Callable, Optional
+from urllib.parse import parse_qs, unquote, urlparse
+
+MANIFEST_FORMAT = "xsx-project"
+MANIFEST_VERSION = 1
+MANIFEST_NAME = "project.xsx.json"
+SERVER_VERSION = "0.1.0"
+MAX_PAIR_FAILURES = 5
+PAIRING_TTL_SECONDS = 600
+TOKEN_TTL_SECONDS = 90 * 24 * 3600
+MAX_JSON_BYTES = 16 * 1024 * 1024
+MAX_ASSET_BYTES = 2 * 1024 * 1024 * 1024
+_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
+_RESERVED = {MANIFEST_NAME, "sync.json", "journal.log", "conflicts",
+             "exports", "renders"}
+_SHOT_PATCH_FIELDS = {"start", "end", "subject", "purpose", "scale",
+                      "camera_id", "scene_id", "lens_mm", "lens_end_mm",
+                      "eyeline_deg", "screen_side", "easing"}
+_STATUSES = {"draft", "in_progress", "review", "approved", "final",
+             "blocked", "archived"}
+
+
+class SyncError(Exception):
+    def __init__(self, status: int, message: str,
+                 payload: Optional[dict] = None):
+        super().__init__(message)
+        self.status = status
+        self.payload = payload or {}
+
+
+def canonical_json(data: Any) -> str:
+    return json.dumps(data, sort_keys=True, separators=(",", ":"),
+                      ensure_ascii=False, allow_nan=False)
+
+
+def content_hash(data: Any) -> str:
+    return hashlib.sha256(canonical_json(data).encode("utf-8")).hexdigest()
+
+
+def _now() -> float:
+    return time.time()
+
+
+def _atomic_write(path: Path, data: bytes) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp-" + uuid.uuid4().hex[:12])
+    with open(tmp, "wb") as handle:
+        handle.write(data)
+        handle.flush()
+        os.fsync(handle.fileno())
+    os.replace(tmp, path)
+    try:
+        dir_fd = os.open(str(path.parent), os.O_RDONLY)
+        try:
+            os.fsync(dir_fd)
+        finally:
+            os.close(dir_fd)
+    except OSError:
+        pass  # directory fsync is best-effort on some platforms
+
+
+def _atomic_json(path: Path, obj: Any) -> None:
+    _atomic_write(path, (json.dumps(obj, sort_keys=True, indent=2,
+                                    ensure_ascii=False) + "\n").encode())
+
+
+def _read_json(path: Path, default: Any) -> Any:
+    try:
+        return json.loads(path.read_text("utf-8"))
+    except (OSError, ValueError):
+        return default
+
+
+# ------------------------------------------------------------ manifest
+def migrate_manifest(manifest: Any) -> dict:
+    """Validate + migrate a manifest envelope to MANIFEST_VERSION.
+
+    v0 (pre-versioning: missing ``version`` and/or missing project
+    sections) is upgraded by filling the core defaults.  A newer
+    version is rejected loudly, never guessed at.  The content hash
+    is verified for current-version manifests and recomputed after
+    migration."""
+    if not isinstance(manifest, dict):
+        raise SyncError(422, "manifest must be a JSON object")
+    if manifest.get("format", MANIFEST_FORMAT) != MANIFEST_FORMAT:
+        raise SyncError(422, f"format must be {MANIFEST_FORMAT!r}")
+    version = manifest.get("version", 0)
+    if isinstance(version, bool) or not isinstance(version, int):
+        raise SyncError(422, "manifest version must be an integer")
+    if version > MANIFEST_VERSION:
+        raise SyncError(
+            422, f"unsupported manifest version {version}; this server "
+                 f"reads up to {MANIFEST_VERSION} -- upgrade the server")
+    project = manifest.get("project", manifest if version == 0 else None)
+    if not isinstance(project, dict) or not str(
+            project.get("name", "")).strip():
+        raise SyncError(422, "manifest project must be an object with a name")
+    project = json.loads(json.dumps(project))  # deep copy, JSON-only
+    if version < MANIFEST_VERSION:
+        fps = project.setdefault("fps", 24.0)
+        duration = project.setdefault("duration", 4.0)
+        project.setdefault("idea", "")
+        project.setdefault("dimension", "3d")
+        project.setdefault("project_types", [])
+        for key in ("assets", "scenes", "characters", "motions",
+                    "behaviours", "cameras", "materials", "vfx",
+                    "deformers"):
+            project.setdefault(key, [])
+        project.setdefault("timeline", {"duration": duration, "fps": fps,
+                                        "layers": [],
+                                        "stop_motion_pose_fps": None})
+        project.setdefault("director", {"shots": [], "duration": duration,
+                                        "options": {}})
+        project.setdefault("metadata", {})
+        project.setdefault("backend", "blender")
+    else:
+        recorded = manifest.get("content_hash")
+        if recorded is not None and recorded != content_hash(project):
+            raise SyncError(
+                422, "manifest content_hash mismatch; the manifest was "
+                     "edited or corrupted outside the studio")
+    return {"format": MANIFEST_FORMAT, "version": MANIFEST_VERSION,
+            "content_hash": content_hash(project), "project": project}
+
+
+def minimal_manifest(name: str, dimension: str = "3d",
+                     fps: float = 24.0, duration: float = 4.0) -> dict:
+    return migrate_manifest({"format": MANIFEST_FORMAT, "version": 0,
+                             "project": {"name": name,
+                                         "dimension": dimension,
+                                         "fps": fps,
+                                         "duration": duration}})
+
+
+def blender_render_command(blender_exe: str, blend_path: str,
+                           job: dict) -> list[str]:
+    """Argv that runs the add-on render queue headlessly in Blender.
+
+    The add-on operator is ``bpy.ops.xsx.run_render_queue()``
+    (studio_addon/xsx_studio/render_queue.py).  Frame range is passed
+    through scene properties the operator already honours via its
+    queued jobs; the job record here is the sync-side queue entry."""
+    expr = ("import bpy, sys; "
+            "bpy.ops.xsx.run_render_queue()")
+    return [blender_exe, "-b", blend_path, "--factory-startup",
+            "--python-expr", expr]
+
+
+# --------------------------------------------------------------- store
+class SyncStore:
+    """On-disk state: auth hashes, projects, conflicts, render jobs."""
+
+    def __init__(self, root: Path | str,
+                 render_executor: Optional[Callable] = None,
+                 blender_exe: Optional[str] = None):
+        self.root = Path(root)
+        self.projects_dir = self.root / "projects"
+        self.projects_dir.mkdir(parents=True, exist_ok=True)
+        self.auth_path = self.root / "auth.json"
+        self.lock = threading.RLock()
+        self.render_executor = render_executor
+        self.blender_exe = blender_exe
+        self._cancel_events: dict[str, threading.Event] = {}
+        self._processes: dict[str, subprocess.Popen] = {}
+        self._recover()
+
+    # -- durability -------------------------------------------------
+    def _recover(self) -> None:
+        """Interrupted-write safety: drop temp files, mark render jobs
+        that were running at shutdown as interrupted (preserved, not
+        silently resumed), journal the recovery."""
+        removed = 0
+        for tmp in self.root.rglob("*.tmp-*"):
+            if tmp.is_file():
+                tmp.unlink()
+                removed += 1
+        for jobs_path in self.projects_dir.glob("*/renders/jobs.json"):
+            jobs = _read_json(jobs_path, [])
+            changed = False
+            for job in jobs if isinstance(jobs, list) else []:
+                if job.get("status") in ("running", "cancelling"):
+                    job["status"] = "interrupted"
+                    job["finished_at"] = _now()
+                    changed = True
+            if changed:
+                _atomic_json(jobs_path, jobs)
+        if removed:
+            self._journal_root({"event": "recovery",
+                                "removed_temp_files": removed})
+
+    def _journal_root(self, entry: dict) -> None:
+        entry = {"at": _now(), **entry}
+        with open(self.root / "journal.log", "a", encoding="utf-8") as fh:
+            fh.write(json.dumps(entry, sort_keys=True) + "\n")
+            fh.flush()
+            os.fsync(fh.fileno())
+
+    def _journal(self, project_dir: Path, entry: dict) -> None:
+        entry = {"at": _now(), **entry}
+        with open(project_dir / "journal.log", "a",
+                  encoding="utf-8") as fh:
+            fh.write(json.dumps(entry, sort_keys=True) + "\n")
+            fh.flush()
+            os.fsync(fh.fileno())
+
+    # -- auth --------------------------------------------------------
+    def _auth(self) -> dict:
+        data = _read_json(self.auth_path, {})
+        return data if isinstance(data, dict) else {}
+
+    def _save_auth(self, data: dict) -> None:
+        _atomic_json(self.auth_path, data)
+        try:
+            os.chmod(self.auth_path, 0o600)
+        except OSError:
+            pass
+
+    def set_pairing_code(self, code: str,
+                         ttl: float = PAIRING_TTL_SECONDS) -> None:
+        salt = secrets.token_bytes(16)
+        digest = hashlib.pbkdf2_hmac("sha256", code.encode(), salt,
+                                     120_000)
+        with self.lock:
+            data = self._auth()
+            data["pairing"] = {"salt": salt.hex(), "hash": digest.hex(),
+                               "expires_at": _now() + ttl, "failures": 0}
+            self._save_auth(data)
+
+    def pair(self, code: str, client_id: str,
+             device_name: str = "") -> dict:
+        if not isinstance(code, str) or not code:
+            raise SyncError(401, "pairing code required")
+        client_id = self._check_id(client_id, "client_id")
+        with self.lock:
+            data = self._auth()
+            pairing = data.get("pairing")
+            if not pairing or pairing.get("expires_at", 0) < _now():
+                raise SyncError(401, "no active pairing code; ask the "
+                                     "workstation operator to restart "
+                                     "pairing")
+            if pairing.get("failures", 0) >= MAX_PAIR_FAILURES:
+                raise SyncError(429, "pairing locked after too many "
+                                     "failed attempts; restart pairing "
+                                     "on the workstation")
+            digest = hashlib.pbkdf2_hmac(
+                "sha256", code.encode(),
+                bytes.fromhex(pairing["salt"]), 120_000)
+            if not hmac.compare_digest(digest.hex(), pairing["hash"]):
+                pairing["failures"] = pairing.get("failures", 0) + 1
+                self._save_auth(data)
+                raise SyncError(401, "invalid pairing code")
+            token = secrets.token_urlsafe(32)
+            tokens = data.setdefault("tokens", {})
+            tokens[hashlib.sha256(token.encode()).hexdigest()] = {
+                "client_id": client_id, "device_name": str(device_name),
+                "created_at": _now(),
+                "expires_at": _now() + TOKEN_TTL_SECONDS}
+            del data["pairing"]  # single-use
+            self._save_auth(data)
+            self._journal_root({"event": "paired",
+                                "client_id": client_id})
+            return {"token": token, "client_id": client_id,
+                    "expires_at": _now() + TOKEN_TTL_SECONDS}
+
+    def authenticate(self, header: Optional[str]) -> Optional[dict]:
+        if not header or not header.startswith("Bearer "):
+            return None
+        token = header[len("Bearer "):].strip()
+        if not token:
+            return None
+        digest = hashlib.sha256(token.encode()).hexdigest()
+        for stored, record in self._auth().get("tokens", {}).items():
+            if hmac.compare_digest(digest, stored):
+                if record.get("expires_at", 0) < _now():
+                    return None
+                return record
+        return None
+
+    def revoke(self, header: Optional[str]) -> None:
+        token = (header or "")[len("Bearer "):].strip()
+        digest = hashlib.sha256(token.encode()).hexdigest()
+        with self.lock:
+            data = self._auth()
+            data.get("tokens", {}).pop(digest, None)
+            self._save_auth(data)
+
+    # -- projects ----------------------------------------------------
+    @staticmethod
+    def _check_id(value: Any, field: str) -> str:
+        if not isinstance(value, str) or not _ID_RE.match(value) \
+                or ".." in value:
+            raise SyncError(400, f"{field} must match {_ID_RE.pattern}")
+        return value
+
+    def _project_dir(self, project_id: str) -> Path:
+        self._check_id(project_id, "project id")
+        return self.projects_dir / project_id
+
+    def _sync_state(self, project_dir: Path) -> dict:
+        state = _read_json(project_dir / "sync.json", {})
+        if not isinstance(state, dict) or "revision" not in state:
+            raise SyncError(404, "project not found")
+        return state
+
+    def _manifest(self, project_dir: Path) -> dict:
+        manifest = _read_json(project_dir / MANIFEST_NAME, None)
+        if manifest is None:
+            raise SyncError(404, "project not found")
+        return migrate_manifest(manifest)
+
+    def _write_project(self, project_dir: Path, manifest: dict,
+                       state: dict, event: str) -> dict:
+        self._journal(project_dir, {
+            "event": event + ":intent", "revision": state["revision"],
+            "content_hash": manifest["content_hash"]})
+        _atomic_json(project_dir / MANIFEST_NAME, manifest)
+        _atomic_json(project_dir / "sync.json", state)
+        self._journal(project_dir, {"event": event + ":done",
+                                    "revision": state["revision"]})
+        return self._project_payload(project_dir, manifest, state)
+
+    def _project_payload(self, project_dir: Path,
+                         manifest: Optional[dict] = None,
+                         state: Optional[dict] = None) -> dict:
+        manifest = manifest or self._manifest(project_dir)
+        state = state or self._sync_state(project_dir)
+        return {"id": project_dir.name, "revision": state["revision"],
+                "vector": state.get("vector", {}),
+                "updated_at": state.get("updated_at"),
+                "updated_by": state.get("updated_by"),
+                "manifest": manifest}
+
+    def list_projects(self) -> list[dict]:
+        out = []
+        for project_dir in sorted(self.projects_dir.iterdir()):
+            if not (project_dir / MANIFEST_NAME).exists():
+                continue
+            try:
+                payload = self._project_payload(project_dir)
+            except SyncError:
+                continue
+            project = payload["manifest"]["project"]
+            out.append({"id": payload["id"], "name": project.get("name"),
+                        "dimension": project.get("dimension"),
+                        "revision": payload["revision"],
+                        "vector": payload["vector"],
+                        "updated_at": payload["updated_at"],
+                        "content_hash":
+                            payload["manifest"]["content_hash"],
+                        "status": project.get("metadata", {}).get(
+                            "status", "draft")})
+        return out
+
+    def create_project(self, body: dict, client_id: str) -> dict:
+        with self.lock:
+            if "manifest" in body:
+                manifest = migrate_manifest(body["manifest"])
+                default_id = re.sub(
+                    r"[^A-Za-z0-9._-]+", "-",
+                    manifest["project"]["name"]).strip("-.") or "project"
+            else:
+                name = body.get("name")
+                if not isinstance(name, str) or not name.strip():
+                    raise SyncError(400, "create needs a name or a manifest")
+                manifest = minimal_manifest(
+                    name.strip(), body.get("dimension", "3d"),
+                    float(body.get("fps", 24.0)),
+                    float(body.get("duration", 4.0)))
+                default_id = re.sub(r"[^A-Za-z0-9._-]+", "-",
+                                    name.strip()).strip("-.") or "project"
+            project_id = self._check_id(body.get("id") or default_id,
+                                        "project id")
+            project_dir = self._project_dir(project_id)
+            if (project_dir / MANIFEST_NAME).exists():
+                raise SyncError(409, f"project {project_id!r} already "
+                                     "exists; open it instead of "
+                                     "overwriting")
+            project_dir.mkdir(parents=True, exist_ok=True)
+            (project_dir / "exports").mkdir(exist_ok=True)
+            state = {"revision": 1, "vector": {client_id: 1},
+                     "updated_at": _now(), "updated_by": client_id}
+            return self._write_project(project_dir, manifest, state,
+                                       "create")
+
+    def open_project(self, project_id: str) -> dict:
+        return self._project_payload(self._project_dir(project_id))
+
+    def pull(self, project_id: str, since: Optional[int]) -> dict:
+        payload = self.open_project(project_id)
+        if since is not None and since >= payload["revision"]:
+            return {"id": project_id, "revision": payload["revision"],
+                    "vector": payload["vector"], "up_to_date": True}
+        payload["up_to_date"] = False
+        return payload
+
+    def _check_base(self, project_dir: Path, body: dict,
+                    client_manifest: Optional[dict]) -> dict:
+        state = self._sync_state(project_dir)
+        base = body.get("base_revision")
+        if isinstance(base, bool) or not isinstance(base, int):
+            raise SyncError(400, "base_revision (integer) is required; "
+                                 "pull first, edit, then push")
+        if base != state["revision"]:
+            conflict_id = uuid.uuid4().hex[:12]
+            conflict = {
+                "conflict_id": conflict_id, "at": _now(),
+                "base_revision": base,
+                "server_revision": state["revision"],
+                "server_manifest": self._manifest(project_dir),
+                "client_manifest": client_manifest,
+                "client_id": body.get("client_id")}
+            _atomic_json(project_dir / "conflicts" /
+                         f"{conflict_id}.json", conflict)
+            self._journal(project_dir, {"event": "conflict",
+                                        "conflict_id": conflict_id,
+                                        "base_revision": base,
+                                        "server_revision":
+                                            state["revision"]})
+            raise SyncError(
+                409, "sync conflict: the project changed on the "
+                     "workstation since your base revision; both "
+                     "revisions are preserved, nothing overwritten",
+                {"conflict_id": conflict_id,
+                 "server_revision": state["revision"],
+                 "server_manifest": conflict["server_manifest"],
+                 "client_manifest": client_manifest,
+                 "vector": state.get("vector", {})})
+        return state
+
+    def _bump(self, state: dict, client_id: str) -> dict:
+        vector = dict(state.get("vector", {}))
+        vector[client_id] = vector.get(client_id, 0) + 1
+        return {"revision": state["revision"] + 1, "vector": vector,
+                "updated_at": _now(), "updated_by": client_id}
+
+    def push(self, project_id: str, body: dict, client_id: str) -> dict:
+        if "manifest" not in body:
+            raise SyncError(400, "push needs a manifest")
+        manifest = migrate_manifest(body["manifest"])
+        with self.lock:
+            project_dir = self._project_dir(project_id)
+            state = self._check_base(project_dir, body, manifest)
+            return self._write_project(
+                project_dir, manifest, self._bump(state, client_id),
+                "push")
+
+    # -- lightweight edit patch --------------------------------------
+    def patch(self, project_id: str, body: dict, client_id: str) -> dict:
+        """Apply small edits (keyframe / shot / status / timeline) to
+        the manifest server-side, so a phone never re-uploads the
+        whole project.  Same base-revision conflict rule as push."""
+        ops = body.get("ops")
+        if not isinstance(ops, list) or not ops:
+            raise SyncError(400, "patch needs a non-empty ops list")
+        with self.lock:
+            project_dir = self._project_dir(project_id)
+            current = self._manifest(project_dir)
+            state = self._check_base(project_dir, body, None)
+            project = json.loads(json.dumps(current["project"]))
+            for op in ops:
+                self._apply_op(project, op)
+            manifest = migrate_manifest(
+                {"format": MANIFEST_FORMAT, "version": MANIFEST_VERSION,
+                 "project": project})
+            return self._write_project(
+                project_dir, manifest, self._bump(state, client_id),
+                "patch")
+
+    @staticmethod
+    def _apply_op(project: dict, op: Any) -> None:
+        if not isinstance(op, dict) or "op" not in op:
+            raise SyncError(400, "each patch op needs an 'op' field")
+        kind = op["op"]
+        if kind == "keyframe.set":
+            motion = next((m for m in project.get("motions", [])
+                           if m.get("name") == op.get("motion")), None)
+            if motion is None:
+                raise SyncError(422, f"unknown motion {op.get('motion')!r}")
+            channel = op.get("channel")
+            if not isinstance(channel, str) or not channel:
+                raise SyncError(400, "keyframe.set needs a channel")
+            try:
+                when = float(op["time"])
+            except (KeyError, TypeError, ValueError):
+                raise SyncError(400, "keyframe.set needs a numeric time")
+            if when < 0 or "value" not in op:
+                raise SyncError(400, "keyframe.set needs time >= 0 and "
+                                     "a value")
+            keys = [k for k in motion.setdefault("tracks", {})
+                    .setdefault(channel, [])
+                    if float(k.get("time", -1)) != when]
+            keys.append({"time": when, "value": op["value"],
+                         "interp": op.get("interp", "smooth")})
+            keys.sort(key=lambda k: float(k["time"]))
+            motion["tracks"][channel] = keys
+            if when > float(motion.get("duration", 0)):
+                motion["duration"] = when
+        elif kind == "keyframe.delete":
+            motion = next((m for m in project.get("motions", [])
+                           if m.get("name") == op.get("motion")), None)
+            if motion is None:
+                raise SyncError(422, f"unknown motion {op.get('motion')!r}")
+            channel = op.get("channel")
+            keys = motion.get("tracks", {}).get(channel, [])
+            kept = [k for k in keys
+                    if float(k.get("time", -1)) != float(op.get("time", -2))]
+            if len(kept) == len(keys):
+                raise SyncError(422, "no keyframe at that time/channel")
+            if not kept:
+                raise SyncError(422, "a track needs at least one key; "
+                                     "refusing to empty it")
+            motion["tracks"][channel] = kept
+        elif kind == "shot.update":
+            shots = project.get("director", {}).get("shots", [])
+            shot = next((s for s in shots
+                         if s.get("id") == op.get("shot_id")), None)
+            if shot is None:
+                raise SyncError(422, f"unknown shot {op.get('shot_id')!r}")
+            fields = op.get("fields")
+            if not isinstance(fields, dict) or not fields:
+                raise SyncError(400, "shot.update needs fields")
+            unknown = set(fields) - _SHOT_PATCH_FIELDS
+            if unknown:
+                raise SyncError(400, f"shot fields not patchable: "
+                                     f"{sorted(unknown)}")
+            shot.update(fields)
+            if float(shot.get("end", 0)) <= float(shot.get("start", 0)):
+                raise SyncError(422, "shot end must be after start")
+        elif kind == "status.set":
+            status = op.get("status")
+            if status not in _STATUSES:
+                raise SyncError(400, f"status must be one of "
+                                     f"{sorted(_STATUSES)}")
+            metadata = project.setdefault("metadata", {})
+            if op.get("shot_id"):
+                shots = project.get("director", {}).get("shots", [])
+                if not any(s.get("id") == op["shot_id"] for s in shots):
+                    raise SyncError(422,
+                                    f"unknown shot {op['shot_id']!r}")
+                metadata.setdefault("shot_status", {})[
+                    op["shot_id"]] = status
+            else:
+                metadata["status"] = status
+        elif kind == "timeline.set":
+            for field in ("fps", "duration"):
+                if field in op:
+                    value = float(op[field])
+                    if value <= 0:
+                        raise SyncError(400, f"{field} must be > 0")
+                    project[field] = value
+                    project.setdefault("timeline", {})[field] = value
+                    if field == "duration":
+                        project.setdefault("director", {})[
+                            "duration"] = value
+        elif kind == "project.rename":
+            name = op.get("name")
+            if not isinstance(name, str) or not name.strip():
+                raise SyncError(400, "project.rename needs a name")
+            project["name"] = name.strip()
+        else:
+            raise SyncError(400, f"unknown patch op {kind!r}")
+
+    # -- assets / exports ---------------------------------------------
+    def _safe_relpath(self, raw: str) -> Path:
+        rel = Path(unquote(raw))
+        parts = [p for p in rel.parts if p not in ("", ".")]
+        if not parts or rel.is_absolute() or ".." in parts \
+                or parts[0] in _RESERVED:
+            raise SyncError(400, "invalid or reserved path")
+        return Path(*parts)
+
+    def put_asset(self, project_id: str, raw_path: str, data: bytes,
+                  expected_sha: Optional[str], asset_id: Optional[str],
+                  kind: str, client_id: str) -> dict:
+        if not expected_sha or not re.fullmatch(r"[0-9a-fA-F]{64}",
+                                                expected_sha):
+            raise SyncError(400, "X-Sha256 header (64 hex) is required "
+                                 "for asset upload")
+        actual = hashlib.sha256(data).hexdigest()
+        if actual != expected_sha.lower():
+            raise SyncError(422, "asset sha256 mismatch; nothing stored",
+                            {"expected": expected_sha.lower(),
+                             "actual": actual})
+        with self.lock:
+            project_dir = self._project_dir(project_id)
+            self._sync_state(project_dir)  # 404 if unknown project
+            rel = self._safe_relpath(raw_path)
+            _atomic_write(project_dir / rel, data)
+            result = {"path": str(rel).replace(os.sep, "/"),
+                      "sha256": actual, "size": len(data)}
+            if asset_id:
+                manifest = self._manifest(project_dir)
+                project = manifest["project"]
+                entry = next((a for a in project.setdefault("assets", [])
+                              if a.get("id") == asset_id), None)
+                if entry is None:
+                    entry = {"id": asset_id, "kind": kind or "other",
+                             "path": result["path"], "sha256": actual,
+                             "metadata": {}}
+                    project["assets"].append(entry)
+                else:
+                    entry.update({"path": result["path"],
+                                  "sha256": actual,
+                                  "kind": kind or entry.get("kind",
+                                                            "other")})
+                manifest = migrate_manifest(
+                    {"format": MANIFEST_FORMAT,
+                     "version": MANIFEST_VERSION, "project": project})
+                state = self._sync_state(project_dir)
+                payload = self._write_project(
+                    project_dir, manifest, self._bump(state, client_id),
+                    "asset")
+                result["revision"] = payload["revision"]
+            self._journal(project_dir, {"event": "asset.put", **result})
+            return result
+
+    def get_file(self, project_id: str, raw_path: str,
+                 under: str = "") -> tuple[bytes, str]:
+        project_dir = self._project_dir(project_id)
+        self._sync_state(project_dir)
+        rel = self._safe_relpath(raw_path) if not under else \
+            Path(under) / self._safe_relpath(raw_path)
+        # exports/ is reserved for direct asset access but is the
+        # explicit root for export downloads.
+        target = (project_dir / rel).resolve()
+        if not str(target).startswith(str(project_dir.resolve())) \
+                or not target.is_file():
+            raise SyncError(404, "file not found")
+        data = target.read_bytes()
+        return data, hashlib.sha256(data).hexdigest()
+
+    def list_files(self, project_id: str, under: str) -> list[dict]:
+        project_dir = self._project_dir(project_id)
+        self._sync_state(project_dir)
+        base = project_dir / under
+        out = []
+        if base.is_dir():
+            for path in sorted(base.rglob("*")):
+                if path.is_file() and ".tmp-" not in path.name:
+                    data = path.read_bytes()
+                    out.append({
+                        "path": str(path.relative_to(base))
+                        .replace(os.sep, "/"),
+                        "size": len(data),
+                        "sha256": hashlib.sha256(data).hexdigest()})
+        return out
+
+    def list_assets(self, project_id: str) -> list[dict]:
+        manifest = self._manifest(self._project_dir(project_id))
+        return manifest["project"].get("assets", [])
+
+    # -- preview frames ------------------------------------------------
+    def preview_frames(self, project_id: str) -> dict:
+        """PNG frame sequences a phone can play: every ``*.png``
+        under the project's ``exports/`` and ``renders/`` trees,
+        natural-sorted, each with an authenticated download path
+        (``/v1/projects/{id}/preview/file/{source}/{path}``)."""
+        from urllib.parse import quote
+        project_dir = self._project_dir(project_id)
+        manifest = self._manifest(project_dir)  # 404 if unknown
+        fps = manifest["project"].get("fps", 24.0)
+        frames = []
+        for source in ("exports", "renders"):
+            base = project_dir / source
+            if not base.is_dir():
+                continue
+            for path in base.rglob("*"):
+                if not path.is_file() or ".tmp-" in path.name \
+                        or path.suffix.lower() != ".png":
+                    continue
+                rel = str(path.relative_to(base)).replace(os.sep, "/")
+                data = path.read_bytes()
+                frames.append({
+                    "source": source, "path": rel,
+                    "download_path":
+                        f"/v1/projects/{quote(project_id, safe='')}"
+                        f"/preview/file/{source}/"
+                        + "/".join(quote(p, safe="")
+                                   for p in rel.split("/")),
+                    "size": len(data),
+                    "sha256": hashlib.sha256(data).hexdigest()})
+        def natural(frame: dict) -> tuple:
+            parts = re.split(r"(\d+)", frame["path"])
+            return (0 if frame["source"] == "exports" else 1,
+                    [int(p) if p.isdigit() else p for p in parts])
+        frames.sort(key=natural)
+        return {"project_id": project_id, "fps": fps, "frames": frames}
+
+    def preview_file(self, project_id: str, source: str,
+                     raw_path: str) -> tuple[bytes, str]:
+        if source not in ("exports", "renders"):
+            raise SyncError(404, "file not found")
+        project_dir = self._project_dir(project_id)
+        self._sync_state(project_dir)
+        rel = self._safe_relpath(raw_path)
+        if rel.suffix.lower() != ".png":
+            raise SyncError(404, "file not found")
+        base = (project_dir / source).resolve()
+        target = (base / rel).resolve()
+        if not str(target).startswith(str(base) + os.sep) \
+                or not target.is_file():
+            raise SyncError(404, "file not found")
+        data = target.read_bytes()
+        return data, hashlib.sha256(data).hexdigest()
+
+    # -- render jobs ---------------------------------------------------
+    def _jobs_path(self, project_dir: Path) -> Path:
+        return project_dir / "renders" / "jobs.json"
+
+    def _jobs(self, project_dir: Path) -> list[dict]:
+        jobs = _read_json(self._jobs_path(project_dir), [])
+        return jobs if isinstance(jobs, list) else []
+
+    def _save_jobs(self, project_dir: Path, jobs: list[dict]) -> None:
+        _atomic_json(self._jobs_path(project_dir), jobs)
+
+    def trigger_render(self, project_id: str, body: dict,
+                       client_id: str) -> dict:
+        kind = body.get("kind", "preview")
+        if kind not in ("preview", "final"):
+            raise SyncError(400, "render kind must be preview or final")
+        frame_start = int(body.get("frame_start", 1))
+        frame_end = int(body.get("frame_end", frame_start))
+        if frame_start < 1 or frame_end < frame_start:
+            raise SyncError(400, "need 1 <= frame_start <= frame_end")
+        with self.lock:
+            project_dir = self._project_dir(project_id)
+            self._sync_state(project_dir)
+            job = {"id": uuid.uuid4().hex[:12], "project_id": project_id,
+                   "kind": kind, "frame_start": frame_start,
+                   "frame_end": frame_end,
+                   "scene": body.get("scene"),
+                   "blend_path": body.get("blend_path"),
+                   "status": "queued", "queued_at": _now(),
+                   "queued_by": client_id, "started_at": None,
+                   "finished_at": None, "detail": None}
+            jobs = self._jobs(project_dir)
+            jobs.append(job)
+            self._save_jobs(project_dir, jobs)
+            self._journal(project_dir, {"event": "render.queued",
+                                        "job": job["id"]})
+        self._maybe_execute(project_dir, job)
+        return self.get_render(project_id, job["id"])
+
+    def _maybe_execute(self, project_dir: Path, job: dict) -> None:
+        """Execution hooks: an in-process callback (tests / embedding)
+        wins; else a configured Blender executable + an existing
+        .blend in the project runs the add-on render queue.  With
+        neither, the job honestly stays ``queued`` for the
+        workstation operator -- it is never faked as done."""
+        executor = self.render_executor
+        blend = None
+        if executor is None and self.blender_exe:
+            candidate = job.get("blend_path") or "scene.blend"
+            path = project_dir / self._safe_relpath(candidate) \
+                if candidate != "scene.blend" else \
+                project_dir / "scene.blend"
+            if path.is_file():
+                blend = str(path)
+            else:
+                return
+        if executor is None and blend is None:
+            return
+        cancel = threading.Event()
+        self._cancel_events[job["id"]] = cancel
+
+        def run() -> None:
+            self._update_job(project_dir, job["id"],
+                             status="running", started_at=_now())
+            detail, status = None, "done"
+            try:
+                if executor is not None:
+                    detail = executor(dict(job), project_dir, cancel)
+                else:
+                    argv = blender_render_command(self.blender_exe, blend,
+                                                  job)
+                    proc = subprocess.Popen(
+                        argv, stdout=subprocess.PIPE,
+                        stderr=subprocess.STDOUT, text=True)
+                    self._processes[job["id"]] = proc
+                    out, _ = proc.communicate()
+                    detail = {"argv": argv, "returncode": proc.returncode,
+                              "output_tail": (out or "")[-2000:]}
+                    if proc.returncode != 0:
+                        status = "failed"
+            except Exception as exc:  # executor failure is job data
+                status, detail = "failed", {"error": str(exc)}
+            if cancel.is_set():
+                status = "cancelled"
+            self._update_job(project_dir, job["id"], status=status,
+                             finished_at=_now(), detail=detail)
+            self._cancel_events.pop(job["id"], None)
+            self._processes.pop(job["id"], None)
+
+        threading.Thread(target=run, daemon=True,
+                         name=f"xsx-render-{job['id']}").start()
+
+    def _update_job(self, project_dir: Path, job_id: str,
+                    **fields: Any) -> Optional[dict]:
+        with self.lock:
+            jobs = self._jobs(project_dir)
+            for job in jobs:
+                if job["id"] == job_id:
+                    job.update(fields)
+                    self._save_jobs(project_dir, jobs)
+                    return job
+        return None
+
+    def list_renders(self, project_id: str) -> list[dict]:
+        project_dir = self._project_dir(project_id)
+        self._sync_state(project_dir)
+        return self._jobs(project_dir)
+
+    def get_render(self, project_id: str, job_id: str) -> dict:
+        for job in self.list_renders(project_id):
+            if job["id"] == job_id:
+                return job
+        raise SyncError(404, "render job not found")
+
+    def cancel_render(self, project_id: str, job_id: str) -> dict:
+        project_dir = self._project_dir(project_id)
+        job = self.get_render(project_id, job_id)
+        if job["status"] in ("done", "failed", "cancelled",
+                             "interrupted"):
+            raise SyncError(409, f"job already {job['status']}")
+        event = self._cancel_events.get(job_id)
+        if event is not None:
+            event.set()
+        proc = self._processes.get(job_id)
+        if proc is not None and proc.poll() is None:
+            proc.terminate()
+        updated = self._update_job(
+            project_dir, job_id,
+            status="cancelled" if job["status"] == "queued"
+            else "cancelling",
+            finished_at=_now() if job["status"] == "queued" else None)
+        self._journal(project_dir, {"event": "render.cancel",
+                                    "job": job_id})
+        return updated or job
+
+
+# ---------------------------------------------------------------- http
+class SyncServer(ThreadingHTTPServer):
+    daemon_threads = True
+
+    def __init__(self, address, store: SyncStore, mode: str):
+        self.store = store
+        self.mode = mode  # https | localhost-dev-http | insecure-lan-http
+        super().__init__(address, _Handler)
+
+
+class _Handler(BaseHTTPRequestHandler):
+    server: SyncServer
+    protocol_version = "HTTP/1.1"
+
+    def log_message(self, fmt, *args):  # keep tokens/paths out of logs
+        pass
+
+    # -- plumbing ------------------------------------------------------
+    def _send(self, status: int, body: bytes,
+              content_type: str = "application/json",
+              headers: Optional[dict] = None) -> None:
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        for key, value in (headers or {}).items():
+            self.send_header(key, value)
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(body)
+
+    def _json(self, status: int, obj: Any) -> None:
+        self._send(status, json.dumps(obj, ensure_ascii=False).encode())
+
+    def _error(self, exc: SyncError) -> None:
+        self._json(exc.status, {"error": str(exc), **exc.payload})
+
+    def _body(self, limit: int = MAX_JSON_BYTES) -> bytes:
+        length = int(self.headers.get("Content-Length") or 0)
+        if length < 0 or length > limit:
+            raise SyncError(413, f"body exceeds {limit} bytes")
+        return self.rfile.read(length) if length else b""
+
+    def _json_body(self) -> dict:
+        raw = self._body()
+        if not raw:
+            return {}
+        try:
+            data = json.loads(raw.decode("utf-8"))
+        except (ValueError, UnicodeDecodeError):
+            raise SyncError(400, "body must be valid JSON")
+        if not isinstance(data, dict):
+            raise SyncError(400, "body must be a JSON object")
+        return data
+
+    def _require_auth(self) -> dict:
+        record = self.server.store.authenticate(
+            self.headers.get("Authorization"))
+        if record is None:
+            raise SyncError(401, "authentication required: pair with "
+                                 "the workstation and send "
+                                 "Authorization: Bearer <token>")
+        return record
+
+    # -- routing ---------------------------------------------------------
+    def _route(self) -> None:
+        store = self.server.store
+        parsed = urlparse(self.path)
+        parts = [unquote(p) for p in parsed.path.split("/") if p]
+        query = {k: v[0] for k, v in parse_qs(parsed.query).items()}
+        method = self.command
+        try:
+            if parts == ["v1", "pair"] and method == "POST":
+                body = self._json_body()
+                self._json(200, store.pair(
+                    body.get("code"), body.get("client_id", ""),
+                    body.get("device_name", "")))
+                return
+            # Everything below requires a bearer token.  No exceptions:
+            # health, projects, assets, renders and exports alike.
+            auth = self._require_auth()
+            client_id = auth["client_id"]
+            if parts == ["v1", "health"] and method == "GET":
+                self._json(200, {
+                    "ok": True, "service": "xsx-sync",
+                    "version": SERVER_VERSION, "mode": self.server.mode,
+                    "manifest_version": MANIFEST_VERSION,
+                    "client_id": client_id,
+                    "projects": len(store.list_projects())})
+            elif parts == ["v1", "auth", "revoke"] and method == "POST":
+                store.revoke(self.headers.get("Authorization"))
+                self._json(200, {"revoked": True})
+            elif parts == ["v1", "projects"] and method == "GET":
+                self._json(200, {"projects": store.list_projects()})
+            elif parts == ["v1", "projects"] and method == "POST":
+                self._json(201, store.create_project(self._json_body(),
+                                                     client_id))
+            elif len(parts) >= 3 and parts[:2] == ["v1", "projects"]:
+                self._project_route(parts[2], parts[3:], method, query,
+                                    client_id)
+            else:
+                raise SyncError(404, "unknown endpoint")
+        except SyncError as exc:
+            self._error(exc)
+        except BrokenPipeError:
+            pass
+        except Exception as exc:  # loud, but never leak a stack to LAN
+            self._error(SyncError(500, f"internal error: {exc}"))
+
+    def _project_route(self, project_id: str, rest: list[str],
+                       method: str, query: dict, client_id: str) -> None:
+        store = self.server.store
+        if not rest and method == "GET":
+            self._json(200, store.open_project(project_id))
+        elif rest == ["sync"] and method == "GET":
+            since = query.get("since")
+            self._json(200, store.pull(
+                project_id, int(since) if since is not None else None))
+        elif rest == ["sync"] and method == "PUT":
+            self._json(200, store.push(project_id, self._json_body(),
+                                       client_id))
+        elif rest == ["patch"] and method == "POST":
+            self._json(200, store.patch(project_id, self._json_body(),
+                                        client_id))
+        elif rest == ["assets"] and method == "GET":
+            self._json(200, {"assets": store.list_assets(project_id)})
+        elif len(rest) >= 2 and rest[0] == "assets" and method == "PUT":
+            data = self._body(MAX_ASSET_BYTES)
+            self._json(200, store.put_asset(
+                project_id, "/".join(rest[1:]), data,
+                self.headers.get("X-Sha256"), query.get("asset_id"),
+                query.get("kind", "other"), client_id))
+        elif len(rest) >= 2 and rest[0] == "assets" and method == "GET":
+            data, digest = store.get_file(project_id,
+                                          "/".join(rest[1:]))
+            self._send(200, data, "application/octet-stream",
+                       {"X-Sha256": digest})
+        elif rest == ["renders"] and method == "GET":
+            self._json(200, {"renders": store.list_renders(project_id)})
+        elif rest == ["renders"] and method == "POST":
+            self._json(202, store.trigger_render(
+                project_id, self._json_body(), client_id))
+        elif len(rest) == 2 and rest[0] == "renders" and method == "GET":
+            self._json(200, store.get_render(project_id, rest[1]))
+        elif len(rest) == 3 and rest[0] == "renders" \
+                and rest[2] == "cancel" and method == "POST":
+            self._json(200, store.cancel_render(project_id, rest[1]))
+        elif rest == ["preview", "frames"] and method == "GET":
+            self._json(200, store.preview_frames(project_id))
+        elif len(rest) >= 4 and rest[:2] == ["preview", "file"] \
+                and method == "GET":
+            data, digest = store.preview_file(
+                project_id, rest[2], "/".join(rest[3:]))
+            self._send(200, data, "image/png", {"X-Sha256": digest})
+        elif rest == ["exports"] and method == "GET":
+            self._json(200, {"exports": store.list_files(project_id,
+                                                         "exports")})
+        elif len(rest) >= 2 and rest[0] == "exports" and method == "GET":
+            data, digest = store.get_file(project_id,
+                                          "/".join(rest[1:]),
+                                          under="exports")
+            self._send(200, data, "application/octet-stream",
+                       {"X-Sha256": digest})
+        else:
+            raise SyncError(404, "unknown endpoint")
+
+    do_GET = do_POST = do_PUT = do_DELETE = do_HEAD = _route
+
+
+def make_tls_context(cert: Optional[str],
+                     key: Optional[str]) -> Optional[ssl.SSLContext]:
+    if bool(cert) != bool(key):
+        raise SystemExit("--tls-cert and --tls-key must be given together")
+    if not cert:
+        return None
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.minimum_version = ssl.TLSVersion.TLSv1_2
+    context.load_cert_chain(cert, key)
+    return context
+
+
+_LOOPBACK = {"127.0.0.1", "::1", "localhost"}
+
+
+def serve(host: str = "127.0.0.1", port: int = 8765,
+          root: Path | str = "xsx-sync-data",
+          pairing_code: Optional[str] = None,
+          tls_cert: Optional[str] = None,
+          tls_key: Optional[str] = None,
+          allow_insecure_lan: bool = False,
+          blender_exe: Optional[str] = None,
+          render_executor: Optional[Callable] = None,
+          ) -> tuple[SyncServer, str]:
+    """Build (but do not start) a server; returns (server, pairing
+    code shown to the operator).  Caller runs serve_forever()."""
+    context = make_tls_context(tls_cert, tls_key)
+    if context is not None:
+        mode = "https"
+    elif host in _LOOPBACK:
+        mode = "localhost-dev-http"
+    elif allow_insecure_lan:
+        mode = "insecure-lan-http"
+    else:
+        raise SystemExit(
+            f"refusing to bind {host} over plain HTTP: pass "
+            "--tls-cert/--tls-key for HTTPS, bind 127.0.0.1 for "
+            "localhost dev, or explicitly pass --allow-insecure-lan "
+            "(tokens would cross the LAN in clear text)")
+    store = SyncStore(root, render_executor=render_executor,
+                      blender_exe=blender_exe)
+    code = pairing_code or "".join(
+        secrets.choice("0123456789") for _ in range(8))
+    store.set_pairing_code(code)
+    server = SyncServer((host, port), store, mode)
+    if context is not None:
+        server.socket = context.wrap_socket(server.socket,
+                                            server_side=True)
+    return server, code
+
+
+def main(argv: Optional[list[str]] = None) -> int:
+    import argparse
+    parser = argparse.ArgumentParser(
+        prog="xsx-sync",
+        description="XSX Studio authenticated workstation sync server")
+    parser.add_argument("--host", default="127.0.0.1",
+                        help="bind address (default loopback dev mode)")
+    parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--root", default="xsx-sync-data",
+                        help="data directory (projects, auth hashes)")
+    parser.add_argument("--pairing-code",
+                        help="pairing code to offer (default: generated "
+                             "and printed once)")
+    parser.add_argument("--tls-cert", help="HTTPS certificate PEM")
+    parser.add_argument("--tls-key", help="HTTPS private key PEM")
+    parser.add_argument("--allow-insecure-lan", action="store_true",
+                        help="DANGEROUS: plain HTTP on a LAN address")
+    parser.add_argument("--blender-exe",
+                        help="Blender executable for render jobs "
+                             "(runs the add-on render queue)")
+    args = parser.parse_args(argv)
+    server, code = serve(args.host, args.port, args.root,
+                         pairing_code=args.pairing_code,
+                         tls_cert=args.tls_cert, tls_key=args.tls_key,
+                         allow_insecure_lan=args.allow_insecure_lan,
+                         blender_exe=args.blender_exe)
+    scheme = "https" if server.mode == "https" else "http"
+    print(f"XSX sync server {SERVER_VERSION} mode={server.mode} "
+          f"{scheme}://{args.host}:{server.server_address[1]}")
+    if server.mode != "https":
+        print("WARNING: plain HTTP -- "
+              + ("localhost dev mode only, do not expose this port"
+                 if server.mode == "localhost-dev-http" else
+                 "INSECURE LAN MODE, tokens are in clear text"))
+    print(f"Pairing code (single-use, expires in "
+          f"{PAIRING_TTL_SECONDS // 60} min): {code}")
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

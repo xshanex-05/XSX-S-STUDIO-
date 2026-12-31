@@ -112,3 +112,12 @@ credentials.json
 *secret*.txt
 *token*.txt
 .netrc
+
+# Build artifacts (addon/windows zips, APKs)
+dist/
+*.apk
+*.aab
+platform/android/local.properties
+platform/android/app/build/
+platform/android/build/
+.gradle/

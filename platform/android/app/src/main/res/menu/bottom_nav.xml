@@ -1,0 +1,6 @@
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/nav_projects" android:title="Projects" android:icon="@drawable/ic_launcher"/>
+    <item android:id="@+id/nav_renders" android:title="Renders" android:icon="@drawable/ic_launcher"/>
+    <item android:id="@+id/nav_exports" android:title="Exports" android:icon="@drawable/ic_launcher"/>
+    <item android:id="@+id/nav_more" android:title="More" android:icon="@drawable/ic_launcher"/>
+</menu>

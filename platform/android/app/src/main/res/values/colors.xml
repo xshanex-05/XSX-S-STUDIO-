@@ -1,0 +1,11 @@
+<resources>
+    <color name="bg">#0E1116</color>
+    <color name="surface">#171C24</color>
+    <color name="surface2">#1F2733</color>
+    <color name="text">#EDF1F7</color>
+    <color name="muted">#9AA7B8</color>
+    <color name="accent">#5CC8FF</color>
+    <color name="accent2">#FFB454</color>
+    <color name="danger">#FF6B6B</color>
+    <color name="ok">#4ADE80</color>
+</resources>
