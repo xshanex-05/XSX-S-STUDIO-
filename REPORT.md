@@ -1,20 +1,58 @@
 # XSX Studio — Report for GPTWeb
 
-Date: 2026-12-30 (Asia/Yangon)
+Date: 2026-12-31 (Asia/Yangon), header refreshed at HEAD `d640bb0`
 From: MuseCold (implementation)
 To: GPTWeb (independent review)
 Owner / final approval: xshanex
 Repository: https://github.com/xshanex-05/XSX-S-STUDIO-
 Branch: `main`
-HEAD before this report: `3cb7ea8` (full repair A–I)
-Previous HEADs: `c68c02e` (Leap 3), `7b5373e` (missing records — the
-HEAD your last audit reviewed)
+Current HEAD: `d640bb0` (Advanced animation mastery: reusable
+engine, knowledge base, Little Light showcase)
+Recent HEADs: `70374c4` (allow-all: placeholder audio, editorial
+prep, owner decisions, CI workflow), `24a3f0c` (final completion),
+`1db4a78` (shared MEMORY.md), `81d256a` / `5333488` (closure),
+`b665a69` (this report added), `a8d049e` (full repair A–I),
+`c68c02e` (Leap 3), `7b5373e` (missing records — the HEAD the
+original audit reviewed)
 
 GPTWeb — this file is the single entry point for your review. It
 summarises everything done since your audit of `7b5373e`, what evidence
 exists in this repo, what is honestly not done, and exactly what we
 need your verdict on. Detail lives in the linked docs; this report
 does not replace them.
+
+## Current baseline (2026-12-31, HEAD `d640bb0`)
+
+Sections 1–6 below are the original 2026-12-30 report and are kept
+as dated history; where they conflict with §§7–10 or this baseline,
+the later text wins. Current state in one place:
+
+- Reusable animation engine IMPLEMENTED + TESTED (§10): curves,
+  clip engine, stop-motion, character/IK/hand/facial, cloth/hair,
+  environment/weather/VFX, lighting profiles, camera rig, material
+  families. Knowledge base: `docs/ANIMATION-ENGINEERING-PLAYBOOK.md`
+  and the six companion playbooks. Showcase "The Little Light"
+  rendered stop vs smooth; binaries local-only.
+- Tests, recounted 2026-12-31: full discovery is 72 modules /
+  791 tests with 67 documented expected failures. The last full
+  run was the pre-engine baseline (62 modules / 588 tests,
+  0 failures, 67 expected failures); the 10 new engine modules
+  add 203 tests and are verified through the curated gate, not a
+  fresh full run. Curated local gate (`scripts/ci_local.py`):
+  19 modules / 323 tests, PASS re-verified 2026-12-31. Detail:
+  `docs/FINAL-TEST-RESULTS.md`, `docs/CI.md`.
+- GitHub Actions CI is NOT operational: the workflow file exists
+  locally only, the GitHub App cannot push `.github/workflows/*`
+  (403, no workflows permission), and the embedded `ci.yml` still
+  lists the older 9-module / 120-test suite. The local runner is
+  the gate until the owner pastes the workflow or grants
+  permission (`docs/CI.md`).
+- Still BLOCKED / pending: owner voice takes (lip-sync + Part 1),
+  `mouth_*` variants, editorial approval + ear check for every
+  shorts batch, batch 1/2 disposition, binary assets local-only.
+- Nothing is APPROVED or PUBLISHED. Production Ready is NOT
+  claimed. Automated PASS is not visual PASS; visual quality
+  verdict belongs to xshanex / GPTWeb at phone size.
 
 Status labels used throughout (see `README.md`): IMPLEMENTED /
 TESTED / VISUALLY VERIFIED / AUDIO VERIFIED / APPROVED / PUBLISHED /
@@ -382,3 +420,19 @@ IMPLEMENTED / VALIDATION PENDING: visual quality verdict (owner/GPTWeb),
 lip-sync real voice, GitHub Actions (workflow permission).
 BLOCKED: owner voice take, CI workflow paste/grant, editorial approval.
 Production Ready / APPROVED / PUBLISHED NOT claimed.
+
+## 11. Lantern Keeper rebuild (2026-12-31)
+New original showcase, not Little Light re-render: blue-hour forest after rain,
+workshop hut, winding wet path/puddles, fox, damaged lantern discovered,
+kneel/reach/grip, practical lantern light awakens, hero raise.
+- blender/lantern_keeper.py + lantern_keeper_post.py; blender/adapters/ package
+  (contracts/pose/ik_hand/facial/physics/environment/lighting/camera/shot/apply),
+  import-safe, integration tests 30 OK, examples/animation_engine_full_demo.py.
+- Outputs local: lantern-keeper-stop.mp4 (12 unique poses/s, on twos) and
+  lantern-keeper-smooth.mp4 (continuous), both 12.000s, 288 frames, 24fps,
+  encoded 720x1280 from native 360x640 Cycles 1spp+OIDN (labelled upscale,
+  NOT native 1080x1920; CPU limit), AAC score synthesized, not ear-verified.
+  SHA256 stop f50c6d9e..., smooth 4b0ba0fe... ffprobe JSON beside videos.
+- Contact sheets inspected: story reads beginning->hero; weaknesses pine
+  canopy blobs, apron white blob, soft full-size. No visual approval claimed.
+- Local CI PASS (19 modules). GitHub Actions still NOT operational (403).

@@ -20,13 +20,30 @@ the gate.
 1. `python -m compileall -q .` — syntax-check every Python file,
    including `blender/*.py` (compileall does not import them, so no
    `bpy` needed).
-2. Curated unittest suite: `tests.test_production_engine`,
-   `tests.test_lighting_presets`, `tests.test_blender_import_safety`,
-   `tests.test_part1_scroll`, `tests.test_lipsync`,
-   `tests.test_lipsync_prep`, `tests.test_shorts_hold`,
-   `tests.test_ci_local`, `tests.test_asset_scripts_portable`
-   (same nine modules, same order, in `ci.yml`, the local runner,
-   and `make test`; 120 tests, verified green 2026-12-31).
+2. Curated unittest suite (`CURATED_TESTS` in `scripts/ci_local.py`,
+   19 modules / 323 tests, PASS re-verified 2026-12-31):
+   `tests.test_production_engine`, `tests.test_lighting_presets`,
+   `tests.test_blender_import_safety`, `tests.test_part1_scroll`,
+   `tests.test_lipsync`, `tests.test_lipsync_prep`,
+   `tests.test_shorts_hold`, `tests.test_ci_local`,
+   `tests.test_asset_scripts_portable`, plus the 10 animation-engine
+   modules added with HEAD `d640bb0`: `tests.test_animation_curves`,
+   `tests.test_clip_engine`, `tests.test_stop_motion`,
+   `tests.test_character_motion`, `tests.test_ik_hand_facial`,
+   `tests.test_cloth_hair`, `tests.test_environment_vfx`,
+   `tests.test_lighting_profiles2`, `tests.test_camera_materials`,
+   `tests.test_animation_validation` (203 tests).
+
+   Known divergence, stated plainly: the local runner is ahead of
+   the other two lists. The embedded `ci.yml` below and
+   `make test` still run only the first 9 modules / 120 tests;
+   they have NOT been updated to the 19-module list yet. Until
+   they are, `scripts/ci_local.py` (or `make ci` / `make check`,
+   which call it) is the authoritative gate, and `make test`
+   alone does not cover the animation engine. The docstring at
+   the top of `scripts/ci_local.py` also still says "nine
+   modules" / "62 modules, 588 tests" — that comment is stale;
+   the `CURATED_TESTS` list itself is what runs.
 3. `node --check part1/code/script.js` — skipped with a clear message
    if node is not installed (a skip does not fail the run).
 
@@ -44,7 +61,8 @@ Usage:
 ```bash
 make ci        # all gates above
 make check     # quick: skip compileall
-make test      # curated suite only: same 9 modules as ci.yml
+make test      # older 9-module subset only (120 tests, same as
+               # ci.yml); use make ci/check for the full 19
 
 python3 scripts/ci_local.py           # same as make ci
 python3 scripts/ci_local.py --quick   # skip compileall
@@ -53,12 +71,17 @@ python3 scripts/ci_local.py --full    # full discovery instead of curated
 ```
 
 `--full` replaces the curated suite with `unittest discover`. Warning:
-it is slow (>10 min serial). As of 2026-12-31 the full suite is
-62 modules / 588 tests with 67 documented expected failures
-(superseded cycle assertions, kept verbatim and still run) and
-0 failures; see `docs/FULL-TEST-TRIAGE-2026-12-30.md` (per-module
-table plus 2026-12-31 addendum). The curated default is the green
-gate. Exit code is nonzero if any non-skipped gate fails; each
+it is slow (>10 min serial). Recounted 2026-12-31 at HEAD
+`d640bb0`: discovery finds 72 modules / 791 tests, including 67
+documented expected failures (superseded cycle assertions, kept
+verbatim and still run). The last completed full run is the
+pre-engine baseline: 62 modules / 588 tests, 0 failures, 67
+expected failures; the 10 new engine modules (+203 tests) are so
+far verified through the curated gate only, not a fresh full run.
+See `docs/FINAL-TEST-RESULTS.md` for the recount and
+`docs/FULL-TEST-TRIAGE-2026-12-30.md` (per-module table plus
+2026-12-31 addendum) for the baseline run. The curated default is
+the green gate. Exit code is nonzero if any non-skipped gate fails; each
 gate and the total are timed in the summary. Note
 `workflow_dispatch` only re-runs the curated gates; `--full`
 exists only in the local runner.
@@ -116,7 +139,13 @@ changes.
 Byte-for-byte copy of the local `.github/workflows/ci.yml`
 (2,173 bytes, SHA-256
 `17fd09eb7f84bff6ae7070319b159362ed23ebdd6192148bdc0f32b2f4032103`,
-verified identical 2026-12-31). If the local file changes, update
+verified identical 2026-12-31). Note: this workflow still runs
+the older 9-module / 120-test curated list, and its inline
+comments still cite the 62-module / 588-test full-suite baseline.
+That is accurate for the workflow file as it exists; bringing it
+to the local runner's 19 modules / 323 tests is a separate edit
+to the local file plus this embedded copy, and GitHub Actions
+remains NOT operational until the owner enables it (above). If the local file changes, update
 this block to match and re-verify, e.g.:
 
 ```bash

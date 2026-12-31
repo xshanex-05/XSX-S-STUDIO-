@@ -141,3 +141,7 @@ Entry point for reviewers: `REPORT.md`
   reusable engine modules + knowledge base + Little Light showcase
   (stop vs smooth, same scene). Read docs/ANIMATION-ENGINEERING-
   PLAYBOOK.md before animation work. Proof scripts are history only.
+
+- 2026-12-31 Lantern Keeper: new blue-hour showcase two modes (stop on twos /
+  smooth), adapters package, integration tests 30 OK. Native 360x640 upscale
+  labelled. Owner/GPTWeb verdict pending.
