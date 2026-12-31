@@ -555,3 +555,60 @@ yellow strap at some angles; hair locks are simple yarn strands;
 face pale at glow beat; synthesized score not ear-verified.
 Status: IMPLEMENTED — VISUAL VALIDATION PENDING. No approval,
 no publish, no merge claimed.
+
+## 14. One-shot heavy rebuild — The Clockwork Garden (2026-12-31)
+
+Owner rejected the Lantern Keeper line. This is a genuinely new
+scene, not a revision: brass robot gardener in a dawn greenhouse
+terrace carries a seed pod, plants it (release, no pop), grips a
+pump crank (hand locked to handle, 3 turns, water flows), flower
+blooms, butterfly lands, hero celebration. Branch
+`feature/cinematic-rebuild` from main `e8fe9ea` + cherry-picked
+V3 engine commit; NOT merged to main, nothing published.
+
+Pipeline: ClipEngine clips (`animation/clockwork_performance.py`)
+-> ShotSampler (pose/grip/facial/cloth-bake scarf/hair-bake
+tassels/weather particles/lighting timeline) + two-bone IK
+contracts both arms/legs + camera contract ->
+`apply_shot_sample`/`SceneBindings` (missing bindings raise)
+-> Cycles. Deterministic scrub-safe (petal state-read bug found
+by the Blender test and fixed).
+
+Render (honest hardware limit): native 480x854, 16.000s, 24fps
+delivery on twos (192 unique poses, 384 frames), H.264 High
+yuv420p + AAC 48kHz, 3,213,761 bytes before camera-fix
+re-render; final SHA256 in evidence JSON beside the video.
+Cycles CPU only (Eevee unavailable: no libEGL; Xvfb shader
+compile >5min for this scene, abandoned). Samples 3-8 adaptive
++ OIDN denoise, AgX. NOT native 1080x1920 and not upscaled;
+1080x1920 at measured ~16s/frame (480x854) is ~9x pixels and
+was not feasible in-session under shared-CPU load. Synthesized
+score (`scripts/clockwork_audio.py`), -18.46 LUFS / -7.35 dBTP,
+not ear-verified.
+
+Validation: `scripts/validate_clockwork.py` PASS over all 384
+sampled frames (finite, timing, frame jumps, velocity, planted
+foot slide, ground, IK reach/limits/stretch, hand-prop contact,
+camera, exposure) + stop-motion hold consistency +
+repeatability. `animation/validation.py` extended with
+frame-sequence validators and 45 negative-control tests.
+`scripts/encode_cinematic.py` verified encode (contiguous
+frames, ffprobe count, evidence JSON); audit findings for old
+post scripts recorded in the assignment handoff (hardcoded
+paths, stale-frame and -shortest risks in leap/lantern posts,
+not fixed: out of scope files).
+
+Tests: new pure suites clockwork performance (9) + validation
+rebuild (45) + encode cinematic (17) OK; real Blender headless
+`tests/blender/test_clockwork_garden.py` 19 checks PASS
+(IK/finger/crank contact/pod/cloth/hair/facial/camera/light/
+determinism/holds/missing-binding/render probe). Curated local
+CI: 25 modules PASS (`scripts/ci_local.py`). GitHub Actions
+still NOT operational (403 workflows permission).
+
+Visual quality: reference study, self-critique fixes (eyelid
+scale accident, washed eye/scarf/petals/sky, invisible water,
+camera cropping planting/bloom beats re-rendered) and honest
+rubric in `docs/VISUAL-QUALITY-STUDY.md`: author score ~7.9/10
+at phone size, finish/polish limiting. Status: IMPLEMENTED —
+VISUAL VALIDATION PENDING. Owner/GPTWeb verdict decides.

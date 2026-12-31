@@ -12,6 +12,29 @@ as work happened, stop at v7.2, and are not in strict date order
 original record. The backfill summarises later work and points to the
 full reports instead of rewriting history.
 
+## Unreleased: Clockwork Garden cinematic rebuild (2026-12-31, feature branch)
+- New original showcase "The Clockwork Garden" (16s): brass robot
+  gardener, dawn greenhouse terrace, seed-pod planting, pump-crank
+  grip with hand locked to handle, water flow, blooming flower,
+  butterfly, hero celebration. Not a Lantern Keeper revision.
+- Performance as ClipEngine clips
+  (`animation/clockwork_performance.py`) sampled through
+  ShotSampler + `apply_shot_sample`/`SceneBindings`: two-bone IK
+  both arms/legs, articulated fingers, facial replacement,
+  cloth-bake scarf, hair-bake tassels, weather particles,
+  lighting timeline, camera contract. Deterministic scrub-safe.
+- `animation/validation.py` frame-sequence validators with
+  negative controls; `scripts/validate_clockwork.py` validates
+  all 384 sampled frames (foot slide, IK, contact, camera...).
+- `scripts/encode_cinematic.py`: portable verified encode
+  (contiguous frames, ffprobe check, evidence JSON, SHA256).
+- Real Blender integration test
+  `tests/blender/test_clockwork_garden.py` (19 checks).
+- Visual quality study + honest self-critique:
+  `docs/VISUAL-QUALITY-STUDY.md`. No visual approval claimed.
+- Branch `feature/cinematic-rebuild`, not merged to main.
+  See REPORT.md final section.
+
 ## Unreleased: Animation Engine V3 (2026-12-31, feature branch)
 - Lantern Keeper v3: performance authored as ClipEngine clips
   (`animation/lantern_performance.py`) with world-locked gait

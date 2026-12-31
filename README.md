@@ -40,6 +40,7 @@ Current summary (updated 31 Dec 2026, see `docs/STATUS.md` for detail):
 | Blender shorts batches 1 to 7 | `IMPLEMENTED`, author-inspected. Not `APPROVED`, not `PUBLISHED`, not `AUDIO VERIFIED`. |
 | Leap 1, Leap 2, Leap 3 | `IMPLEMENTED`, author-inspected proof scenes. Leap 3 lighting presets `TESTED`. Not `APPROVED`, not `PUBLISHED`, not `AUDIO VERIFIED`. |
 | Part 1 web animation | `IMPLEMENTED` in `part1/`. Not integrated with the engine or Blender work. Not `APPROVED` or `PUBLISHED` per this repo. |
+| Clockwork Garden (branch `feature/cinematic-rebuild`) | `IMPLEMENTED`, `TESTED`. New robot-gardener cinematic, clip/IK/cloth/hair/lighting/camera via ShotSampler; 16s stop-on-twos native 480x854; not merged, not `APPROVED`. See REPORT.md §14. |
 | Lantern Keeper v3 (branch `feature/animation-engine-v3`) | `IMPLEMENTED`, `TESTED` (pure + real Blender headless integration). Clip-driven performance via ShotSampler + apply_shot_sample; not merged to main, not `APPROVED`, not `PUBLISHED`. See REPORT.md §13. |
 | Full test suite | Last full run 62 modules / 588 tests, 0 failures, 67 expected failures (31 Dec 2026); more modules added since, recount in REPORT.md §13. Curated gate: `scripts/ci_local.py` CURATED_TESTS. GitHub Actions `NOT TESTED` (zero runs; workflow local only, `docs/CI.md`). |
 | Exact Laika / Wildwood level | `BLOCKED` on puppet fabrication, sculpt/retopo/rig/hair asset labour, and a GPU or render-farm decision for longer Cycles work. Not claimed. |

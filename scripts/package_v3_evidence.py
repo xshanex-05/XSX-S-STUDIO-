@@ -348,15 +348,31 @@ def comparison_sheet(v2_dir: Path, v3_dir: Path, duration_s: float | None,
 
 # ---------------------------------------------------------------- main
 
+def _int_at_least(minimum: int):
+    """argparse type: int >= minimum, else a clear usage error (exit 2)
+    instead of a crash deep in sheet layout (e.g. --width 0, --frames 0
+    dividing by zero in pick_indices / cell geometry)."""
+    def parse(text: str) -> int:
+        try:
+            value = int(text)
+        except ValueError:
+            raise argparse.ArgumentTypeError(f"not an integer: {text!r}")
+        if value < minimum:
+            raise argparse.ArgumentTypeError(
+                f"must be >= {minimum}, got {value}")
+        return value
+    return parse
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--v3-dir", required=True, type=Path)
     ap.add_argument("--v2-dir", required=True, type=Path)
     ap.add_argument("--out", required=True, type=Path)
-    ap.add_argument("--width", type=int, default=390,
-                    help="contact sheet width in px (default 390)")
-    ap.add_argument("--frames", type=int, default=8,
-                    help="frames picked per sheet (default 8)")
+    ap.add_argument("--width", type=_int_at_least(50), default=390,
+                    help="contact sheet width in px (default 390, min 50)")
+    ap.add_argument("--frames", type=_int_at_least(1), default=8,
+                    help="frames picked per sheet (default 8, min 1)")
     ap.add_argument("--no-decode-check", action="store_true",
                     help="skip the ffmpeg full-decode check")
     args = ap.parse_args(argv)

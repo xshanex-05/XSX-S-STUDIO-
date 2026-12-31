@@ -56,6 +56,13 @@ Entry point for reviewers: `REPORT.md`
 
 ## Current state (31 Dec 2026)
 
+- Clockwork Garden cinematic rebuild on branch
+  `feature/cinematic-rebuild` (not merged): new robot-gardener
+  scene, 16s stop-on-twos native 480x854, engine-integrated,
+  validation + Blender tests pass, author visual score ~7.9/10,
+  owner/GPTWeb verdict pending. See REPORT.md §14 and
+  `docs/VISUAL-QUALITY-STUDY.md`.
+
 - Code engine v14–v16: `IMPLEMENTED`. v14 GPTWeb partial acceptance
   (silhouette, lighting, materials, phone size improved; not target yet).
   Not `APPROVED`, not `PUBLISHED`, audio not `AUDIO VERIFIED`.
