@@ -142,6 +142,8 @@ Entry point for reviewers: `REPORT.md`
   (stop vs smooth, same scene). Read docs/ANIMATION-ENGINEERING-
   PLAYBOOK.md before animation work. Proof scripts are history only.
 
-- 2026-12-31 Lantern Keeper: new blue-hour showcase two modes (stop on twos /
-  smooth), adapters package, integration tests 30 OK. Native 360x640 upscale
-  labelled. Owner/GPTWeb verdict pending.
+- 2026-12-31 Lantern Keeper: new blue-hour showcase, 12.000s, two modes
+  (stop on twos / smooth), adapters package, integration tests 30 OK.
+  Encoded 720x1280 from native 360x640, labelled upscale (not native
+  1080x1920). No approval claimed; owner/GPTWeb verdict pending.
+  Local commit `6457143`, pushed to GitHub `main` as snapshot `a5f3042`.

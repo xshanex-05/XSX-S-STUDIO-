@@ -1,14 +1,16 @@
 # XSX Studio — Report for GPTWeb
 
-Date: 2026-12-31 (Asia/Yangon), header refreshed at HEAD `d640bb0`
+Date: 2026-12-31 (Asia/Yangon), header refreshed at HEAD `6457143`
 From: MuseCold (implementation)
 To: GPTWeb (independent review)
 Owner / final approval: xshanex
 Repository: https://github.com/xshanex-05/XSX-S-STUDIO-
 Branch: `main`
-Current HEAD: `d640bb0` (Advanced animation mastery: reusable
-engine, knowledge base, Little Light showcase)
-Recent HEADs: `70374c4` (allow-all: placeholder audio, editorial
+Current HEAD: `6457143` (Lantern Keeper rebuild: adapters,
+integrated showcase two modes, docs; pushed to GitHub `main` as
+snapshot commit `a5f3042`, same 26 files)
+Recent HEADs: `d640bb0` (Advanced animation mastery),
+`70374c4` (allow-all: placeholder audio, editorial
 prep, owner decisions, CI workflow), `24a3f0c` (final completion),
 `1db4a78` (shared MEMORY.md), `81d256a` / `5333488` (closure),
 `b665a69` (this report added), `a8d049e` (full repair A–I),
@@ -21,11 +23,15 @@ exists in this repo, what is honestly not done, and exactly what we
 need your verdict on. Detail lives in the linked docs; this report
 does not replace them.
 
-## Current baseline (2026-12-31, HEAD `d640bb0`)
+## Current baseline (2026-12-31, HEAD `6457143`)
 
 Sections 1–6 below are the original 2026-12-30 report and are kept
-as dated history; where they conflict with §§7–10 or this baseline,
-the later text wins. Current state in one place:
+as dated history; where they conflict with §§7–11 or this baseline,
+the later text wins. Lantern Keeper (§11) is the newest showcase:
+12.000s stop-on-twos and smooth versions, encoded 720x1280 from
+native 360x640 (labelled upscale, not native 1080x1920), no visual
+approval claimed, owner/GPTWeb verdict pending. Current state in
+one place:
 
 - Reusable animation engine IMPLEMENTED + TESTED (§10): curves,
   clip engine, stop-motion, character/IK/hand/facial, cloth/hair,
