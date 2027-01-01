@@ -890,3 +890,30 @@ still owner step. Unbounded-body streaming rework not done (caps
 only). Token mode cannot be selected/guaranteed by agent;
 Additional-only scope, no Weekly video work. No
 merge/deploy/publish/approval.
+
+## 22. Cel workflow + sync streaming batch (2027-01-02)
+Desktop 2D frame-by-frame: cel sequences create (blank/from
+assets/import frames in order), add/duplicate/delete/reorder/
+replace, hold + per-cel exposure (encoded as asset repeats; core
+CelSequence unchanged), onion skin (prev/next ghosts, decay,
+loop-wrap) in viewport and PNG frame render, hierarchy +
+editable properties, GUI Cels toolbar; all mutations undo/redo,
+persisted in .xsx.json. Honest limits: no drawing tool, cel
+bitmaps not decoded (labelled frame + asset id shown), blank cel
+is a placeholder asset slot. Incidental fix: undo/redo restore
+reattaches project path (asset import after undo was broken).
+Sync server unbounded-body limitation (§21) fixed: bodies stream
+in 64 KiB chunks, cap enforced during read, declared oversize
+413 before reading; assets stream to private temp file under
+store root, incremental SHA-256, fsync + atomic replace, temp
+cleaned on every failure; cheap validation (auth, sha header,
+project, path) before body read; downloads/listings streamed
+with chunked hashing; 60s per-read stall timeout -> 408. JSON
+still bounded-accumulates to 16 MiB cap; chunked transfer
+encoding still rejected. Tests: 24 new (test_desktop_cel 10 +
+test_sync_streaming 14); curated CI PASS 44 modules (local, not
+GitHub CI). Still NOT TESTED: Windows install/launch, Android
+device run, owner/GPTWeb GUI verdict; GitHub Actions permission
+owner step. Token mode cannot be selected/guaranteed by agent;
+Additional-only scope, no Weekly video work. No
+merge/deploy/publish/approval.
