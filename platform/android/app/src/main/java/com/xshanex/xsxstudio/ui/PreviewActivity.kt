@@ -1,5 +1,6 @@
 package com.xshanex.xsxstudio.ui
 
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.os.Bundle
 import android.os.Handler
@@ -24,6 +25,7 @@ class PreviewActivity : AppCompatActivity() {
     private lateinit var playButton: MaterialButton
     private var frames: List<File> = emptyList()
     private var fps = 24.0
+    private var currentBitmap: Bitmap? = null
     private var index = 0
     private var playing = false
     private val handler = Handler(Looper.getMainLooper())
@@ -31,7 +33,7 @@ class PreviewActivity : AppCompatActivity() {
         override fun run() {
             if (!playing || frames.isEmpty()) return
             show((index + 1) % frames.size)
-            handler.postDelayed(this, (1000.0 / fps.coerceIn(1.0, 60.0)).toLong())
+            handler.postDelayed(this, frameDelayMs())
         }
     }
 
@@ -69,16 +71,47 @@ class PreviewActivity : AppCompatActivity() {
         playing = on && frames.size > 1
         playButton.text = if (playing) "Pause" else "Play"
         handler.removeCallbacks(tick)
-        if (playing) handler.postDelayed(tick, (1000.0 / fps).toLong())
+        if (playing) handler.postDelayed(tick, frameDelayMs())
+    }
+
+    /** Finite, sane fps or the 24fps default. NaN/Infinity from a
+     * server or a stale fps.txt must never reach the delay math
+     * (1000/Infinity = 0ms busy loop, index/NaN = NaN label). */
+    private fun sanitizedFps(value: Double?): Double =
+        value?.takeIf { it.isFinite() && it in 1.0..60.0 } ?: 24.0
+
+    private fun frameDelayMs(): Long =
+        (1000.0 / sanitizedFps(fps)).toLong().coerceAtLeast(1L)
+
+    /** Decode bounds first, then downsample: a full-size render
+     * frame (e.g. 3840x2160) decoded raw per tick can OOM the
+     * player. Cap the decoded bitmap at ~1920px on the long side. */
+    private fun decodeSampled(file: File): Bitmap? {
+        val bounds = BitmapFactory.Options().apply {
+            inJustDecodeBounds = true
+        }
+        BitmapFactory.decodeFile(file.absolutePath, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        var sample = 1
+        while (maxOf(bounds.outWidth, bounds.outHeight) / sample > 1920) {
+            sample *= 2
+        }
+        val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+        return BitmapFactory.decodeFile(file.absolutePath, opts)
     }
 
     private fun show(i: Int) {
         if (frames.isEmpty()) return
         index = i.coerceIn(0, frames.size - 1)
-        BitmapFactory.decodeFile(frames[index].absolutePath)?.let { image.setImageBitmap(it) }
+        decodeSampled(frames[index])?.let { bitmap ->
+            image.setImageBitmap(bitmap)
+            currentBitmap?.recycle()
+            currentBitmap = bitmap
+        }
         scrub.progress = index
+        val safeFps = sanitizedFps(fps)
         label.text = "Frame ${index + 1} / ${frames.size} · " +
-            "%.2fs @ $fps fps".format(index / fps)
+            "%.2fs @ $safeFps fps".format(index / safeFps)
     }
 
     /** Offline replay from the frame cache. True when frames exist. */
@@ -88,8 +121,8 @@ class PreviewActivity : AppCompatActivity() {
             ?.filter { it.name.startsWith("frame_") && it.length() > 0 }
             ?.sortedBy { it.name } ?: emptyList()
         if (cached.isEmpty()) return false
-        fps = File(dir, "fps.txt").takeIf { it.exists() }
-            ?.readText()?.toDoubleOrNull()?.takeIf { it > 0 } ?: fps
+        fps = sanitizedFps(File(dir, "fps.txt").takeIf { it.exists() }
+            ?.readText()?.trim()?.toDoubleOrNull())
         frames = cached
         scrub.max = (cached.size - 1).coerceAtLeast(0)
         show(0)
@@ -135,10 +168,10 @@ class PreviewActivity : AppCompatActivity() {
                 if (it.name.startsWith("frame_") && it.name !in keep)
                     it.delete()
             }
-            File(dir, "fps.txt").writeText(remoteFps.toString())
+            File(dir, "fps.txt").writeText(sanitizedFps(remoteFps).toString())
             remoteFps to files
         }, onOk = { (remoteFps, files) ->
-            fps = if (remoteFps > 0) remoteFps else 24.0
+            fps = sanitizedFps(remoteFps)
             frames = files
             scrub.max = (files.size - 1).coerceAtLeast(0)
             show(0)

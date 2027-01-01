@@ -234,3 +234,8 @@ Entry point for reviewers: `REPORT.md`
   See REPORT.md §19.
 
 2027-01-02: completion batch REPORT §20; Windows/Android hardware NOT TESTED.
+
+2027-01-02: hardening batch REPORT §21 — probe-found stale-render,
+path-escape, frame-time, cleartext-bypass, symlink, redirect-auth,
+manifest-poisoning, keep-alive bugs fixed; 31 new tests, curated CI
+PASS 42 modules; Windows 0.3.0 + APK rebuilt; hardware NOT TESTED.

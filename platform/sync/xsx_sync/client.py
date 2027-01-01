@@ -18,12 +18,23 @@ class SyncClientError(Exception):
         self.payload = payload
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Never follow redirects: urllib would re-send the
+    Authorization header to the redirect target, leaking the bearer
+    token cross-origin.  Matches Android's
+    instanceFollowRedirects=false; a 3xx surfaces as an error."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
 class SyncClient:
     def __init__(self, base_url: str, token: Optional[str] = None,
                  timeout: float = 30.0):
         self.base_url = base_url.rstrip("/")
         self.token = token
         self.timeout = timeout
+        self._opener = urllib.request.build_opener(_NoRedirect())
 
     def _request(self, method: str, path: str, body: Any = None,
                  raw: Optional[bytes] = None,
@@ -38,8 +49,8 @@ class SyncClient:
         request = urllib.request.Request(
             self.base_url + path, data=data, headers=hdrs, method=method)
         try:
-            with urllib.request.urlopen(request,
-                                        timeout=self.timeout) as resp:
+            with self._opener.open(request,
+                                   timeout=self.timeout) as resp:
                 return resp.status, resp.read(), dict(resp.headers)
         except urllib.error.HTTPError as exc:
             raise SyncClientError(exc.code, exc.read().decode(

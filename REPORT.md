@@ -859,3 +859,34 @@ Full discovery not re-run this batch. Token mode cannot be selected/
 guaranteed by agent; Additional-only scope, no Weekly video work.
 No merge/deploy/publish/approval. Gate blockers: Windows hardware,
 Android device, owner/GPTWeb GUI verdict, GitHub Actions permission.
+
+## 21. Hardening batch (2027-01-02)
+Independent probes (desktop/core + Android/sync, running code) found
+real bugs outside existing coverage; all fixed with regression tests.
+Desktop/core: re-render no longer exports stale/garbage frames
+(frames always rewritten, ffmpeg `-frames:v` bound); `../`/backslash
+escapes rejected in render output_dir/frame_pattern, export
+output_path, queue output containment, save_as copies only contained
+assets (relink `../` assets still work, never copied outside);
+frame-time unified frame 1 = t0 in `Project.sample_frame` and
+`JobPlan.cache_key` (motion.py 0-based scrub API unchanged, noted);
+frame_pattern/negative-frame/render-size/colour validation now
+clean errors/clamps. Sync/Android: cleartext gate `fe8…` public
+hostname bypass fixed (IPv6 literal required); put_asset/list/preview
+symlink escapes contained; Python client no longer forwards
+Authorization across redirects; malformed manifest sections rejected
+422 and list/health defensive; keep-alive desync + bad
+Content-Length fixed (drain/close, 400); patch-op and
+trigger_render validation before persist with frame bounds;
+long/dotted/unicode project names derive safe ids; Android preview
+downsampled decode + finite fps guard. Tests: 31 new
+(test_xsx_hardening_desktop 12 + test_xsx_hardening_sync 19);
+curated CI PASS 42 modules (local, not GitHub CI). Windows package
+0.3.0 rebuilt 537,631 B SHA256 64f745eb...; Android APK rebuilt
+5,957,467 B SHA256 89d90e9c..., signature verified, Kotlin compiled
+via manual route. Still NOT TESTED: Windows install/launch, Android
+device run, owner/GPTWeb GUI verdict; GitHub Actions permission
+still owner step. Unbounded-body streaming rework not done (caps
+only). Token mode cannot be selected/guaranteed by agent;
+Additional-only scope, no Weekly video work. No
+merge/deploy/publish/approval.

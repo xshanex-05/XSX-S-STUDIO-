@@ -82,6 +82,8 @@ CURATED_TESTS = [
     "tests.test_android_workflow",
     "tests.test_android_build",
     "tests.test_render_cache_completion",
+    "tests.test_xsx_hardening_desktop",
+    "tests.test_xsx_hardening_sync",
 ]
 
 NODE_SCRIPT = "part1/code/script.js"

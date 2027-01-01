@@ -30,6 +30,28 @@ CODECS = ("libx264", "libx265", "libvpx-vp9", "prores_ks", "mpeg4",
           "gif", "copy")
 
 
+def _contained_relative(value: Any, field_name: str) -> str:
+    """A project-relative output path that cannot escape the project.
+
+    Backslashes are rejected outright (they are separators on
+    Windows, so ``..\\evil`` must not slip past a POSIX check), as
+    are absolute paths, drive prefixes and any ``..`` component --
+    even one that would nominally cancel out, e.g. ``a/../b``."""
+    path = require_name(value, field_name)
+    if "\\" in path:
+        raise ValidationError(
+            f"{field_name} must use '/' separators, got {value!r}")
+    if os.path.isabs(path) or re.match(r"^[A-Za-z]:", path):
+        raise ValidationError(
+            f"{field_name} must be relative to the project directory, "
+            f"got {value!r}")
+    if ".." in path.split("/"):
+        raise ValidationError(
+            f"{field_name} must stay inside the project directory "
+            f"(no '..' components), got {value!r}")
+    return path
+
+
 @dataclass(frozen=True)
 class FrameRange:
     """Inclusive frame range, e.g. FrameRange(1, 48) or parsed from
@@ -44,6 +66,11 @@ class FrameRange:
             value = getattr(self, name)
             if isinstance(value, bool) or not isinstance(value, int):
                 raise ValidationError(f"frame {name} must be an int")
+            if value < 1:
+                # Frames are 1-based: frame 1 is t=0 (see
+                # Project.sample_frame / JobPlan.cache_key).
+                raise ValidationError(
+                    f"frame {name} must be >= 1, got {value}")
         if self.end < self.start:
             raise ValidationError(
                 f"frame range end {self.end} before start {self.start}")
@@ -125,10 +152,16 @@ class RenderSpec:
         if isinstance(self.frame_start, bool) \
                 or not isinstance(self.frame_start, int):
             raise ValidationError("frame_start must be an int")
+        if self.frame_start < 1:
+            raise ValidationError(
+                f"frame_start must be >= 1, got {self.frame_start}")
         if self.frame_end is not None:
             if isinstance(self.frame_end, bool) \
                     or not isinstance(self.frame_end, int):
                 raise ValidationError("frame_end must be an int")
+            if self.frame_end < 1:
+                raise ValidationError(
+                    f"frame_end must be >= 1, got {self.frame_end}")
             if self.frame_end < self.frame_start:
                 raise ValidationError("frame_end before frame_start")
         self.engine = choice(self.engine, "engine", ENGINES)
@@ -138,15 +171,22 @@ class RenderSpec:
         self.motion_blur = unit_interval(self.motion_blur, "motion_blur")
         self.image_format = choice(self.image_format, "image_format",
                                    IMAGE_FORMATS)
-        self.output_dir = require_name(self.output_dir, "output_dir")
-        if os.path.isabs(self.output_dir):
-            raise ValidationError(
-                "output_dir must be relative to the project directory")
-        self.frame_pattern = require_name(self.frame_pattern, "frame_pattern")
+        self.output_dir = _contained_relative(self.output_dir, "output_dir")
+        self.frame_pattern = _contained_relative(
+            self.frame_pattern, "frame_pattern")
         if not re.search(r"%0\d+d", self.frame_pattern):
             raise ValidationError(
                 "frame_pattern must contain a %0Nd frame placeholder, "
                 f"got {self.frame_pattern!r}")
+        try:
+            # Trial-format: catches '%%04d' (literal % + no arg
+            # consumed), extra placeholders, '%s', etc. here as a
+            # ValidationError instead of a raw TypeError at render.
+            self.frame_pattern % 1
+        except (TypeError, ValueError) as exc:
+            raise ValidationError(
+                "frame_pattern must contain exactly one %0Nd frame "
+                f"placeholder, got {self.frame_pattern!r}: {exc}") from exc
         if isinstance(self.seed, bool) or not isinstance(self.seed, int):
             raise ValidationError("seed must be an int")
         if self.stop_motion_pose_fps is not None:
@@ -168,7 +208,17 @@ class RenderSpec:
         return FrameRange(self.frame_start, end)
 
     def frame_path(self, frame: int) -> str:
-        return f"{self.output_dir}/{self.frame_pattern % frame}"
+        if isinstance(frame, bool) or not isinstance(frame, int) \
+                or frame < 1:
+            raise ValidationError(f"frame must be an int >= 1, got {frame!r}")
+        try:
+            name = self.frame_pattern % frame
+        except (TypeError, ValueError) as exc:
+            # frame_pattern mutated after construction bypasses
+            # __post_init__; still fail as ValidationError.
+            raise ValidationError(
+                f"bad frame_pattern {self.frame_pattern!r}: {exc}") from exc
+        return f"{self.output_dir}/{name}"
 
     def to_dict(self) -> dict[str, Any]:
         return {"width": self.width, "height": self.height, "fps": self.fps,
@@ -207,10 +257,8 @@ class ExportSpec:
     audio_bitrate: str = "192k"
 
     def __post_init__(self) -> None:
-        self.output_path = require_name(self.output_path, "output_path")
-        if os.path.isabs(self.output_path):
-            raise ValidationError(
-                "export output_path must be relative to the project")
+        self.output_path = _contained_relative(
+            self.output_path, "export output_path")
         self.container = choice(self.container, "container", CONTAINERS)
         self.codec = choice(self.codec, "codec", CODECS)
         if isinstance(self.crf, bool) or not isinstance(self.crf, int) \
@@ -463,6 +511,10 @@ class JobPlan:
         self.project_name = require_name(self.project_name, "project_name")
         if not self.frames:
             raise ValidationError("job plan needs at least one frame")
+        if any(isinstance(f, bool) or not isinstance(f, int) or f < 1
+               for f in self.frames):
+            raise ValidationError(
+                f"job plan frames must be ints >= 1, got {self.frames!r}")
         if len(set(self.frames)) != len(self.frames):
             raise ValidationError("job plan frames contain duplicates")
 
@@ -479,7 +531,9 @@ class JobPlan:
             raise ValidationError(f"frame {frame} is not in this job plan")
         return content_hash({
             "project_hash": self.project_hash, "revision": self.revision,
-            "frame": frame, "time": frame / float(self.render_spec.get("fps", 24) or 24),
+            # Frame 1 is t=0, matching Project.sample_frame and the
+            # desktop renderer's frame_0001.
+            "frame": frame, "time": (frame - 1) / float(self.render_spec.get("fps", 24) or 24),
             "render": self.render_spec, "backend": self.backend,
             "backend_version": self.backend_version,
             "assets": self.asset_hashes,
@@ -553,6 +607,19 @@ class RenderQueue:
                        encoding="utf-8")
         os.replace(tmp, self.state_path)
 
+    def _output_path(self, plan: JobPlan, frame: int) -> Path:
+        relative = plan.output_paths.get(frame)
+        if not relative:
+            raise RenderError(
+                f"job {plan.id} frame {frame} has no output path")
+        root = self.root.resolve()
+        output = (root / relative).resolve()
+        if output != root and root not in output.parents:
+            raise RenderError(
+                f"job {plan.id} frame {frame} output path "
+                f"{relative!r} escapes the render root")
+        return output
+
     def _cached(self, plan: JobPlan, frame: int, output: Path) -> bool:
         record = self._state["jobs"].get(plan.id, {}).get(str(frame))
         if not record or record.get("cache_key") != plan.cache_key(frame):
@@ -591,10 +658,7 @@ class RenderQueue:
                     job_report["cancelled"] = True
                     break
                 relative = plan.output_paths.get(frame)
-                if not relative:
-                    raise RenderError(
-                        f"job {plan.id} frame {frame} has no output path")
-                output = self.root / relative
+                output = self._output_path(plan, frame)
                 if self._cached(plan, frame, output):
                     job_report["skipped"].append(frame)
                     continue
@@ -659,7 +723,7 @@ class RenderQueue:
     def pending_frames(self, plan: JobPlan) -> tuple[int, ...]:
         out = []
         for frame in plan.frames:
-            output = self.root / plan.output_paths.get(frame, "")
+            output = self._output_path(plan, frame)
             if not self._cached(plan, frame, output):
                 out.append(frame)
         return tuple(out)

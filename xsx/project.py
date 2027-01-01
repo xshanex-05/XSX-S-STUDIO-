@@ -431,16 +431,29 @@ class Project:
     def save_as(self, path: Union[str, Path]) -> Path:
         """Save to a new location and continue working there.
         Imported asset files are copied when saving a project
-        directory to a new directory."""
+        directory to a new directory.
+
+        Only assets contained in the old root are copied, and only
+        to a destination contained in the new root.  An asset whose
+        path escapes the root -- the ``../`` paths relink_assets
+        deliberately produces for files living outside the project
+        -- is left pointing where it points and is NOT copied:
+        save_as must never write outside the new project root (nor
+        read-copy an outside file into an outside destination)."""
         target = Path(path)
         old_root = self.root
         manifest_path = self.save(target)
         new_root = self.root
         if old_root and new_root and old_root != new_root:
+            old_resolved = old_root.resolve()
+            new_resolved = new_root.resolve()
             for asset in self.assets:
-                source = old_root / asset.path
-                destination = new_root / asset.path
-                if source.exists() and not destination.exists():
+                source = (old_resolved / asset.path).resolve()
+                destination = (new_resolved / asset.path).resolve()
+                if old_resolved not in source.parents \
+                        or new_resolved not in destination.parents:
+                    continue  # external (relinked) asset: do not copy
+                if source.is_file() and not destination.exists():
                     destination.parent.mkdir(parents=True, exist_ok=True)
                     shutil.copyfile(source, destination)
         return manifest_path
@@ -501,7 +514,12 @@ class Project:
             raise ValidationError(f"asset source {source_path} is not a file")
         if any(a.id == asset_id for a in self.assets):
             raise ValidationError(f"asset id {asset_id!r} already exists")
-        if ".." in Path(subdir).parts or Path(subdir).is_absolute(): raise ValidationError("asset subdir must stay inside project")
+        # Split on both separators: '..\\evil' is an escape on
+        # Windows and _relative_path would normalise it to '../evil'.
+        if ".." in str(subdir).replace("\\", "/").split("/") \
+                or Path(subdir).is_absolute() \
+                or (len(str(subdir)) > 1 and str(subdir)[1] == ":"):
+            raise ValidationError("asset subdir must stay inside project")
         relative = _relative_path(f"{subdir}/{source_path.name}", "asset path")
         destination = self.root / relative
         if destination.exists() and \
@@ -600,7 +618,15 @@ class Project:
         return result
 
     def sample_frame(self, frame: int) -> dict[str, Any]:
-        return self.sample(min(frame / self.fps, self.duration))
+        """Project at an output frame.  Frames are 1-based: frame 1
+        is t=0, frame N is (N-1)/fps -- the same convention as the
+        desktop renderer's frame_0001 and JobPlan.cache_key.
+        (Timeline.frame_time/sample_frame stay 0-based scrub
+        helpers: frame 0 there is also t=0.)"""
+        if isinstance(frame, bool) or not isinstance(frame, int) \
+                or frame < 1:
+            raise ValidationError(f"frame must be an int >= 1, got {frame!r}")
+        return self.sample(min((frame - 1) / self.fps, self.duration))
 
     # ------------------------------------------------------- simulation
     def simulation_bake_manifest(self) -> dict[str, Any]:
@@ -692,8 +718,8 @@ def preview(project: Project, frame: int = 1,
     samples.  Execution is a backend/queue concern."""
     if not isinstance(project, Project):
         raise ValidationError("preview needs a Project")
-    if isinstance(frame, bool) or not isinstance(frame, int):
-        raise ValidationError("preview frame must be an int")
+    if isinstance(frame, bool) or not isinstance(frame, int) or frame < 1:
+        raise ValidationError("preview frame must be an int >= 1")
     if not 0 < scale <= 1:
         raise ValidationError("preview scale must be in (0, 1]")
     spec = RenderSpec.from_dict(project.render_spec.to_dict())
@@ -724,8 +750,9 @@ def render(project: Project,
     else:
         frame_tuple = tuple(frames)
         if not frame_tuple or any(
-                isinstance(f, bool) or not isinstance(f, int)
+                isinstance(f, bool) or not isinstance(f, int) or f < 1
                 for f in frame_tuple):
-            raise ValidationError("frames must be a non-empty tuple of ints")
+            raise ValidationError(
+                "frames must be a non-empty tuple of ints >= 1")
     return _plan(project, "render", frame_tuple, project.render_spec,
                  export=export, scene_name=scene_name)

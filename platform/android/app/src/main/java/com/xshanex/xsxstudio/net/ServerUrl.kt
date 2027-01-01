@@ -87,8 +87,13 @@ object ServerUrl {
         val h = host.lowercase().trim('[', ']')
         if (h == "localhost" || h.endsWith(".local")) return true
         if (h == "::1") return true
-        if (h.startsWith("fe8") || h.startsWith("fe9") ||
-            h.startsWith("fea") || h.startsWith("feb")) return true
+        // Link-local fe80::/10 — only for a real IPv6 literal.
+        // Without the ':' check a public hostname such as
+        // fe8evil.example.com would pass as "private" and cleartext
+        // http (with the bearer token) would be allowed to it.
+        if (h.contains(':') && (h.startsWith("fe8") ||
+                h.startsWith("fe9") || h.startsWith("fea") ||
+                h.startsWith("feb"))) return true
         if (h.startsWith("fc") || h.startsWith("fd")) {
             // ULA fc00::/7 — only when it really is an IPv6 literal.
             if (h.contains(':')) return true

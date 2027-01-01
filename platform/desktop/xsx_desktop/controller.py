@@ -40,7 +40,11 @@ _HISTORY_CAP = 50
 
 
 def parse_color(value):
-    """'#rrggbb' / (r,g,b) 0..1 / None -> tuple or None."""
+    """'#rrggbb' / (r,g,b) 0..1 / None -> tuple or None.
+
+    Tuple channels are clamped to 0..1 (0..255 once scaled), the
+    same clamp color_hex applies, so out-of-range input round-trips
+    instead of failing core colour validation downstream."""
     if value is None:
         return None
     if isinstance(value, str):
@@ -52,7 +56,17 @@ def parse_color(value):
                          for i in (0, 2, 4))
         except ValueError:
             raise ValidationError(f"colour {value!r} must be #rrggbb")
-    return tuple(float(c) for c in value)
+    try:
+        channels = tuple(float(c) for c in value)
+    except (TypeError, ValueError):
+        raise ValidationError(
+            f"colour {value!r} must be #rrggbb or an (r, g, b) tuple")
+    if len(channels) != 3 or any(c != c or c in (float("inf"),
+                                                 float("-inf"))
+                                 for c in channels):
+        raise ValidationError(
+            f"colour {value!r} must be #rrggbb or an (r, g, b) tuple")
+    return tuple(max(0.0, min(1.0, c)) for c in channels)
 
 
 def color_hex(value):
@@ -174,12 +188,22 @@ def viewport_items(project, time):
 def render_frame_png(project, time, path, size=(540, 540)):
     """Draw viewport_items to a real PNG frame (PIL)."""
     try:
+        w, h = size
+    except (TypeError, ValueError):
+        raise ValueError(
+            f"render size must be a (width, height) pair, got {size!r}")
+    if isinstance(w, bool) or isinstance(h, bool) \
+            or not isinstance(w, int) or not isinstance(h, int) \
+            or w <= 0 or h <= 0:
+        raise ValueError(
+            f"render size must be positive ints (width, height), "
+            f"got {size!r}")
+    try:
         from PIL import Image, ImageDraw
     except ImportError as exc:
         raise RuntimeError(
             f"Pillow is required for PNG render: install "
             f"\"{_installer.PILLOW_SPEC}\" into this Python") from exc
-    w, h = size
     img = Image.new("RGB", (w, h), (13, 16, 25))
     draw = ImageDraw.Draw(img, "RGBA")
     for it in viewport_items(project, time):
@@ -238,13 +262,14 @@ class RenderJob:
                     return
                 sample = self.project.sample(i / self.project.fps)
                 path = self.outdir / f"frame_{i + 1:04d}.json"
-                if not path.exists():
-                    path.write_text(json.dumps(sample, default=str,
-                                               indent=2))
+                # Always rewrite: a re-render after an edit must
+                # never export the previous run's (stale/garbage)
+                # frames just because files already exist.
+                path.write_text(json.dumps(sample, default=str,
+                                           indent=2))
                 png = self.outdir / f"frame_{i + 1:04d}.png"
-                if not png.exists():
-                    render_frame_png(self.project, i / self.project.fps,
-                                     png)
+                render_frame_png(self.project, i / self.project.fps,
+                                 png)
                 self.files.append(str(png))
                 self.progress = int((i + 1) * 100 / frames)
             ffmpeg = shutil.which("ffmpeg")
@@ -253,6 +278,10 @@ class RenderJob:
                 result = subprocess.run(
                     [ffmpeg, "-y", "-framerate", str(self.project.fps),
                      "-i", str(self.outdir / "frame_%04d.png"),
+                     # Cap at this run's frame count so leftover
+                     # higher-numbered frames from a longer earlier
+                     # render cannot leak into the export.
+                     "-frames:v", str(frames),
                      "-c:v", "libx264", "-pix_fmt", "yuv420p", str(out)],
                     capture_output=True, text=True)
                 if result.returncode:

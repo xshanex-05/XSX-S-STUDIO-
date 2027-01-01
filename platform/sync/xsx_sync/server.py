@@ -67,6 +67,11 @@ PAIRING_TTL_SECONDS = 600
 TOKEN_TTL_SECONDS = 90 * 24 * 3600
 MAX_JSON_BYTES = 16 * 1024 * 1024
 MAX_ASSET_BYTES = 2 * 1024 * 1024 * 1024
+MAX_RENDER_FRAMES = 100_000
+MAX_FRAME_NUMBER = 1_000_000
+# Unconsumed request bodies up to this size are drained so the
+# keep-alive connection stays in sync; larger ones close it instead.
+MAX_DRAIN_BYTES = MAX_JSON_BYTES
 _ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
 _RESERVED = {MANIFEST_NAME, "sync.json", "journal.log", "conflicts",
              "exports", "renders"}
@@ -129,6 +134,87 @@ def _read_json(path: Path, default: Any) -> Any:
 
 
 # ------------------------------------------------------------ manifest
+_DICT_SECTIONS = ("metadata", "timeline", "director", "art_direction",
+                  "environment", "graph", "lighting", "audio",
+                  "physics", "render_spec", "export_spec")
+_LIST_SECTIONS = ("assets", "scenes", "characters", "motions",
+                  "behaviours", "cameras", "materials", "vfx",
+                  "deformers")
+_STR_FIELDS = ("idea", "dimension", "backend")
+
+
+def _is_number(value: Any) -> bool:
+    return isinstance(value, (int, float)) \
+        and not isinstance(value, bool) and math.isfinite(value)
+
+
+def _validate_project_sections(project: dict) -> None:
+    """Reject wrong-typed manifest sections with 422.
+
+    Without this, e.g. ``metadata: "x"`` was stored happily and then
+    crashed every later list/health call (``"x".get(...)``) -- one
+    bad push permanently poisoned the project list."""
+    name = project.get("name")
+    if not isinstance(name, str) or not name.strip():
+        raise SyncError(422, "manifest project needs a name string")
+    for field in _STR_FIELDS:
+        if field in project and not isinstance(project[field], str):
+            raise SyncError(422, f"project.{field} must be a string")
+    for field in ("fps", "duration"):
+        if field in project and (not _is_number(project[field])
+                                 or project[field] <= 0):
+            raise SyncError(
+                422, f"project.{field} must be a finite number > 0")
+    for key in _DICT_SECTIONS:
+        if key in project and not isinstance(project[key], dict):
+            raise SyncError(422, f"project.{key} must be an object")
+    if "canvas" in project and project["canvas"] is not None \
+            and not isinstance(project["canvas"], dict):
+        raise SyncError(422, "project.canvas must be an object or null")
+    for key in _LIST_SECTIONS:
+        if key not in project:
+            continue
+        if not isinstance(project[key], list) or not all(
+                isinstance(item, dict) for item in project[key]):
+            raise SyncError(
+                422, f"project.{key} must be a list of objects")
+    if "project_types" in project:
+        types = project["project_types"]
+        if not isinstance(types, list) or not all(
+                isinstance(t, str) for t in types):
+            raise SyncError(
+                422, "project.project_types must be a list of strings")
+    timeline = project.get("timeline")
+    if isinstance(timeline, dict):
+        if "layers" in timeline and (
+                not isinstance(timeline["layers"], list) or not all(
+                    isinstance(x, dict) for x in timeline["layers"])):
+            raise SyncError(
+                422, "project.timeline.layers must be a list of objects")
+        for field in ("fps", "duration"):
+            if field in timeline and (not _is_number(timeline[field])
+                                      or timeline[field] <= 0):
+                raise SyncError(
+                    422, f"project.timeline.{field} must be a finite "
+                         "number > 0")
+    director = project.get("director")
+    if isinstance(director, dict):
+        if "shots" in director and (
+                not isinstance(director["shots"], list) or not all(
+                    isinstance(x, dict) for x in director["shots"])):
+            raise SyncError(
+                422, "project.director.shots must be a list of objects")
+        if "options" in director \
+                and not isinstance(director["options"], dict):
+            raise SyncError(
+                422, "project.director.options must be an object")
+    metadata = project.get("metadata")
+    if isinstance(metadata, dict) and "shot_status" in metadata \
+            and not isinstance(metadata["shot_status"], dict):
+        raise SyncError(
+            422, "project.metadata.shot_status must be an object")
+
+
 def migrate_manifest(manifest: Any) -> dict:
     """Validate + migrate a manifest envelope to MANIFEST_VERSION.
 
@@ -149,10 +235,13 @@ def migrate_manifest(manifest: Any) -> dict:
             422, f"unsupported manifest version {version}; this server "
                  f"reads up to {MANIFEST_VERSION} -- upgrade the server")
     project = manifest.get("project", manifest if version == 0 else None)
-    if not isinstance(project, dict) or not str(
-            project.get("name", "")).strip():
+    if not isinstance(project, dict):
         raise SyncError(422, "manifest project must be an object with a name")
-    project = json.loads(json.dumps(project))  # deep copy, JSON-only
+    try:
+        project = json.loads(json.dumps(project))  # deep copy, JSON-only
+    except (TypeError, ValueError):
+        raise SyncError(422, "manifest project must be JSON data")
+    _validate_project_sections(project)
     if version < MANIFEST_VERSION:
         fps = project.setdefault("fps", 24.0)
         duration = project.setdefault("duration", 4.0)
@@ -170,14 +259,22 @@ def migrate_manifest(manifest: Any) -> dict:
                                         "options": {}})
         project.setdefault("metadata", {})
         project.setdefault("backend", "blender")
-    else:
+    _validate_project_sections(project)
+    try:
+        digest = content_hash(project)
+    except (TypeError, ValueError):
+        # e.g. a NaN/Infinity nested in metadata: canonical JSON
+        # refuses it, so it is a bad manifest, not a server error.
+        raise SyncError(
+            422, "manifest contains non-finite or non-JSON values")
+    if version >= MANIFEST_VERSION:
         recorded = manifest.get("content_hash")
-        if recorded is not None and recorded != content_hash(project):
+        if recorded is not None and recorded != digest:
             raise SyncError(
                 422, "manifest content_hash mismatch; the manifest was "
                      "edited or corrupted outside the studio")
     return {"format": MANIFEST_FORMAT, "version": MANIFEST_VERSION,
-            "content_hash": content_hash(project), "project": project}
+            "content_hash": digest, "project": project}
 
 
 def minimal_manifest(name: str, dimension: str = "3d",
@@ -349,6 +446,22 @@ class SyncStore:
             raise SyncError(400, f"{field} must match {_ID_RE.pattern}")
         return value
 
+    @staticmethod
+    def _derive_id(name: str) -> str:
+        """Safe project id from any valid display name.
+
+        Long names are truncated (with a hash suffix so two long
+        names sharing a prefix do not collide) and dot runs are
+        collapsed, instead of failing the id check with a 400."""
+        slug = re.sub(r"[^A-Za-z0-9._-]+", "-", name.strip())
+        slug = re.sub(r"\.{2,}", ".", slug).strip("-._")
+        digest = hashlib.sha256(name.strip().encode()).hexdigest()[:8]
+        if not slug:
+            return f"project-{digest}"
+        if len(slug) > 64:
+            slug = slug[:55].strip("-._") + "-" + digest
+        return slug
+
     def _project_dir(self, project_id: str) -> Path:
         self._check_id(project_id, "project id")
         return self.projects_dir / project_id
@@ -394,27 +507,32 @@ class SyncStore:
                 continue
             try:
                 payload = self._project_payload(project_dir)
-            except SyncError:
+                project = payload["manifest"]["project"]
+                metadata = project.get("metadata")
+                status = metadata.get("status", "draft") \
+                    if isinstance(metadata, dict) else "draft"
+                entry = {"id": payload["id"],
+                         "name": project.get("name"),
+                         "dimension": project.get("dimension"),
+                         "revision": payload["revision"],
+                         "vector": payload["vector"],
+                         "updated_at": payload["updated_at"],
+                         "content_hash":
+                             payload["manifest"]["content_hash"],
+                         "status": status}
+            except (SyncError, AttributeError, TypeError, ValueError,
+                    KeyError):
+                # One malformed project on disk must never take the
+                # whole list (and health, which counts it) down.
                 continue
-            project = payload["manifest"]["project"]
-            out.append({"id": payload["id"], "name": project.get("name"),
-                        "dimension": project.get("dimension"),
-                        "revision": payload["revision"],
-                        "vector": payload["vector"],
-                        "updated_at": payload["updated_at"],
-                        "content_hash":
-                            payload["manifest"]["content_hash"],
-                        "status": project.get("metadata", {}).get(
-                            "status", "draft")})
+            out.append(entry)
         return out
 
     def create_project(self, body: dict, client_id: str) -> dict:
         with self.lock:
             if "manifest" in body:
                 manifest = migrate_manifest(body["manifest"])
-                default_id = re.sub(
-                    r"[^A-Za-z0-9._-]+", "-",
-                    manifest["project"]["name"]).strip("-.") or "project"
+                default_id = self._derive_id(manifest["project"]["name"])
             else:
                 name = body.get("name")
                 if not isinstance(name, str) or not name.strip():
@@ -425,8 +543,7 @@ class SyncStore:
                 except (TypeError,ValueError): raise SyncError(400,"fps/duration must be numeric")
                 if isinstance(body.get("fps"),bool) or isinstance(body.get("duration"),bool) or not math.isfinite(fps) or not math.isfinite(dur) or fps<=0 or dur<=0: raise SyncError(400,"fps/duration must be finite and > 0")
                 manifest = minimal_manifest(name.strip(), dim, fps, dur)
-                default_id = re.sub(r"[^A-Za-z0-9._-]+", "-",
-                                    name.strip()).strip("-.") or "project"
+                default_id = self._derive_id(name)
             project_id = self._check_id(body.get("id") or default_id,
                                         "project id")
             project_dir = self._project_dir(project_id)
@@ -526,6 +643,28 @@ class SyncStore:
                 "patch")
 
     @staticmethod
+    def _op_number(op: dict, field: str) -> float:
+        value = op.get(field)
+        if not _is_number(value):
+            raise SyncError(
+                400, f"{op.get('op')} needs a finite numeric {field}")
+        return float(value)
+
+    @staticmethod
+    def _motion_tracks(motion: dict, channel: Any) -> list:
+        if not isinstance(channel, str) or not channel:
+            raise SyncError(400, "keyframe op needs a channel")
+        tracks = motion.get("tracks", {})
+        if not isinstance(tracks, dict):
+            raise SyncError(422, "stored motion tracks are malformed")
+        keys = tracks.get(channel, [])
+        if not isinstance(keys, list) or not all(
+                isinstance(k, dict) and _is_number(k.get("time"))
+                for k in keys):
+            raise SyncError(422, "stored keyframe track is malformed")
+        return keys
+
+    @staticmethod
     def _apply_op(project: dict, op: Any) -> None:
         if not isinstance(op, dict) or "op" not in op:
             raise SyncError(400, "each patch op needs an 'op' field")
@@ -536,23 +675,20 @@ class SyncStore:
             if motion is None:
                 raise SyncError(422, f"unknown motion {op.get('motion')!r}")
             channel = op.get("channel")
-            if not isinstance(channel, str) or not channel:
-                raise SyncError(400, "keyframe.set needs a channel")
-            try:
-                when = float(op["time"])
-            except (KeyError, TypeError, ValueError):
-                raise SyncError(400, "keyframe.set needs a numeric time")
-            if not math.isfinite(when) or when < 0 or "value" not in op or isinstance(op.get("value"),bool) or not isinstance(op.get("value"),(int,float)) or not math.isfinite(float(op["value"])):
-                raise SyncError(400, "keyframe.set needs time >= 0 and "
-                                     "a value")
-            keys = [k for k in motion.setdefault("tracks", {})
-                    .setdefault(channel, [])
-                    if float(k.get("time", -1)) != when]
-            keys.append({"time": when, "value": op["value"],
-                         "interp": op.get("interp", "smooth")})
+            when = SyncStore._op_number(op, "time")
+            value = SyncStore._op_number(op, "value")
+            interp = op.get("interp", "smooth")
+            if when < 0 or not isinstance(interp, str) or not interp:
+                raise SyncError(400, "keyframe.set needs time >= 0, a "
+                                     "finite value and a string interp")
+            existing = SyncStore._motion_tracks(motion, channel)
+            keys = [k for k in existing if float(k["time"]) != when]
+            keys.append({"time": when, "value": value,
+                         "interp": interp})
             keys.sort(key=lambda k: float(k["time"]))
-            motion["tracks"][channel] = keys
-            if when > float(motion.get("duration", 0)):
+            motion.setdefault("tracks", {})[channel] = keys
+            duration = motion.get("duration", 0)
+            if when > (float(duration) if _is_number(duration) else 0):
                 motion["duration"] = when
         elif kind == "keyframe.delete":
             motion = next((m for m in project.get("motions", [])
@@ -560,9 +696,9 @@ class SyncStore:
             if motion is None:
                 raise SyncError(422, f"unknown motion {op.get('motion')!r}")
             channel = op.get("channel")
-            keys = motion.get("tracks", {}).get(channel, [])
-            kept = [k for k in keys
-                    if float(k.get("time", -1)) != float(op.get("time", -2))]
+            when = SyncStore._op_number(op, "time")
+            keys = SyncStore._motion_tracks(motion, channel)
+            kept = [k for k in keys if float(k["time"]) != when]
             if len(kept) == len(keys):
                 raise SyncError(422, "no keyframe at that time/channel")
             if not kept:
@@ -582,16 +718,42 @@ class SyncStore:
             if unknown:
                 raise SyncError(400, f"shot fields not patchable: "
                                      f"{sorted(unknown)}")
+            numeric = {"start", "end", "lens_mm", "lens_end_mm",
+                       "eyeline_deg"}
+            for field, value in fields.items():
+                if field in numeric:
+                    if not _is_number(value):
+                        raise SyncError(
+                            400, f"shot {field} must be a finite number")
+                elif field in ("camera_id", "scene_id"):
+                    if value is not None and not isinstance(value, str):
+                        raise SyncError(
+                            400, f"shot {field} must be a string or null")
+                elif not isinstance(value, str):
+                    raise SyncError(
+                        400, f"shot {field} must be a string")
+            merged = {**shot, **fields}
+            start, end = merged.get("start", 0), merged.get("end", 0)
+            if not _is_number(start) or not _is_number(end) \
+                    or float(end) <= float(start) or float(start) < 0:
+                raise SyncError(
+                    422, "shot needs 0 <= start < end (finite numbers)")
             shot.update(fields)
-            if float(shot.get("end", 0)) <= float(shot.get("start", 0)):
-                raise SyncError(422, "shot end must be after start")
         elif kind == "status.set":
             status = op.get("status")
             if status not in _STATUSES:
                 raise SyncError(400, f"status must be one of "
                                      f"{sorted(_STATUSES)}")
             metadata = project.setdefault("metadata", {})
+            if not isinstance(metadata, dict):
+                raise SyncError(422, "stored metadata is malformed")
             if op.get("shot_id"):
+                if not isinstance(op["shot_id"], str):
+                    raise SyncError(400, "shot_id must be a string")
+                if not isinstance(metadata.get("shot_status", {}),
+                                  dict):
+                    raise SyncError(
+                        422, "stored shot_status is malformed")
                 shots = project.get("director", {}).get("shots", [])
                 if not any(s.get("id") == op["shot_id"] for s in shots):
                     raise SyncError(422,
@@ -601,16 +763,29 @@ class SyncStore:
             else:
                 metadata["status"] = status
         elif kind == "timeline.set":
+            if "fps" not in op and "duration" not in op:
+                raise SyncError(
+                    400, "timeline.set needs fps and/or duration")
+            caps = {"fps": 1000.0, "duration": 86400.0}
             for field in ("fps", "duration"):
                 if field in op:
-                    value = float(op[field])
-                    if value <= 0:
-                        raise SyncError(400, f"{field} must be > 0")
+                    value = SyncStore._op_number(op, field)
+                    if value <= 0 or value > caps[field]:
+                        raise SyncError(
+                            400, f"{field} must be finite, > 0 and "
+                                 f"<= {caps[field]:g}")
                     project[field] = value
-                    project.setdefault("timeline", {})[field] = value
+                    timeline = project.setdefault("timeline", {})
+                    if not isinstance(timeline, dict):
+                        raise SyncError(
+                            422, "stored timeline is malformed")
+                    timeline[field] = value
                     if field == "duration":
-                        project.setdefault("director", {})[
-                            "duration"] = value
+                        director = project.setdefault("director", {})
+                        if not isinstance(director, dict):
+                            raise SyncError(
+                                422, "stored director is malformed")
+                        director["duration"] = value
         elif kind == "project.rename":
             name = op.get("name")
             if not isinstance(name, str) or not name.strip():
@@ -644,6 +819,13 @@ class SyncStore:
             project_dir = self._project_dir(project_id)
             self._sync_state(project_dir)  # 404 if unknown project
             rel = self._safe_relpath(raw_path)
+            # A symlinked directory (or final component) inside the
+            # project must not redirect the write outside it.
+            base = project_dir.resolve()
+            target = (project_dir / rel).resolve()
+            if target == base or not target.is_relative_to(base):
+                raise SyncError(
+                    400, "asset path escapes the project directory")
             _atomic_write(project_dir / rel, data)
             result = {"path": str(rel).replace(os.sep, "/"),
                       "sha256": actual, "size": len(data)}
@@ -689,20 +871,36 @@ class SyncStore:
         data = target.read_bytes()
         return data, hashlib.sha256(data).hexdigest()
 
+    @staticmethod
+    def _contained_files(project_dir: Path, base: Path):
+        """Regular files under ``base`` whose resolved path stays
+        inside both ``base`` and the project.  Symlinks escaping
+        either root are skipped, so their size/sha256 never leak;
+        a symlinked ``base`` pointing outside yields nothing."""
+        project_root = project_dir.resolve()
+        base_root = base.resolve()
+        if not base.is_dir() or not base_root.is_relative_to(
+                project_root):
+            return
+        for path in sorted(base.rglob("*")):
+            if ".tmp-" in path.name or not path.is_file():
+                continue
+            resolved = path.resolve()
+            if resolved.is_relative_to(base_root) \
+                    and resolved.is_relative_to(project_root):
+                yield path
+
     def list_files(self, project_id: str, under: str) -> list[dict]:
         project_dir = self._project_dir(project_id)
         self._sync_state(project_dir)
         base = project_dir / under
         out = []
-        if base.is_dir():
-            for path in sorted(base.rglob("*")):
-                if path.is_file() and ".tmp-" not in path.name:
-                    data = path.read_bytes()
-                    out.append({
-                        "path": str(path.relative_to(base))
-                        .replace(os.sep, "/"),
-                        "size": len(data),
-                        "sha256": hashlib.sha256(data).hexdigest()})
+        for path in self._contained_files(project_dir, base):
+            data = path.read_bytes()
+            out.append({
+                "path": str(path.relative_to(base)).replace(os.sep, "/"),
+                "size": len(data),
+                "sha256": hashlib.sha256(data).hexdigest()})
         return out
 
     def list_assets(self, project_id: str) -> list[dict]:
@@ -722,11 +920,8 @@ class SyncStore:
         frames = []
         for source in ("exports", "renders"):
             base = project_dir / source
-            if not base.is_dir():
-                continue
-            for path in base.rglob("*"):
-                if not path.is_file() or ".tmp-" in path.name \
-                        or path.suffix.lower() != ".png":
+            for path in self._contained_files(project_dir, base):
+                if path.suffix.lower() != ".png":
                     continue
                 rel = str(path.relative_to(base)).replace(os.sep, "/")
                 data = path.read_bytes()
@@ -757,8 +952,9 @@ class SyncStore:
             raise SyncError(404, "file not found")
         base = (project_dir / source).resolve()
         target = (base / rel).resolve()
-        if not str(target).startswith(str(base) + os.sep) \
-                or not target.is_file():
+        if not base.is_relative_to(project_dir.resolve()) \
+                or not target.is_relative_to(base) \
+                or target == base or not target.is_file():
             raise SyncError(404, "file not found")
         data = target.read_bytes()
         return data, hashlib.sha256(data).hexdigest()
@@ -776,22 +972,49 @@ class SyncStore:
 
     def trigger_render(self, project_id: str, body: dict,
                        client_id: str) -> dict:
+        # Validate EVERYTHING before the job is persisted: a bad
+        # request must not leave a queued job behind.
         kind = body.get("kind", "preview")
         if kind not in ("preview", "final"):
             raise SyncError(400, "render kind must be preview or final")
-        if isinstance(body.get("frame_start"),bool) or isinstance(body.get("frame_end"),bool): raise SyncError(400,"frames must be integers")
-        try: frame_start=int(body.get("frame_start",1)); frame_end=int(body.get("frame_end",frame_start))
-        except (TypeError,ValueError): raise SyncError(400,"frames must be integers")
-        if frame_start < 1 or frame_end < frame_start:
-            raise SyncError(400, "need 1 <= frame_start <= frame_end")
+        frame_start = body.get("frame_start", 1)
+        frame_end = body.get("frame_end", frame_start)
+        if isinstance(frame_start, bool) \
+                or isinstance(frame_end, bool) \
+                or not isinstance(frame_start, int) \
+                or not isinstance(frame_end, int):
+            raise SyncError(400, "frames must be integers")
+        if frame_start < 1 or frame_end < frame_start \
+                or frame_end > MAX_FRAME_NUMBER \
+                or frame_end - frame_start + 1 > MAX_RENDER_FRAMES:
+            raise SyncError(
+                400, f"need 1 <= frame_start <= frame_end <= "
+                     f"{MAX_FRAME_NUMBER} and at most "
+                     f"{MAX_RENDER_FRAMES} frames per job")
+        scene = body.get("scene")
+        if scene is not None and (not isinstance(scene, str)
+                                  or len(scene) > 200):
+            raise SyncError(400, "scene must be a string (<= 200 chars)")
+        blend_path = body.get("blend_path")
+        if blend_path is not None:
+            if not isinstance(blend_path, str) or not blend_path \
+                    or not blend_path.lower().endswith(".blend"):
+                raise SyncError(
+                    400, "blend_path must be a .blend path string")
+            self._safe_relpath(blend_path)  # reserved/traversal check
         with self.lock:
             project_dir = self._project_dir(project_id)
             self._sync_state(project_dir)
+            if blend_path is not None:
+                target = (project_dir / blend_path).resolve()
+                if not target.is_relative_to(project_dir.resolve()):
+                    raise SyncError(
+                        400, "blend_path escapes the project directory")
             job = {"id": uuid.uuid4().hex[:12], "project_id": project_id,
                    "kind": kind, "frame_start": frame_start,
                    "frame_end": frame_end,
-                   "scene": body.get("scene"),
-                   "blend_path": body.get("blend_path"),
+                   "scene": scene,
+                   "blend_path": blend_path,
                    "status": "queued", "queued_at": _now(),
                    "queued_by": client_id, "started_at": None,
                    "finished_at": None, "detail": None}
@@ -813,10 +1036,16 @@ class SyncStore:
         blend = None
         if executor is None and self.blender_exe:
             candidate = job.get("blend_path") or "scene.blend"
-            path = project_dir / self._safe_relpath(candidate) \
-                if candidate != "scene.blend" else \
-                project_dir / "scene.blend"
-            if path.is_file():
+            if not isinstance(candidate, str):
+                return
+            try:
+                path = project_dir / self._safe_relpath(candidate) \
+                    if candidate != "scene.blend" else \
+                    project_dir / "scene.blend"
+            except SyncError:
+                return
+            if path.is_file() and path.resolve().is_relative_to(
+                    project_dir.resolve()):
                 blend = str(path)
             else:
                 return
@@ -921,10 +1150,17 @@ class _Handler(BaseHTTPRequestHandler):
     def _send(self, status: int, body: bytes,
               content_type: str = "application/json",
               headers: Optional[dict] = None) -> None:
+        # An unconsumed body too large to drain means this
+        # connection cannot be reused safely; say so explicitly.
+        if not getattr(self, "_body_consumed", True) \
+                and getattr(self, "_request_length", 0) > MAX_DRAIN_BYTES:
+            self.close_connection = True
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
+        if self.close_connection:
+            self.send_header("Connection", "close")
         for key, value in (headers or {}).items():
             self.send_header(key, value)
         self.end_headers()
@@ -938,10 +1174,53 @@ class _Handler(BaseHTTPRequestHandler):
         self._json(exc.status, {"error": str(exc), **exc.payload})
 
     def _body(self, limit: int = MAX_JSON_BYTES) -> bytes:
-        length = int(self.headers.get("Content-Length") or 0)
-        if length < 0 or length > limit:
+        length = getattr(self, "_request_length", None)
+        if length is None:  # defensive; _route validates it first
+            try:
+                length = int(self.headers.get("Content-Length") or 0)
+            except ValueError:
+                raise SyncError(400, "invalid Content-Length")
+            if length < 0:
+                raise SyncError(400, "invalid Content-Length")
+        if length > limit:
             raise SyncError(413, f"body exceeds {limit} bytes")
-        return self.rfile.read(length) if length else b""
+        data = self.rfile.read(length) if length else b""
+        self._body_consumed = True
+        if len(data) < length:
+            self.close_connection = True
+            raise SyncError(400, "request body truncated")
+        return data
+
+    def _drain_unconsumed_body(self) -> None:
+        """Keep-alive safety: a body the handler never read (early
+        401/404/413, body on a GET, ...) must not be parsed as the
+        next request.  Drain small bodies; close on large ones."""
+        if getattr(self, "_body_consumed", True) \
+                or self.close_connection:
+            return
+        remaining = getattr(self, "_request_length", 0)
+        if remaining <= 0:
+            self._body_consumed = True
+            return
+        if remaining > MAX_DRAIN_BYTES:
+            self.close_connection = True
+            return
+        try:
+            self.connection.settimeout(10)
+            while remaining > 0:
+                chunk = self.rfile.read(min(remaining, 65536))
+                if not chunk:
+                    self.close_connection = True
+                    return
+                remaining -= len(chunk)
+            self._body_consumed = True
+        except OSError:
+            self.close_connection = True
+        finally:
+            try:
+                self.connection.settimeout(None)
+            except OSError:
+                pass
 
     def _json_body(self) -> dict:
         raw = self._body()
@@ -966,6 +1245,29 @@ class _Handler(BaseHTTPRequestHandler):
 
     # -- routing ---------------------------------------------------------
     def _route(self) -> None:
+        self._body_consumed = False
+        self._request_length = 0
+        raw_length = self.headers.get("Content-Length")
+        if self.headers.get("Transfer-Encoding") is not None:
+            self.close_connection = True
+            self._error(SyncError(
+                400, "Transfer-Encoding is not supported; "
+                     "send Content-Length"))
+            return
+        if raw_length is not None:
+            if not re.fullmatch(r"[0-9]+", raw_length.strip()):
+                self.close_connection = True
+                self._error(SyncError(400, "invalid Content-Length"))
+                return
+            self._request_length = int(raw_length.strip())
+        if self._request_length == 0:
+            self._body_consumed = True
+        try:
+            self._route_inner()
+        finally:
+            self._drain_unconsumed_body()
+
+    def _route_inner(self) -> None:
         store = self.server.store
         parsed = urlparse(self.path)
         parts = [unquote(p) for p in parsed.path.split("/") if p]
@@ -1016,6 +1318,9 @@ class _Handler(BaseHTTPRequestHandler):
             self._json(200, store.open_project(project_id))
         elif rest == ["sync"] and method == "GET":
             since = query.get("since")
+            if since is not None and not re.fullmatch(r"-?[0-9]+",
+                                                      since):
+                raise SyncError(400, "since must be an integer revision")
             self._json(200, store.pull(
                 project_id, int(since) if since is not None else None))
         elif rest == ["sync"] and method == "PUT":
