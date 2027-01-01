@@ -799,3 +799,8 @@ need hardware/owner. Tests: new solver/audio 24 OK; solver+
 simulation+core 77 OK; curated CI PASS (31 modules). Local
 commit only this batch, not pushed (parallel agent pushing),
 no merge/publish/approval. Detail: docs/XSX-CORE-SOLVER.md.
+
+## 18. Major full-scale build (2027-01-02)
+Native desktop frontend `platform/desktop/` (Tkinter view + headless controller): project home/recent, new/open/save/save-as, hierarchy/selection/properties, live canvas viewport from project sample, timeline scrub/play, keyframe edit, code editor execution, asset import, render queue/cancel/recovery, Blender detect/launch/script bridge. Windows zip 0.2.0 built with sha256; install/uninstall PowerShell; Python required, Blender optional not bundled; Windows launch NOT TESTED (Linux VM).
+Android: New Project dialog (2D/3D/hybrid) wired to existing createProject API; APK rebuilt debug-signed, device run NOT TESTED.
+Acceptance A/B/C via `scripts/acceptance_major_build.py`: all done, exports in local major-build evidence. Tests desktop+core+sync 54 OK; curated CI PASS 31 modules. Token mode cannot be selected/guaranteed by agent; Additional-only instruction noted, no weekly video work done.

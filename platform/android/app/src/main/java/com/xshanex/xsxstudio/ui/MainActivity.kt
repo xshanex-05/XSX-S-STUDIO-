@@ -5,6 +5,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.widget.EditText
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
@@ -148,7 +149,7 @@ class MainActivity : AppCompatActivity() {
         return true
     }
 
-    private fun showProjects() = adapter.submit(projects.map { p ->
+    private fun showProjects() = adapter.submit(listOf(Row("＋ New Project", "Create on workstation via XSX API", "CREATE", "__new__")) + projects.map { p ->
         Row(p.name,
             "${p.dimension.uppercase()} · ${p.status} · rev ${p.revision}" +
                 if (p.updatedAt.isNotBlank()) " · ${p.updatedAt}" else "",
@@ -156,6 +157,19 @@ class MainActivity : AppCompatActivity() {
             p.id)
     }.ifEmpty { listOf(Row("No projects yet", "Create one on the workstation, then pull to refresh here.", "")) })
 
+    private fun newProjectDialog() {
+        val input = EditText(this).apply { hint = "Project name" }
+        AlertDialog.Builder(this).setTitle("New Project").setView(input)
+            .setItems(arrayOf("2D / Motion Graphics", "3D Animation", "Hybrid")) { _, which ->
+                val name = input.text.toString().ifBlank { "Untitled Animation" }
+                val dim = arrayOf("2d", "3d", "hybrid")[which]
+                val api = app.api() ?: return@setItems
+                status.text = "Creating $name…"
+                io({ api.createProject(name, dim) }, onOk = { detail ->
+                    status.text = "Created $name"; tab = "projects"; refresh()
+                })
+            }.setNegativeButton("Cancel", null).show()
+    }
     private fun showRenders() = adapter.submit(renders.map { j ->
         // Server reports status + frame range, no progress percentage.
         Row("${j.projectName} · ${j.kind}",
@@ -182,7 +196,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun onRow(row: Row) {
         when (tab) {
-            "projects" -> projects.firstOrNull { it.id == row.key }?.let { p ->
+            "projects" -> if (row.key == "__new__") newProjectDialog() else projects.firstOrNull { it.id == row.key }?.let { p ->
                 startActivity(Intent(this, ProjectActivity::class.java)
                     .putExtra(ProjectActivity.EXTRA_ID, p.id)
                     .putExtra(ProjectActivity.EXTRA_NAME, p.name)
