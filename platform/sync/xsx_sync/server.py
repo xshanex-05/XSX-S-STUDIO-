@@ -44,6 +44,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import math
 import os
 import re
 import secrets
@@ -418,10 +419,12 @@ class SyncStore:
                 name = body.get("name")
                 if not isinstance(name, str) or not name.strip():
                     raise SyncError(400, "create needs a name or a manifest")
-                manifest = minimal_manifest(
-                    name.strip(), body.get("dimension", "3d"),
-                    float(body.get("fps", 24.0)),
-                    float(body.get("duration", 4.0)))
+                dim=body.get("dimension", "3d")
+                if dim not in ("2d","3d","hybrid"): raise SyncError(400,"dimension must be 2d, 3d or hybrid")
+                try: fps=float(body.get("fps",24.0)); dur=float(body.get("duration",4.0))
+                except (TypeError,ValueError): raise SyncError(400,"fps/duration must be numeric")
+                if isinstance(body.get("fps"),bool) or isinstance(body.get("duration"),bool) or not math.isfinite(fps) or not math.isfinite(dur) or fps<=0 or dur<=0: raise SyncError(400,"fps/duration must be finite and > 0")
+                manifest = minimal_manifest(name.strip(), dim, fps, dur)
                 default_id = re.sub(r"[^A-Za-z0-9._-]+", "-",
                                     name.strip()).strip("-.") or "project"
             project_id = self._check_id(body.get("id") or default_id,
@@ -539,7 +542,7 @@ class SyncStore:
                 when = float(op["time"])
             except (KeyError, TypeError, ValueError):
                 raise SyncError(400, "keyframe.set needs a numeric time")
-            if when < 0 or "value" not in op:
+            if not math.isfinite(when) or when < 0 or "value" not in op or isinstance(op.get("value"),bool) or not isinstance(op.get("value"),(int,float)) or not math.isfinite(float(op["value"])):
                 raise SyncError(400, "keyframe.set needs time >= 0 and "
                                      "a value")
             keys = [k for k in motion.setdefault("tracks", {})
@@ -679,7 +682,8 @@ class SyncStore:
         # exports/ is reserved for direct asset access but is the
         # explicit root for export downloads.
         target = (project_dir / rel).resolve()
-        if not str(target).startswith(str(project_dir.resolve())) \
+        base=project_dir.resolve()
+        if not (target==base or str(target).startswith(str(base)+os.sep)) \
                 or not target.is_file():
             raise SyncError(404, "file not found")
         data = target.read_bytes()
@@ -775,8 +779,9 @@ class SyncStore:
         kind = body.get("kind", "preview")
         if kind not in ("preview", "final"):
             raise SyncError(400, "render kind must be preview or final")
-        frame_start = int(body.get("frame_start", 1))
-        frame_end = int(body.get("frame_end", frame_start))
+        if isinstance(body.get("frame_start"),bool) or isinstance(body.get("frame_end"),bool): raise SyncError(400,"frames must be integers")
+        try: frame_start=int(body.get("frame_start",1)); frame_end=int(body.get("frame_end",frame_start))
+        except (TypeError,ValueError): raise SyncError(400,"frames must be integers")
         if frame_start < 1 or frame_end < frame_start:
             raise SyncError(400, "need 1 <= frame_start <= frame_end")
         with self.lock:

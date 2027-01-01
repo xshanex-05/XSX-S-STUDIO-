@@ -44,6 +44,8 @@ class SyncClient:
         except urllib.error.HTTPError as exc:
             raise SyncClientError(exc.code, exc.read().decode(
                 "utf-8", "replace")) from exc
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            raise SyncClientError(0, f"offline/unreachable: {exc}") from exc
 
     def _json(self, method: str, path: str,
               body: Any = None) -> dict:

@@ -501,8 +501,8 @@ class Project:
             raise ValidationError(f"asset source {source_path} is not a file")
         if any(a.id == asset_id for a in self.assets):
             raise ValidationError(f"asset id {asset_id!r} already exists")
-        relative = _relative_path(f"{subdir}/{source_path.name}",
-                                  "asset path")
+        if ".." in Path(subdir).parts or Path(subdir).is_absolute(): raise ValidationError("asset subdir must stay inside project")
+        relative = _relative_path(f"{subdir}/{source_path.name}", "asset path")
         destination = self.root / relative
         if destination.exists() and \
                 destination.resolve() != source_path.resolve():
