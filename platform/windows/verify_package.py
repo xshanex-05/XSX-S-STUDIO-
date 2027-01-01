@@ -46,6 +46,7 @@ def main() -> int:
     for req in ("install.ps1","uninstall.ps1","xsx-studio.nsi",
                 "xsx_studio/__init__.py","xsx_studio/simulation_ops.py",
                 "xsx/__init__.py","xsx/simulation.py",
+                "xsx/solver.py","xsx/audio_analysis.py",
                 "platform/sync/xsx_sync/server.py"):
         check(f"required {req}", req in rel)
     inst = rel.get("install.ps1", b"").decode(errors="replace")

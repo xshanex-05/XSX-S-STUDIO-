@@ -13,6 +13,7 @@ original record. The backfill summarises later work and points to the
 full reports instead of rewriting history.
 
 ## Unreleased: XSX Studio Platform (2027-01-01)
+- Core solver + audio analysis (2027-01-02): deterministic rigid/cloth/hair/particle simulation in `xsx/solver.py` with real bake execution (`execute_bake` -> fresh, hash-verified frames), WAV waveform/levels/silence/trim/limiter maths in `xsx/audio_analysis.py`; 24 new tests, curated CI PASS (31 modules), Windows package rebuilt + verify ALL PASS (launch NOT TESTED). Physics/vfx/audio remain Partial for named limits. REPORT §18.
 - Overnight: Android debug APK built/verified (manual route), Windows installer bugs fixed + package verifier, audio timeline/ffmpeg mux, simulation schemas/bake manifest + Blender sim operators, full suite 1030 OK (67 expected failures). REPORT §17.
 - General-purpose Animation Coding Studio: typed core `xsx/`, Blender workspace add-on, authenticated sync, Windows package, Android companion source. A/B/C acceptance, tests in REPORT §16. No merge/publish/approval.
 

@@ -49,6 +49,13 @@ from .scene import Node, Scene, SceneGraph, Transform
 from .specs import (ArtDirection, AudioClipSpec, AudioSpec,
                     AudioTrackSpec, BehaviourSpec, EnvironmentSpec,
                     PhysicsBodySpec, PhysicsSpec, VFXSpec)
+from .audio_analysis import (Waveform, analyze_wav, limiter_gain_db,
+                             normalize_gain_db, peaks_from_samples,
+                             silence_ranges, trim_suggestion)
+from .solver import (ClothGrid, HairStrand, HairSystem,
+                     ParticleEmitter, PlaneCollider, RigidBody,
+                     RigidWorld, SphereCollider, execute_bake,
+                     load_bake_file, run_bake, write_bake_file)
 from .two_d import Canvas2D, CelSequence, Element2D
 
 __version__ = "1.0.0"
@@ -67,6 +74,13 @@ __all__ = [
     "validate_vfx_parameters", "validate_physics_parameters",
     "build_bake_manifest", "diff_bake_manifests", "bake_status",
     "record_bake", "write_bake_manifest", "load_bake_manifest",
+    # core solver (rigid/cloth/hair/particles) + bake execution
+    "RigidBody", "RigidWorld", "PlaneCollider", "SphereCollider",
+    "ClothGrid", "HairStrand", "HairSystem", "ParticleEmitter",
+    "run_bake", "write_bake_file", "load_bake_file", "execute_bake",
+    # audio waveform analysis
+    "Waveform", "analyze_wav", "peaks_from_samples", "silence_ranges",
+    "trim_suggestion", "limiter_gain_db", "normalize_gain_db",
     # scene
     "SceneGraph", "Node", "Transform",
     # rig / character / deform

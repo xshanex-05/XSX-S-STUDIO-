@@ -94,17 +94,25 @@ CAPABILITIES: dict[str, tuple[str, str, str]] = {
         "deterministic simulation bake manifest with hash "
         "invalidation + fresh/stale/partial/missing status; Blender "
         "add-on operators apply real cloth/collision/soft/rigid-body "
-        "settings idempotently (headless-tested)",
-        "no solver in core; simulation is Blender's, and the bake "
-        "manifest records/compares bakes rather than running them"),
+        "settings idempotently (headless-tested); core solver "
+        "(xsx.solver) actually simulates rigid spheres, Verlet "
+        "cloth grids and hair strands vs plane/sphere colliders "
+        "and execute_bake runs a manifest entry to fresh with "
+        "hash-verified frames on disk",
+        "core collision shapes are spheres/planes only, no angular "
+        "dynamics, mesh/convex or self-collision, no fluid solver; "
+        "high-end simulation is still Blender's"),
     "vfx": (
         PARTIAL,
         "VFX declarations with typed per-kind parameter schemas "
         "(particles/smoke/fire/water/cloth/hair/destruction/glow/"
         "weather/magic), bake-manifest entries per effect; Blender "
         "operators create real hair + emitter particle systems with "
-        "count/length/velocity/gravity/seed settings",
-        "no particle/fluid/cloth simulation in core; smoke/fire/water "
+        "count/length/velocity/gravity/seed settings; core solver "
+        "runs seeded deterministic particle emitters (rate, "
+        "lifetime/velocity randomness, drag, wind, plane bounce, "
+        "hard cap) plus cloth/hair, all bakeable via execute_bake",
+        "no fluid/smoke/fire simulation in core; smoke/fire/water "
         "are validated specs only (no fluid-domain operator yet)"),
     "audio": (
         PARTIAL,
@@ -114,9 +122,14 @@ CAPABILITIES: dict[str, tuple[str, str, str]] = {
         "audibility, legacy flat tracks as implicit clips; export "
         "muxes the timeline through ffmpeg (atrim/afade/volume/pan/"
         "adelay/amix, real-mux tested); Blender operator places "
-        "trimmed/gained/panned sequencer sound strips",
-        "no waveform display, recording, or effects chain in core; "
-        "mixing is level/pan/fade only, no limiter"),
+        "trimmed/gained/panned sequencer sound strips; waveform "
+        "analysis (xsx.audio_analysis): PCM WAV peaks per bucket/"
+        "channel, peak+RMS dBFS, silence ranges, trim suggestion, "
+        "limiter/normalize gain maths",
+        "WAV/PCM analysis only (other containers via ffmpeg); no "
+        "recording or effects chain in core; mixing is "
+        "level/pan/fade only, limiter is gain maths, not a "
+        "sample-accurate export limiter"),
     "render_export": (
         PARTIAL,
         "validated preview/render/export job plans, deterministic "

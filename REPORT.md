@@ -773,3 +773,29 @@ simulation ops 24/24, platform 72 checks PASS; curated CI PASS
 1030 tests OK (expected failures=67) in 836s. No merge/publish/
 approval. Remaining: Windows launch + Android device + GUI verdict
 need real hardware; GitHub Actions workflows permission.
+
+## 18. Core solver + audio analysis (2027-01-02)
+The core now simulates instead of only declaring: `xsx/solver.py`
+deterministic pure-Python rigid spheres (gravity/damping/substeps,
+sphere-sphere impulse, plane/sphere colliders, friction,
+restitution, kinematic, sleep), Verlet cloth grid (structural +
+shear constraints, animated pins, wind, collision, max_stretch),
+hair strands/system (animated root/anchor, stiffness, colliders),
+seeded particle emitter (exact rate, randomness, drag/wind,
+bounce, hard cap). `run_bake`/`execute_bake` run a bake-manifest
+entry for real: hash-verified `frames.json` in the entry cache
+dir + marker, `bake_status` fresh because it ran, tamper-evident.
+`xsx/audio_analysis.py`: PCM WAV (8/16/24/32-bit, multichannel)
+waveform peaks per bucket/channel, peak+RMS dBFS, silence ranges,
+trim suggestion, limiter/normalize gain maths. Capability matrix
+physics/vfx/audio updated, still Partial: core collision is
+spheres/planes only, no angular/mesh/self-collision, no
+fluid/smoke/fire solver or fluid-domain operator, cloth/hair are
+constraint chains, audio is WAV analysis only (no recording/
+effects, limiter is gain maths, not ear-verified). Windows
+package rebuilt incl. new modules, verify_package ALL PASS
+(launch still NOT TESTED); Android device + GUI verdict still
+need hardware/owner. Tests: new solver/audio 24 OK; solver+
+simulation+core 77 OK; curated CI PASS (31 modules). Local
+commit only this batch, not pushed (parallel agent pushing),
+no merge/publish/approval. Detail: docs/XSX-CORE-SOLVER.md.

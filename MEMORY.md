@@ -214,3 +214,13 @@ Entry point for reviewers: `REPORT.md`
   GUI screenshot blocked no EGL; audio timeline+mux, sim schemas+
   bake manifest, Blender sim operators added (still Partial).
   Full tests 1030 OK expected-failures 67. See REPORT.md §17.
+- 2027-01-02 core solver + audio analysis (branch
+  feature/xsx-studio-platform, local commit, not pushed this
+  batch): xsx/solver.py deterministic rigid/cloth/hair/particles
+  + execute_bake runs manifest entries to fresh with
+  hash-verified frames; xsx/audio_analysis.py WAV waveform
+  peaks/levels/silence/trim/limiter maths. Physics/vfx/audio
+  still Partial (sphere/plane collision only, no fluid/smoke/
+  fire solver, WAV analysis only). New tests 24 OK, curated CI
+  PASS 31 modules, Windows package rebuilt + verify ALL PASS
+  (launch NOT TESTED). See REPORT.md §18, docs/XSX-CORE-SOLVER.md.
