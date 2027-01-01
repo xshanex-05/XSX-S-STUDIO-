@@ -7,14 +7,18 @@ from .controller import StudioController
 class StudioApp(tk.Tk):
     def __init__(self):
         super().__init__(); self.title("XSX Studio"); self.geometry("1280x800"); self.configure(bg="#141824")
-        self.c=StudioController(); self._build(); self.new_project("2d")
+        self.c=StudioController(); self._build(); self.new_project("2d_motion_graphics")
+        self.update_idletasks()
+        try:
+            self.main.sash_place(0,240,0); self.main.sash_place(1,880,0)
+        except Exception: pass
     def _build(self):
         style=ttk.Style(self); style.theme_use("clam")
         bar=tk.Frame(self,bg="#1c2233"); bar.pack(fill="x")
         for label,cmd in [("New",lambda:self.new_project()),("Open",self.open),("Save",self.save),("Save As",self.save_as),("Import Asset",self.import_asset),("Render",self.render),("Blender",self.blender)]:
             tk.Button(bar,text=label,command=cmd,bg="#2a3350",fg="white",relief="flat",padx=10,pady=6).pack(side="left",padx=3,pady=4)
         self.status=tk.Label(bar,text="",bg="#1c2233",fg="#9fd8ff"); self.status.pack(side="right",padx=8)
-        main=tk.PanedWindow(self,orient="horizontal",bg="#141824"); main.pack(fill="both",expand=True)
+        main=tk.PanedWindow(self,orient="horizontal",bg="#141824"); main.pack(fill="both",expand=True); self.main=main
         left=tk.Frame(main,bg="#1c2233",width=240); center=tk.Frame(main,bg="#141824"); right=tk.Frame(main,bg="#1c2233",width=300)
         main.add(left); main.add(center); main.add(right)
         tk.Label(left,text="Project Home / Hierarchy",fg="white",bg="#1c2233").pack(anchor="w",padx=8,pady=6)
@@ -37,16 +41,25 @@ class StudioApp(tk.Tk):
         for kind,name in self.c.hierarchy(): self.tree.insert("","end",text=f"{kind}: {name}",values=(kind,name))
         self.recent.delete(0,"end")
         for r in self.c.recent(): self.recent.insert("end",r)
-        self.draw(); self.status.config(text=f"{self.c.project.name} • {self.c.project.dimension} • deps {self.c.dependency_report()}")
+        self.draw(); deps=self.c.dependency_report(); self.status.config(text=f"{self.c.project.name} • {self.c.project.dimension} • Blender {'ready' if deps['blender']['available'] else 'not found'}")
     def draw(self):
         cv=self.canvas; cv.delete("all"); w=max(cv.winfo_width(),600); h=max(cv.winfo_height(),400)
         state=self.c.preview_state(); pose=state.get("pose",{})
         cv.create_text(16,16,anchor="nw",fill="white",text=f"{self.c.project.name}  t={self.c.time:.2f}s",font=("Segoe UI",16,"bold"))
-        y=70
-        for kind,name in self.c.hierarchy()[:18]:
-            x=80+((hash(name)%5)*70); yy=y+((hash(name)%3)*35)
-            cv.create_oval(x,yy,x+54,yy+54,fill="#315a8c",outline="#9fd8ff")
-            cv.create_text(x+27,yy+70,fill="white",text=name,font=("Segoe UI",9)); y+=28
+        # Real project geometry: resolved 2D elements / 3D nodes+bones.
+        for it in self.c.viewport_items():
+            fill="#%02x%02x%02x"%tuple(int(max(0,min(1,c))*255) for c in it["fill"])
+            if it["kind"]=="bone":
+                (x1,y1),(x2,y2)=it["points"]
+                cv.create_line(x1*w,y1*h,x2*w,y2*h,fill=fill,width=3)
+            elif it["kind"]=="polygon" and it["points"]:
+                cv.create_polygon([v for x,y in it["points"] for v in (x*w,y*h)],fill=fill)
+            elif it["kind"]=="circle":
+                cv.create_oval(it["x"]*w,it["y"]*h,(it["x"]+it["w"])*w,(it["y"]+it["h"])*h,fill=fill,outline="")
+            elif it["kind"] in ("rect","node"):
+                cv.create_rectangle(it["x"]*w,it["y"]*h,(it["x"]+it["w"])*w,(it["y"]+it["h"])*h,fill=fill,outline="")
+            if it.get("text"):
+                cv.create_text(it["x"]*w,it["y"]*h,anchor="nw",fill=fill,text=it["text"],font=("Segoe UI",11,"bold"))
         cv.create_text(16,h-70,anchor="nw",fill="#9fd8ff",text=json.dumps(pose,default=str)[:500],width=w-32)
         self.time_label.config(text=f"{self.c.time:.2f}s")
     def new_project(self,template=None):

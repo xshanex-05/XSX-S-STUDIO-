@@ -224,3 +224,11 @@ Entry point for reviewers: `REPORT.md`
   fire solver, WAV analysis only). New tests 24 OK, curated CI
   PASS 31 modules, Windows package rebuilt + verify ALL PASS
   (launch NOT TESTED). See REPORT.md §18, docs/XSX-CORE-SOLVER.md.
+- 2027-01-02 remaining-work batch: desktop startup crash fixed
+  (invalid template), real viewport geometry + real frame render/
+  export, GUI screenshots under Xvfb inspected, BoxCollider/
+  angular rolling/fluid SPH-lite/smoke solver, mix_wavs mixdown,
+  cross-platform E2E test (pair/patch/reopen/render done), curated
+  CI PASS 32 modules, Windows zip rebuilt verify ALL PASS.
+  Windows launch + Android device + GUI verdict still untested.
+  See REPORT.md §19.

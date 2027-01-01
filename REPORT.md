@@ -804,3 +804,33 @@ no merge/publish/approval. Detail: docs/XSX-CORE-SOLVER.md.
 Native desktop frontend `platform/desktop/` (Tkinter view + headless controller): project home/recent, new/open/save/save-as, hierarchy/selection/properties, live canvas viewport from project sample, timeline scrub/play, keyframe edit, code editor execution, asset import, render queue/cancel/recovery, Blender detect/launch/script bridge. Windows zip 0.2.0 built with sha256; install/uninstall PowerShell; Python required, Blender optional not bundled; Windows launch NOT TESTED (Linux VM).
 Android: New Project dialog (2D/3D/hybrid) wired to existing createProject API; APK rebuilt debug-signed, device run NOT TESTED.
 Acceptance A/B/C via `scripts/acceptance_major_build.py`: all done, exports in local major-build evidence. Tests desktop+core+sync 54 OK; curated CI PASS 31 modules. Token mode cannot be selected/guaranteed by agent; Additional-only instruction noted, no weekly video work done.
+
+## 19. Remaining-work batch (2027-01-02)
+Real GUI run found and fixed a desktop startup crash
+(`new_project("2d")` invalid template). Desktop viewport now draws
+real project geometry (`controller.viewport_items`: resolved 2D
+elements with bindings/scale, 3D scene nodes + rig bone segments,
+shot label) in both Tk canvas and PIL frame render; RenderJob
+encodes the actual rendered PNG frames to export.mp4 (previously a
+solid-colour card). GUI evidence via Xvfb + ffmpeg x11grab
+(`scripts/gui_evidence.py`, screenshots inspected: 2D ident at
+t=1.8, 3D skeleton, code-run+scrub; local
+your_files/xsx-studio-platform/gui/). Solver: BoxCollider (AABB,
+cloth/hair/particles/rigid), angular velocity/orientation with
+rolling spin from contact, dt-scaled friction (sliding converts to
+rolling instead of stopping dead), FluidParticles SPH-lite
+(density/pressure/viscosity, deterministic), SmokeParticles
+(buoyancy/turbulence/fade). Audio: `mix_wavs` real mixdown render
+(gain/pan/fades/source-in/duration, limiter gain reported).
+Cross-platform E2E test: pair -> create manifest project ->
+Android-contract keyframe patch -> pull -> desktop reopen exact
+value -> authenticated render trigger with real frame-render
+executor -> done. Tests: new tests/test_xsx_remaining.py 8 OK;
+curated CI PASS 32 modules. Windows zip 0.2.0 rebuilt 169,016 B
+SHA256 a0747af1...; verify_package ALL PASS. Still NOT TESTED:
+Windows install/launch (no Windows), Android device run (no
+KVM/device), owner/GPTWeb GUI verdict. Physics/vfx/audio remain
+Partial (SPH-lite/smoke preview grade, axis-angle spin, WAV mix
+only). No merge/publish/approval. Token mode cannot be selected/
+guaranteed by agent; Additional-only scope followed, no weekly
+video work.

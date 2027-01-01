@@ -235,8 +235,94 @@ def normalize_gain_db(peak_dbfs: float,
     return min(target_dbfs - peak_dbfs, max_gain_db)
 
 
+def read_wav_samples(path: Union[str, Path]):
+    """(sample_rate, per-channel normalised samples) for a PCM WAV."""
+    try:
+        with wave.open(str(path), "rb") as handle:
+            channels, width = handle.getnchannels(), handle.getsampwidth()
+            rate, frames = handle.getframerate(), handle.getnframes()
+            raw = handle.readframes(frames)
+    except (OSError, wave.Error, EOFError) as exc:
+        raise ValidationError(f"cannot read WAV file {path}: {exc}") \
+            from exc
+    if channels < 1 or rate < 1:
+        raise ValidationError(f"WAV file {path} has no audio stream")
+    return rate, _decode_pcm(raw, width, channels)
+
+
+def mix_wavs(clips: Sequence[dict[str, Any]],
+             out_path: Union[str, Path],
+             ceiling_dbfs: float = -1.0) -> dict[str, Any]:
+    """Render a real mixdown WAV from timeline clips.
+
+    Each clip: ``path``, ``start`` s, ``gain_db``, ``fade_in`` /
+    ``fade_out`` s, ``pan`` -1..1 (stereo out), optional
+    ``source_in`` / ``duration`` s.  Sample rates must match.
+    A limiter gain keeps the peak at ``ceiling_dbfs``; the applied
+    gain is reported, never hidden.
+    """
+    if not clips:
+        raise ValidationError("mix needs at least one clip")
+    rate = None; tracks = []
+    for clip in clips:
+        clip_rate, channels = read_wav_samples(clip["path"])
+        if rate is None:
+            rate = clip_rate
+        elif clip_rate != rate:
+            raise ValidationError(
+                f"sample rate mismatch {clip_rate} != {rate}")
+        mono = [sum(ch[i] for ch in channels) / len(channels)
+                for i in range(min(len(c) for c in channels))]
+        start = max(0.0, finite(clip.get("start", 0.0), "clip start"))
+        source_in = max(0.0, finite(clip.get("source_in", 0.0),
+                                    "clip source_in"))
+        first = int(source_in * rate)
+        mono = mono[first:]
+        if clip.get("duration") is not None:
+            mono = mono[:int(positive(clip["duration"],
+                                      "clip duration") * rate)]
+        gain = 10.0 ** (finite(clip.get("gain_db", 0.0),
+                               "clip gain_db") / 20.0)
+        pan = max(-1.0, min(1.0, finite(clip.get("pan", 0.0),
+                                        "clip pan")))
+        fade_in = max(0.0, finite(clip.get("fade_in", 0.0), "fade_in"))
+        fade_out = max(0.0, finite(clip.get("fade_out", 0.0),
+                                   "fade_out"))
+        tracks.append((int(start * rate), mono, gain, pan,
+                       fade_in, fade_out))
+    total = max(off + len(mono) for off, mono, *_ in tracks)
+    left, right = [0.0] * total, [0.0] * total
+    for offset, mono, gain, pan, fade_in, fade_out in tracks:
+        gl = gain * (1.0 - max(0.0, pan)); gr = gain * (1.0 + min(0.0, pan))
+        for i, sample in enumerate(mono):
+            env = 1.0
+            if fade_in and i < fade_in * rate:
+                env = min(env, i / (fade_in * rate))
+            remain = len(mono) - i
+            if fade_out and remain < fade_out * rate:
+                env = min(env, remain / (fade_out * rate))
+            left[offset + i] += sample * gl * env
+            right[offset + i] += sample * gr * env
+    peak = max((abs(s) for s in left + right), default=0.0)
+    limit_db = limiter_gain_db(_dbfs(peak), ceiling_dbfs)
+    scale = 10.0 ** (limit_db / 20.0)
+    frames = bytearray()
+    for l, r in zip(left, right):
+        for s in (l, r):
+            v = int(max(-1.0, min(1.0, s * scale)) * 32767)
+            frames += struct.pack("<h", v)
+    out = Path(out_path); out.parent.mkdir(parents=True, exist_ok=True)
+    with wave.open(str(out), "wb") as handle:
+        handle.setnchannels(2); handle.setsampwidth(2)
+        handle.setframerate(rate); handle.writeframes(bytes(frames))
+    return {"path": str(out), "sample_rate": rate, "channels": 2,
+            "frames": total, "duration": total / rate,
+            "peak_dbfs_before": _dbfs(peak),
+            "limiter_gain_db": limit_db}
+
+
 __all__ = [
     "SILENCE_DBFS", "Waveform", "peaks_from_samples", "analyze_wav",
     "silence_ranges", "trim_suggestion", "limiter_gain_db",
-    "normalize_gain_db",
+    "normalize_gain_db", "read_wav_samples", "mix_wavs",
 ]

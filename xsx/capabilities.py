@@ -99,8 +99,10 @@ CAPABILITIES: dict[str, tuple[str, str, str]] = {
         "cloth grids and hair strands vs plane/sphere colliders "
         "and execute_bake runs a manifest entry to fresh with "
         "hash-verified frames on disk",
-        "core collision shapes are spheres/planes only, no angular "
-        "dynamics, mesh/convex or self-collision, no fluid solver; "
+        "core collision shapes are spheres/planes/AABB boxes only, "
+        "angular dynamics is axis-angle spin (no inertia tensor/"
+        "torque), no mesh/convex or self-collision; fluid is "
+        "SPH-lite preview grade; "
         "high-end simulation is still Blender's"),
     "vfx": (
         PARTIAL,
@@ -112,8 +114,9 @@ CAPABILITIES: dict[str, tuple[str, str, str]] = {
         "runs seeded deterministic particle emitters (rate, "
         "lifetime/velocity randomness, drag, wind, plane bounce, "
         "hard cap) plus cloth/hair, all bakeable via execute_bake",
-        "no fluid/smoke/fire simulation in core; smoke/fire/water "
-        "are validated specs only (no fluid-domain operator yet)"),
+        "fluid is SPH-lite and smoke is buoyant particles (preview "
+        "grade, core solver); fire/water remain validated specs, "
+        "no fluid-domain operator yet"),
     "audio": (
         PARTIAL,
         "audio timeline model: tracks (kind/gain/pan/mute/solo) of "
@@ -126,10 +129,9 @@ CAPABILITIES: dict[str, tuple[str, str, str]] = {
         "analysis (xsx.audio_analysis): PCM WAV peaks per bucket/"
         "channel, peak+RMS dBFS, silence ranges, trim suggestion, "
         "limiter/normalize gain maths",
-        "WAV/PCM analysis only (other containers via ffmpeg); no "
-        "recording or effects chain in core; mixing is "
-        "level/pan/fade only, limiter is gain maths, not a "
-        "sample-accurate export limiter"),
+        "WAV/PCM only in core (other containers via ffmpeg); no "
+        "recording; mix_wavs renders gain/pan/fade mixdown with "
+        "limiter gain, no effects chain beyond that"),
     "render_export": (
         PARTIAL,
         "validated preview/render/export job plans, deterministic "

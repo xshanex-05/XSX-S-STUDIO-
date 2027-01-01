@@ -26,6 +26,75 @@ class BlenderBridge:
         r=subprocess.run(cmd,capture_output=True,text=True,timeout=timeout)
         return {"returncode":r.returncode,"stdout":r.stdout[-8000:],"stderr":r.stderr[-4000:]}
 
+def viewport_items(project, time):
+    """Real draw primitives from project data at ``time``.
+
+    2D: canvas elements resolved through their animation bindings.
+    3D: scene-graph node locations projected (x,z) plus rig bone
+    segments (head->tail, x,z).  Coordinates are normalised 0..1
+    (y down) so Tk canvas and PIL frame render share one source.
+    """
+    items=[]; pose={}
+    if project is None: return items
+    sample=project.sample(time); pose=sample.get("pose",{}) or {}
+    if getattr(project,"canvas",None):
+        cv=project.canvas
+        for el in cv.ordered_elements():
+            r=el.resolved(pose)
+            if not r.visible or r.opacity<=0: continue
+            items.append({"kind":r.kind,"id":r.id,"x":r.x/cv.width,
+                "y":r.y/cv.height,"w":max(r.width,1)*r.scale_x/cv.width,
+                "h":max(r.height,1)*r.scale_y/cv.height,"fill":list(r.fill),
+                "opacity":r.opacity,"rotation":r.rotation_deg,
+                "text":r.text,"font":r.font_size/cv.height,
+                "points":[[(r.x+px)/cv.width,(r.y+py)/cv.height]
+                          for px,py in r.points]})
+        return items
+    # 3D orthographic front projection, world x -2..2, z 0..2.2
+    def proj(p): return [(p[0]+2)/4.0, 1.0-(p[2]/2.2)]
+    for scene in project.scenes:
+        for node in scene.graph:
+            loc=node.transform.location
+            x,y=proj(loc)
+            items.append({"kind":"node","id":node.id,"x":x-0.02,"y":y-0.02,
+                "w":0.04,"h":0.04,"fill":[0.2,0.45,0.8],"opacity":1.0,
+                "rotation":0,"text":node.id,"font":0.025,"points":[]})
+    for ch in project.characters:
+        for bone in ch.rig.bones:
+            items.append({"kind":"bone","id":bone.name,
+                "points":[proj(bone.head),proj(bone.tail)],
+                "fill":[0.62,0.85,1.0],"opacity":1.0,"text":"",
+                "x":0,"y":0,"w":0,"h":0,"rotation":0,"font":0})
+    shot=sample.get("shot") or {}
+    if shot:
+        items.append({"kind":"label","id":"shot","x":0.03,"y":0.93,
+            "w":0,"h":0,"fill":[0.62,0.85,1.0],"opacity":1.0,"rotation":0,
+            "text":f"shot {shot.get('shot_id')} cam {shot.get('camera_id')} "
+                   f"lens {shot.get('lens_mm')}mm","font":0.03,"points":[]})
+    return items
+
+def render_frame_png(project, time, path, size=(540,540)):
+    """Draw viewport_items to a real PNG frame (PIL)."""
+    from PIL import Image, ImageDraw
+    w,h=size; img=Image.new("RGB",(w,h),(13,16,25)); d=ImageDraw.Draw(img,"RGBA")
+    for it in viewport_items(project,time):
+        fill=tuple(int(max(0,min(1,c))*255) for c in it["fill"])+\
+             (int(255*max(0,min(1,it["opacity"]))),)
+        if it["kind"]=="bone":
+            (x1,y1),(x2,y2)=it["points"]
+            d.line([x1*w,y1*h,x2*w,y2*h],fill=fill,width=3)
+        elif it["kind"]=="polygon" and it["points"]:
+            d.polygon([(x*w,y*h) for x,y in it["points"]],fill=fill)
+        elif it["kind"]=="circle":
+            d.ellipse([it["x"]*w,it["y"]*h,(it["x"]+it["w"])*w,
+                       (it["y"]+it["h"])*h],fill=fill)
+        elif it["kind"] in ("rect","node"):
+            d.rectangle([it["x"]*w,it["y"]*h,(it["x"]+it["w"])*w,
+                         (it["y"]+it["h"])*h],fill=fill)
+        if it.get("text"):
+            d.text((it["x"]*w,it["y"]*h),it["text"],fill=fill)
+    img.save(path); return str(path)
+
 class RenderJob:
     def __init__(self, project, outdir):
         self.project=project; self.outdir=Path(outdir); self.state="queued"; self.progress=0; self.error=None; self.files=[]; self._cancel=False; self.thread=None
@@ -41,14 +110,18 @@ class RenderJob:
                 sample=self.project.sample(i/self.project.fps)
                 p=self.outdir/f"frame_{i+1:04d}.json"
                 if not p.exists(): p.write_text(json.dumps(sample,default=str,indent=2))
-                self.files.append(str(p)); self.progress=int((i+1)*100/frames)
-            # Real export via ffmpeg when available: color video whose
-            # duration/fps come from project data; frame JSONs are the
-            # evaluated animation evidence.
+                png=self.outdir/f"frame_{i+1:04d}.png"
+                if not png.exists():
+                    render_frame_png(self.project,i/self.project.fps,png)
+                self.files.append(str(png)); self.progress=int((i+1)*100/frames)
+            # Encode the actual rendered PNG frames (not a colour card).
             ff=shutil.which("ffmpeg")
             if ff:
                 out=self.outdir/"export.mp4"
-                r=subprocess.run([ff,"-y","-f","lavfi","-i",f"color=c=0x141824:s=540x960:r={self.project.fps}:d={self.project.duration}","-c:v","libx264","-pix_fmt","yuv420p",str(out)],capture_output=True,text=True)
+                r=subprocess.run([ff,"-y","-framerate",str(self.project.fps),
+                    "-i",str(self.outdir/"frame_%04d.png"),
+                    "-c:v","libx264","-pix_fmt","yuv420p",str(out)],
+                    capture_output=True,text=True)
                 if r.returncode: raise RuntimeError(r.stderr[-1000:])
                 self.files.append(str(out))
             self.state="done"
@@ -106,6 +179,8 @@ class StudioController:
     def preview_state(self):
         if not self.project: return {}
         return self.project.sample(self.time)
+    def viewport_items(self):
+        return viewport_items(self.project,self.time)
     def edit_keyframe(self,motion_name,channel,index,time=None,value=None):
         motion=self.project.motions_by_name[motion_name]; keys=list(motion.tracks[channel]); old=keys[index]
         keys[index]=Key(old.time if time is None else float(time), old.value if value is None else float(value), old.interp)

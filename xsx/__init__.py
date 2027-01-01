@@ -50,11 +50,13 @@ from .specs import (ArtDirection, AudioClipSpec, AudioSpec,
                     AudioTrackSpec, BehaviourSpec, EnvironmentSpec,
                     PhysicsBodySpec, PhysicsSpec, VFXSpec)
 from .audio_analysis import (Waveform, analyze_wav, limiter_gain_db,
-                             normalize_gain_db, peaks_from_samples,
+                             mix_wavs, normalize_gain_db,
+                             peaks_from_samples, read_wav_samples,
                              silence_ranges, trim_suggestion)
-from .solver import (ClothGrid, HairStrand, HairSystem,
-                     ParticleEmitter, PlaneCollider, RigidBody,
-                     RigidWorld, SphereCollider, execute_bake,
+from .solver import (BoxCollider, ClothGrid, FluidParticles,
+                     HairStrand, HairSystem, ParticleEmitter,
+                     PlaneCollider, RigidBody, RigidWorld,
+                     SmokeParticles, SphereCollider, execute_bake,
                      load_bake_file, run_bake, write_bake_file)
 from .two_d import Canvas2D, CelSequence, Element2D
 
@@ -76,11 +78,13 @@ __all__ = [
     "record_bake", "write_bake_manifest", "load_bake_manifest",
     # core solver (rigid/cloth/hair/particles) + bake execution
     "RigidBody", "RigidWorld", "PlaneCollider", "SphereCollider",
+    "BoxCollider", "FluidParticles", "SmokeParticles",
     "ClothGrid", "HairStrand", "HairSystem", "ParticleEmitter",
     "run_bake", "write_bake_file", "load_bake_file", "execute_bake",
     # audio waveform analysis
     "Waveform", "analyze_wav", "peaks_from_samples", "silence_ranges",
     "trim_suggestion", "limiter_gain_db", "normalize_gain_db",
+    "read_wav_samples", "mix_wavs",
     # scene
     "SceneGraph", "Node", "Transform",
     # rig / character / deform

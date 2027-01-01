@@ -73,6 +73,7 @@ CURATED_TESTS = [
     "tests.test_xsx_sync",
     "tests.test_xsx_simulation_audio",
     "tests.test_xsx_solver_audio",
+    "tests.test_xsx_remaining",
 ]
 
 NODE_SCRIPT = "part1/code/script.js"

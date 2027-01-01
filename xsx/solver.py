@@ -129,7 +129,30 @@ class SphereCollider:
         self.friction = non_negative(self.friction, "sphere friction")
 
 
-Collider = Union[PlaneCollider, SphereCollider]
+@dataclass
+class BoxCollider:
+    """Axis-aligned box (mesh-proxy collider): centre + half extents."""
+    center: Vec3
+    half_extents: Vec3
+    restitution: float = 0.0
+    friction: float = 0.5
+
+    def __post_init__(self) -> None:
+        self.center = vec3(self.center, "box center")
+        self.half_extents = vec3(self.half_extents, "box half_extents")
+        if any(v <= 0 for v in self.half_extents):
+            raise ValidationError("box half_extents must be positive")
+        self.restitution = unit_interval(self.restitution,
+                                         "box restitution")
+        self.friction = non_negative(self.friction, "box friction")
+
+    def closest(self, point: Vec3) -> Vec3:
+        return tuple(max(c - e, min(c + e, p))  # type: ignore[return-value]
+                     for c, e, p in zip(self.center, self.half_extents,
+                                        point))
+
+
+Collider = Union[PlaneCollider, SphereCollider, BoxCollider]
 
 
 def _push_out(point: Vec3, radius: float,
@@ -140,7 +163,7 @@ def _push_out(point: Vec3, radius: float,
             depth = collider.penetration(point, radius)
             if depth > 0.0:
                 point = _add(point, _scale(collider.normal, depth))
-        else:
+        elif isinstance(collider, SphereCollider):
             delta = _sub(point, collider.center)
             dist = _length(delta)
             reach = collider.radius + radius
@@ -148,6 +171,24 @@ def _push_out(point: Vec3, radius: float,
                 normal = (_scale(delta, 1.0 / dist) if dist > 0.0
                           else (0.0, 0.0, 1.0))
                 point = _add(collider.center, _scale(normal, reach))
+        else:  # BoxCollider
+            closest = collider.closest(point)
+            delta = _sub(point, closest)
+            dist = _length(delta)
+            if dist >= radius:
+                continue
+            if dist > 0.0:
+                point = _add(closest, _scale(delta, radius / dist))
+            else:  # centre inside box: exit along smallest penetration
+                local = [abs(point[i] - collider.center[i])
+                         - collider.half_extents[i] for i in range(3)]
+                axis = max(range(3), key=lambda i: local[i])
+                sign = 1.0 if point[axis] >= collider.center[axis] else -1.0
+                moved = list(point)
+                moved[axis] = (collider.center[axis]
+                               + sign * (collider.half_extents[axis]
+                                         + radius))
+                point = tuple(moved)  # type: ignore[assignment]
     return point
 
 
@@ -167,6 +208,9 @@ class RigidBody:
     linear_damping: float = 0.04
     use_gravity: bool = True
     kinematic: bool = False
+    angular_velocity: Vec3 = (0.0, 0.0, 0.0)  # rad/s, axis*rate
+    orientation: Vec3 = (0.0, 0.0, 0.0)  # integrated axis-angle (rad)
+    angular_damping: float = 0.05
 
     def __post_init__(self) -> None:
         self.id = require_name(self.id, "rigid body id")
@@ -179,6 +223,11 @@ class RigidBody:
         self.friction = non_negative(self.friction, "body friction")
         self.linear_damping = unit_interval(self.linear_damping,
                                             "body linear_damping")
+        self.angular_velocity = vec3(self.angular_velocity,
+                                     "body angular_velocity")
+        self.orientation = vec3(self.orientation, "body orientation")
+        self.angular_damping = unit_interval(self.angular_damping,
+                                             "body angular_damping")
 
     @property
     def inverse_mass(self) -> float:
@@ -186,7 +235,9 @@ class RigidBody:
 
     def snapshot(self) -> dict[str, Any]:
         return {"id": self.id, "position": list(self.position),
-                "velocity": list(self.velocity), "radius": self.radius}
+                "velocity": list(self.velocity), "radius": self.radius,
+                "angular_velocity": list(self.angular_velocity),
+                "orientation": list(self.orientation)}
 
 
 class RigidWorld:
@@ -236,29 +287,36 @@ class RigidWorld:
                 body.velocity = _scale(velocity, damp)
                 body.position = _add(body.position,
                                      _scale(body.velocity, step_dt))
-            self._collide()
+                adamp = max(0.0, 1.0 - body.angular_damping * step_dt)
+                body.angular_velocity = _scale(body.angular_velocity,
+                                               adamp)
+                body.orientation = _add(
+                    body.orientation,
+                    _scale(body.angular_velocity, step_dt))
+            self._collide(step_dt)
         self.time += dt
 
-    def _collide(self) -> None:
+    def _collide(self, step_dt: float = 1/240) -> None:
         for body in self.bodies:
             if body.kinematic:
                 continue
             for collider in self.colliders:
-                self._collide_collider(body, collider)
+                self._collide_collider(body, collider, step_dt)
         bodies = self.bodies
         for i in range(len(bodies)):
             for j in range(i + 1, len(bodies)):
                 self._collide_pair(bodies[i], bodies[j])
 
     def _collide_collider(self, body: RigidBody,
-                          collider: Collider) -> None:
+                          collider: Collider,
+                          step_dt: float = 1/240) -> None:
         if isinstance(collider, PlaneCollider):
             depth = collider.penetration(body.position, body.radius)
             if depth <= 0.0:
                 return
             normal = collider.normal
             body.position = _add(body.position, _scale(normal, depth))
-        else:
+        elif isinstance(collider, SphereCollider):
             delta = _sub(body.position, collider.center)
             dist = _length(delta)
             reach = collider.radius + body.radius
@@ -267,6 +325,21 @@ class RigidWorld:
             normal = (_scale(delta, 1.0 / dist) if dist > 0.0
                       else (0.0, 0.0, 1.0))
             body.position = _add(collider.center, _scale(normal, reach))
+        else:  # BoxCollider via closest point
+            closest = collider.closest(body.position)
+            delta = _sub(body.position, closest)
+            dist = _length(delta)
+            if dist >= body.radius:
+                return
+            if dist > 0.0:
+                normal = _scale(delta, 1.0 / dist)
+                body.position = _add(closest,
+                                     _scale(normal, body.radius))
+            else:
+                body.position = _push_out(body.position, body.radius,
+                                          [collider])
+                normal = _normalize(
+                    _sub(body.position, collider.center), "box normal")
         restitution = max(body.restitution, collider.restitution)
         friction = max(body.friction, collider.friction)
         vn = _dot(body.velocity, normal)
@@ -280,13 +353,24 @@ class RigidWorld:
                             _scale(normal, -vn + bounce))
             tangent = _sub(velocity, _scale(normal,
                                             _dot(velocity, normal)))
-            keep = max(0.0, 1.0 - friction)
+            # dt-scaled so friction is a rate, not a per-substep kill;
+            # sliding converts to rolling spin instead of stopping dead.
+            keep = max(0.0, 1.0 - friction * step_dt * 8.0)
             velocity = _add(_scale(normal, _dot(velocity, normal)),
                             _scale(tangent, keep))
             body.velocity = velocity
+        # Rolling spin from tangential contact velocity (any contact,
+        # including resting contact where vn is already ~0).
+        tangent = _sub(body.velocity,
+                       _scale(normal, _dot(body.velocity, normal)))
+        spin = (normal[1] * tangent[2] - normal[2] * tangent[1],
+                normal[2] * tangent[0] - normal[0] * tangent[2],
+                normal[0] * tangent[1] - normal[1] * tangent[0])
+        body.angular_velocity = _scale(spin, 1.0 / body.radius)
         if _length(body.velocity) < self.sleep_speed and \
                 _dot(body.velocity, normal) <= 0.0:
             body.velocity = (0.0, 0.0, 0.0)
+            body.angular_velocity = (0.0, 0.0, 0.0)
 
     def _collide_pair(self, a: RigidBody, b: RigidBody) -> None:
         inv_a, inv_b = a.inverse_mass, b.inverse_mass
@@ -699,6 +783,146 @@ class ParticleEmitter:
                      "velocity": list(p.velocity),
                      "age": p.age, "lifetime": p.lifetime,
                      "size": p.size}
+                    for p in self.particles]}
+
+
+# ---------------------------------------------------------------- fluid/smoke
+
+class FluidParticles:
+    """Deterministic SPH-lite fluid: density/pressure from neighbours
+    within ``smoothing`` radius, viscosity, gravity, colliders.
+    Preview/bake grade, not a production fluid solver."""
+
+    def __init__(self, positions: list[Vec3],
+                 velocities: Optional[list[Vec3]] = None,
+                 smoothing: float = 0.35, rest_density: float = 12.0,
+                 stiffness: float = 40.0, viscosity: float = 0.6,
+                 gravity: Vec3 = (0.0, 0.0, -9.81),
+                 colliders: Optional[list[Collider]] = None,
+                 radius: float = 0.06) -> None:
+        if not positions:
+            raise ValidationError("fluid needs at least one particle")
+        self.positions = [vec3(p, "fluid position") for p in positions]
+        vels = velocities or [(0.0, 0.0, 0.0)] * len(positions)
+        if len(vels) != len(positions):
+            raise ValidationError("fluid velocities length mismatch")
+        self.velocities = [vec3(v, "fluid velocity") for v in vels]
+        self.smoothing = positive(smoothing, "fluid smoothing")
+        self.rest_density = positive(rest_density, "rest_density")
+        self.stiffness = non_negative(stiffness, "fluid stiffness")
+        self.viscosity = non_negative(viscosity, "fluid viscosity")
+        self.gravity = vec3(gravity, "fluid gravity")
+        self.colliders = list(colliders or [])
+        self.radius = positive(radius, "fluid radius")
+        self.time = 0.0
+
+    def densities(self) -> list[float]:
+        h = self.smoothing; out = []
+        for i, p in enumerate(self.positions):
+            total = 0.0
+            for j, q in enumerate(self.positions):
+                d = _length(_sub(p, q))
+                if d < h:
+                    total += (1.0 - d / h) ** 2
+            out.append(total)
+        return out
+
+    def step(self, dt: float) -> None:
+        dt = _dt(dt); h = self.smoothing
+        density = self.densities()
+        accel = []
+        for i, p in enumerate(self.positions):
+            force = self.gravity
+            pressure_i = self.stiffness * max(
+                0.0, density[i] - self.rest_density)
+            for j, q in enumerate(self.positions):
+                if i == j:
+                    continue
+                delta = _sub(p, q); d = _length(delta)
+                if d == 0.0 or d >= h:
+                    continue
+                pressure_j = self.stiffness * max(
+                    0.0, density[j] - self.rest_density)
+                grad = (pressure_i + pressure_j) * (1.0 - d / h) / d
+                force = _add(force, _scale(delta, grad))
+                force = _add(force, _scale(
+                    _sub(self.velocities[j], self.velocities[i]),
+                    self.viscosity * (1.0 - d / h)))
+            accel.append(force)
+        for i in range(len(self.positions)):
+            self.velocities[i] = _add(self.velocities[i],
+                                      _scale(accel[i], dt))
+            self.positions[i] = _push_out(
+                _add(self.positions[i],
+                     _scale(self.velocities[i], dt)),
+                self.radius, self.colliders)
+        self.time += dt
+
+    def snapshot(self) -> dict[str, Any]:
+        return {"time": self.time, "count": len(self.positions),
+                "positions": [list(p) for p in self.positions],
+                "velocities": [list(v) for v in self.velocities],
+                "densities": self.densities()}
+
+
+class SmokeParticles:
+    """Deterministic buoyant smoke: rise, expansion, seeded curl-ish
+    turbulence (sin fields), drag, lifetime fade. Preview grade."""
+
+    def __init__(self, origin: Vec3 = (0.0, 0.0, 0.0),
+                 rate: float = 30.0, lifetime: float = 3.0,
+                 buoyancy: float = 1.6, turbulence: float = 0.35,
+                 wind: Vec3 = (0.0, 0.0, 0.0), seed: int = 0,
+                 max_particles: int = 4000) -> None:
+        if isinstance(seed, bool) or not isinstance(seed, int):
+            raise ValidationError("smoke seed must be an int")
+        self.origin = vec3(origin, "smoke origin")
+        self.rate = non_negative(rate, "smoke rate")
+        self.lifetime = positive(lifetime, "smoke lifetime")
+        self.buoyancy = finite(buoyancy, "smoke buoyancy")
+        self.turbulence = non_negative(turbulence, "smoke turbulence")
+        self.wind = vec3(wind, "smoke wind")
+        self.max_particles = max_particles
+        self._rng = random.Random(seed)
+        self._acc = 0.0; self.particles: list[_Particle] = []
+        self.time = 0.0
+
+    def step(self, dt: float) -> None:
+        dt = _dt(dt); self._acc += self.rate * dt
+        while self._acc >= 1.0 and \
+                len(self.particles) < self.max_particles:
+            self._acc -= 1.0; rng = self._rng
+            self.particles.append(_Particle(
+                position=_add(self.origin,
+                              (rng.uniform(-.08, .08),
+                               rng.uniform(-.08, .08), 0.0)),
+                velocity=(0.0, 0.0, rng.uniform(0.4, 0.8)),
+                age=0.0, lifetime=self.lifetime, size=0.12))
+        alive = []
+        for p in self.particles:
+            p.age += dt
+            if p.age >= p.lifetime:
+                continue
+            t = self.time + p.age
+            curl = (math.sin(p.position[1] * 3.1 + t * 1.7),
+                    math.cos(p.position[0] * 2.7 - t * 1.3), 0.0)
+            vel = _add(p.velocity,
+                       _scale(_add(_add((0.0, 0.0, self.buoyancy),
+                                        _scale(curl, self.turbulence)),
+                                   self.wind), dt))
+            p.velocity = _scale(vel, max(0.0, 1.0 - 0.35 * dt))
+            p.position = _add(p.position, _scale(p.velocity, dt))
+            p.size += 0.25 * dt
+            alive.append(p)
+        self.particles = alive; self.time += dt
+
+    def snapshot(self) -> dict[str, Any]:
+        return {"time": self.time, "count": len(self.particles),
+                "particles": [
+                    {"position": list(p.position),
+                     "velocity": list(p.velocity), "age": p.age,
+                     "size": p.size,
+                     "alpha": max(0.0, 1.0 - p.age / p.lifetime)}
                     for p in self.particles]}
 
 
