@@ -13,6 +13,7 @@ original record. The backfill summarises later work and points to the
 full reports instead of rewriting history.
 
 ## Unreleased: XSX Studio Platform (2027-01-01)
+- Overnight: Android debug APK built/verified (manual route), Windows installer bugs fixed + package verifier, audio timeline/ffmpeg mux, simulation schemas/bake manifest + Blender sim operators, full suite 1030 OK (67 expected failures). REPORT §17.
 - General-purpose Animation Coding Studio: typed core `xsx/`, Blender workspace add-on, authenticated sync, Windows package, Android companion source. A/B/C acceptance, tests in REPORT §16. No merge/publish/approval.
 
 ## Unreleased: The Night Ferry multi-shot leap (2026-12-31 night)

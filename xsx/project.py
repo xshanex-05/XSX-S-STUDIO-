@@ -29,7 +29,9 @@ from .errors import (ProjectFormatError, ValidationError, canonical_json,
                      choice, content_hash, finite, jsonable, require_name)
 from .look import LightingRig, MaterialSpec
 from .motion import AnimationGraph, Motion, Timeline
-from .render import ExportSpec, FrameRange, JobPlan, RenderSpec, ffmpeg_command
+from .render import (ExportSpec, FrameRange, JobPlan, RenderSpec,
+                     ffmpeg_command, ffmpeg_mux_command)
+from .simulation import bake_status, build_bake_manifest
 from .rig import Character
 from .scene import Scene
 from .specs import (DIMENSIONS, PROJECT_TYPES, ArtDirection, AudioSpec,
@@ -247,6 +249,10 @@ class Project:
             if track.asset_id and track.asset_id not in asset_ids:
                 errors.append(f"audio track {track.id!r} asset "
                               f"{track.asset_id!r} missing")
+            for clip in track.clips:
+                if clip.asset_id and clip.asset_id not in asset_ids:
+                    errors.append(f"audio clip {clip.id!r} asset "
+                                  f"{clip.asset_id!r} missing")
         for asset_id in self.environment.asset_ids:
             if asset_id not in asset_ids:
                 errors.append(f"environment asset {asset_id!r} missing")
@@ -596,6 +602,32 @@ class Project:
     def sample_frame(self, frame: int) -> dict[str, Any]:
         return self.sample(min(frame / self.fps, self.duration))
 
+    # ------------------------------------------------------- simulation
+    def simulation_bake_manifest(self) -> dict[str, Any]:
+        """Deterministic bake manifest for this project's physics
+        bodies + VFX (see xsx.simulation).  Asset checksums are part
+        of the hash inputs, so replacing a referenced asset
+        invalidates its entries."""
+        self.validate()
+        return build_bake_manifest(
+            self.physics.to_dict(),
+            [effect.to_dict() for effect in self.vfx],
+            fps=self.fps, duration=self.duration,
+            asset_hashes={a.id: a.sha256 for a in self.assets},
+            cache_dir=self.physics.cache_dir)
+
+    def simulation_bake_status(
+            self, root: Optional[Union[str, Path]] = None) \
+            -> dict[str, str]:
+        """entry id -> fresh/stale/partial/missing under ``root``
+        (default: the project directory)."""
+        base = Path(root) if root is not None else self.root
+        if base is None:
+            raise ValidationError(
+                "simulation_bake_status needs a project root "
+                "(save/open first or pass root=)")
+        return bake_status(self.simulation_bake_manifest(), base)
+
 
 def _plan(project: Project, kind: str, frames: tuple[int, ...],
           render_spec: RenderSpec, export: bool,
@@ -621,8 +653,28 @@ def _plan(project: Project, kind: str, frames: tuple[int, ...],
                 "non-contiguous frames: ffmpeg export command omitted "
                 "(image-sequence input needs a contiguous range)")
         else:
-            ffmpeg = ffmpeg_command(render_spec, project.export_spec,
-                                    frame_range)
+            asset_paths = {a.id: a.path for a in project.assets}
+            audible_clips = [
+                clip for track in project.audio.audible_tracks()
+                for clip in track.effective_clips() if not clip.muted]
+            unplaced = [c.id for c in audible_clips
+                        if c.asset_id is None
+                        or c.asset_id not in asset_paths]
+            if unplaced:
+                warnings.append(
+                    f"audio clips without a resolvable asset are not "
+                    f"muxed: {unplaced}")
+            if any(c.asset_id in asset_paths for c in audible_clips):
+                if project.export_spec.audio_path:
+                    warnings.append(
+                        "export audio_path ignored: the project audio "
+                        "timeline is muxed instead")
+                ffmpeg = ffmpeg_mux_command(
+                    render_spec, project.export_spec, frame_range,
+                    project.audio, asset_paths)
+            else:
+                ffmpeg = ffmpeg_command(render_spec, project.export_spec,
+                                        frame_range)
     return JobPlan(
         kind=kind, project_name=project.name,
         project_hash=project.content_hash(), frames=tuple(frames),

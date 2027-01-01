@@ -80,15 +80,29 @@ material/lighting presets per style; code editor/runner changing the
 live scene; render queue preview/final with resume; ffmpeg export +
 ffprobe; 2D vector backend SVG/PNG export; extension registry.
 
-Partial: physics/VFX/cloth/hair are specs + Blender-native modifiers/
-constraints, not a custom solver; deform evaluation is Blender's;
+Partial: physics/VFX/cloth/hair are typed, schema-validated specs
+(per-kind parameter ranges; unknown keys rejected at authoring time)
++ Blender-native systems applied by add-on operators (cloth,
+collision, soft body, rigid body, hair particles, emitter particles;
+idempotent re-apply, headless-tested), not a custom solver.
+Simulation bake state is tracked by a deterministic manifest
+(`xsx.simulation` in core, `xsx.sim_bake_manifest` in Blender):
+per-entry content hashes over spec/world/fps/frame-range/asset
+checksums, invalidation diff, fresh/stale/partial/missing status;
+it records and compares bakes, Blender still runs them. Audio is a
+timeline model (tracks with gain/pan/mute/solo, clips with
+start/source-in/duration/fades/loop, add/move/trim/split/duplicate
+ops) muxed into exports through ffmpeg (atrim/afade/volume/pan/
+adelay/amix) and placeable as sequencer sound strips; no waveform,
+recording, effects chain or limiter. Deform evaluation is Blender's;
 templates are neutral starting geometry with rigid per-part weights
 unless auto-weights/painting; IK/FK blends influence without pose
 snapping; foot lock is copy-rotation, not contact solving; render
 queue is synchronous single-machine, resume is file-existence based;
 workspace area retargeting and play/pause need a GUI window.
 
-Not implemented: audio editing/mixing, simulation bake cache UI,
+Not implemented: smoke/fire/water fluid-domain operator (validated
+specs only), simulation bake execution/UI beyond the manifest,
 asset catalog thumbnails, render farm, Grease Pencil Cycles render
 headless (aborts without libEGL, verified exit 134; GP data creation
 works, render-hidden in acceptance), realistic human sculpt/retopo

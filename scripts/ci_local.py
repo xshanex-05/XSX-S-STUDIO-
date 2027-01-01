@@ -71,6 +71,7 @@ CURATED_TESTS = [
     "tests.test_ferry_performance",
     "tests.test_xsx_platform_core",
     "tests.test_xsx_sync",
+    "tests.test_xsx_simulation_audio",
 ]
 
 NODE_SCRIPT = "part1/code/script.js"

@@ -28,7 +28,11 @@ from .motion import (AnimationGraph, EventSpec, GraphPlayer, GraphState,
 from .project import Asset, Project, preview, render
 from .render import (ExportSpec, FrameRange, JobPlan, ProbeResult,
                      RenderQueue, RenderSpec, ffmpeg_command,
-                     ffprobe_command, parse_ffprobe)
+                     ffmpeg_mux_command, ffprobe_command, parse_ffprobe)
+from .simulation import (bake_status, build_bake_manifest,
+                         diff_bake_manifests, load_bake_manifest,
+                         record_bake, validate_physics_parameters,
+                         validate_vfx_parameters, write_bake_manifest)
 from .rig import (Bone, Character, FacialChannel, FingerSpec,
                   FootControl, HandControl, IKChain, JointLimit, Rig,
                   facial_pose, hand_pose_channels, humanoid_rig,
@@ -42,9 +46,9 @@ from .samples import (SAMPLE_BUILDERS, build_sample_project,
                       sample_3d_mechanical_product,
                       sample_3d_quadruped_creature)
 from .scene import Node, Scene, SceneGraph, Transform
-from .specs import (ArtDirection, AudioSpec, AudioTrackSpec,
-                    BehaviourSpec, EnvironmentSpec, PhysicsBodySpec,
-                    PhysicsSpec, VFXSpec)
+from .specs import (ArtDirection, AudioClipSpec, AudioSpec,
+                    AudioTrackSpec, BehaviourSpec, EnvironmentSpec,
+                    PhysicsBodySpec, PhysicsSpec, VFXSpec)
 from .two_d import Canvas2D, CelSequence, Element2D
 
 __version__ = "1.0.0"
@@ -57,8 +61,12 @@ __all__ = [
     "XsxError", "ValidationError", "ProjectFormatError", "RenderError",
     # project / assets / specs
     "Asset", "ArtDirection", "EnvironmentSpec", "AudioSpec",
-    "AudioTrackSpec", "VFXSpec", "PhysicsSpec", "PhysicsBodySpec",
-    "BehaviourSpec",
+    "AudioTrackSpec", "AudioClipSpec", "VFXSpec", "PhysicsSpec",
+    "PhysicsBodySpec", "BehaviourSpec",
+    # simulation validation + bake manifest
+    "validate_vfx_parameters", "validate_physics_parameters",
+    "build_bake_manifest", "diff_bake_manifests", "bake_status",
+    "record_bake", "write_bake_manifest", "load_bake_manifest",
     # scene
     "SceneGraph", "Node", "Transform",
     # rig / character / deform
@@ -78,7 +86,8 @@ __all__ = [
     "Canvas2D", "Element2D", "CelSequence",
     # render / backends / extensions
     "RenderSpec", "ExportSpec", "FrameRange", "JobPlan", "RenderQueue",
-    "ProbeResult", "ffmpeg_command", "ffprobe_command", "parse_ffprobe",
+    "ProbeResult", "ffmpeg_command", "ffmpeg_mux_command",
+    "ffprobe_command", "parse_ffprobe",
     "Backend", "BlenderBackend", "Vector2DBackend",
     "register_backend", "get_backend", "list_backends",
     "register_rig_template", "get_rig_template", "list_rig_templates",

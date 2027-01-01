@@ -36,8 +36,15 @@ foreach ($Name in @("platform", "launch-sync-server.ps1",
                     "uninstall.ps1", "README-WINDOWS.md", "VERSION",
                     "SHA256SUMS")) {
     $Src = Join-Path $Here $Name
+    $DestPath = Join-Path $InstallRoot $Name
     if (Test-Path $Src) {
-        Copy-Item -Recurse -Force $Src (Join-Path $InstallRoot $Name)
+        # NSIS flow: payload already lives in InstallRoot; copying a
+        # path onto itself errors under ErrorActionPreference=Stop.
+        $SrcFull = [IO.Path]::GetFullPath($Src)
+        $DestFull = [IO.Path]::GetFullPath($DestPath)
+        if ($SrcFull -ne $DestFull) {
+            Copy-Item -Recurse -Force $Src $DestPath
+        }
     }
 }
 New-Item -ItemType Directory -Force `

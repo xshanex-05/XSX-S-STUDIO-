@@ -208,3 +208,9 @@ Entry point for reviewers: `REPORT.md`
   ok, evidence local xsx-studio-platform/. Core 33 + sync 19 tests
   OK, Blender 72 checks PASS, curated CI 29 modules PASS. Lantern
   v1/v2 rejected; audit + training docs added. See REPORT.md §16.
+- 2027-01-01 overnight continuation: Android debug APK built+verified
+  via manual no-Gradle script (device run unverified, no KVM);
+  Windows install.ps1/NSIS bugs fixed, verify_package ALL PASS,
+  GUI screenshot blocked no EGL; audio timeline+mux, sim schemas+
+  bake manifest, Blender sim operators added (still Partial).
+  Full tests 1030 OK expected-failures 67. See REPORT.md §17.

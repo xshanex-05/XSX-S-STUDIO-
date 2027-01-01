@@ -263,6 +263,101 @@ def ffmpeg_command(spec: RenderSpec, export: ExportSpec,
     return command
 
 
+def _fmt_num(value: float) -> str:
+    text = f"{float(value):.6f}".rstrip("0").rstrip(".")
+    return text if text not in ("", "-0") else "0"
+
+
+def ffmpeg_mux_command(spec: RenderSpec, export: ExportSpec,
+                       frame_range: FrameRange, audio: Any,
+                       asset_paths: dict[str, str],
+                       ffmpeg: str = "ffmpeg") -> list[str]:
+    """ffmpeg argv encoding frames + the project's audio timeline.
+
+    ``audio`` is an AudioSpec (duck-typed); ``asset_paths`` maps
+    asset id -> project-relative file path.  Every audible clip
+    becomes an input trimmed to source_in/duration, faded, gained
+    (clip + track + master dB), panned, delayed to its timeline
+    start, then mixed with amix normalize=0 (authored levels are
+    preserved; there is deliberately no hidden limiter).  Looping
+    clips use -stream_loop and are capped by their duration or the
+    video length.  With no usable clips this is exactly
+    ffmpeg_command's legacy behaviour."""
+    usable: list[tuple[Any, Any, str]] = []
+    for track in audio.audible_tracks():
+        for clip in track.effective_clips():
+            if clip.muted or clip.asset_id is None:
+                continue
+            path = asset_paths.get(clip.asset_id)
+            if path:
+                usable.append((track, clip, path))
+    if not usable:
+        return ffmpeg_command(spec, export, frame_range, ffmpeg=ffmpeg)
+
+    video_seconds = len(frame_range) / spec.fps
+    pattern = f"{spec.output_dir}/{spec.frame_pattern}"
+    command = [ffmpeg, "-y", "-framerate", _num(spec.fps),
+               "-start_number", str(frame_range.start), "-i", pattern]
+    for _track, clip, path in usable:
+        if clip.loop:
+            command += ["-stream_loop", "-1"]
+        command += ["-i", path]
+
+    filters: list[str] = []
+    labels: list[str] = []
+    for index, (track, clip, _path) in enumerate(usable, start=1):
+        chain = []
+        end = None
+        if clip.duration is not None:
+            end = clip.source_in + clip.duration
+        elif clip.loop:
+            end = clip.source_in + max(0.0, video_seconds - clip.start)
+        trim = f"atrim=start={_fmt_num(clip.source_in)}"
+        if end is not None:
+            trim += f":end={_fmt_num(end)}"
+        chain.append(trim)
+        chain.append("asetpts=PTS-STARTPTS")
+        gain = clip.gain_db + track.gain_db + audio.master_gain_db
+        if gain:
+            chain.append(f"volume={_fmt_num(gain)}dB")
+        if clip.fade_in:
+            chain.append(f"afade=t=in:st=0:d={_fmt_num(clip.fade_in)}")
+        if clip.fade_out and clip.duration is not None:
+            fade_start = max(0.0, clip.duration - clip.fade_out)
+            chain.append(
+                f"afade=t=out:st={_fmt_num(fade_start)}"
+                f":d={_fmt_num(clip.fade_out)}")
+        if track.pan:
+            chain.append(
+                f"stereotools=balance_in={_fmt_num(track.pan)}")
+        if clip.start:
+            delay_ms = int(round(clip.start * 1000))
+            chain.append(f"adelay={delay_ms}|{delay_ms}")
+        label = f"a{index}"
+        filters.append(f"[{index}:a]" + ",".join(chain) + f"[{label}]")
+        labels.append(f"[{label}]")
+    if len(labels) == 1:
+        filters.append(f"{labels[0]}aresample={audio.sample_rate}[aout]")
+    else:
+        filters.append(
+            "".join(labels)
+            + f"amix=inputs={len(labels)}:duration=longest:normalize=0,"
+            + f"aresample={audio.sample_rate}[aout]")
+
+    command += ["-filter_complex", ";".join(filters),
+                "-map", "0:v", "-map", "[aout]",
+                "-frames:v", str(len(frame_range)),
+                "-t", _fmt_num(video_seconds),
+                "-c:v", export.codec]
+    if export.codec not in ("copy", "gif", "prores_ks"):
+        command += ["-crf", str(export.crf), "-preset", export.preset]
+    command += ["-pix_fmt", export.pix_fmt, "-r", _num(spec.fps),
+                "-c:a", export.audio_codec,
+                "-b:a", export.audio_bitrate,
+                export.output_path]
+    return command
+
+
 def ffprobe_command(path: str, ffprobe: str = "ffprobe") -> list[str]:
     if not path:
         raise ValidationError("ffprobe path must be non-empty")

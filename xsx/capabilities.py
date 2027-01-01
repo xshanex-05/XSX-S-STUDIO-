@@ -89,16 +89,34 @@ CAPABILITIES: dict[str, tuple[str, str, str]] = {
         "no shader graph authoring; texture painting not in core"),
     "physics": (
         PARTIAL,
-        "physics body/world spec carried and validated",
-        "no solver in core; simulation is a backend task (Blender)"),
+        "physics body/world spec with typed per-kind parameter "
+        "schemas (cloth/soft/fluid/rigid), damping/gravity/time-scale, "
+        "deterministic simulation bake manifest with hash "
+        "invalidation + fresh/stale/partial/missing status; Blender "
+        "add-on operators apply real cloth/collision/soft/rigid-body "
+        "settings idempotently (headless-tested)",
+        "no solver in core; simulation is Blender's, and the bake "
+        "manifest records/compares bakes rather than running them"),
     "vfx": (
         PARTIAL,
-        "VFX declarations (kind/emitter/timing/seed/parameters)",
-        "no particle/fluid/cloth simulation in core"),
+        "VFX declarations with typed per-kind parameter schemas "
+        "(particles/smoke/fire/water/cloth/hair/destruction/glow/"
+        "weather/magic), bake-manifest entries per effect; Blender "
+        "operators create real hair + emitter particle systems with "
+        "count/length/velocity/gravity/seed settings",
+        "no particle/fluid/cloth simulation in core; smoke/fire/water "
+        "are validated specs only (no fluid-domain operator yet)"),
     "audio": (
         PARTIAL,
-        "audio track spec, export muxing via ffmpeg command builder",
-        "no mixing/editing/waveform in core"),
+        "audio timeline model: tracks (kind/gain/pan/mute/solo) of "
+        "clips (start/source-in/duration/fades/gain/loop) with "
+        "add/move/trim/split/duplicate/remove ops, solo/mute-aware "
+        "audibility, legacy flat tracks as implicit clips; export "
+        "muxes the timeline through ffmpeg (atrim/afade/volume/pan/"
+        "adelay/amix, real-mux tested); Blender operator places "
+        "trimmed/gained/panned sequencer sound strips",
+        "no waveform display, recording, or effects chain in core; "
+        "mixing is level/pan/fade only, no limiter"),
     "render_export": (
         PARTIAL,
         "validated preview/render/export job plans, deterministic "

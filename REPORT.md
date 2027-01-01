@@ -747,3 +747,29 @@ publish, no merge, no score. Top blockers: (1) Android APK/emulator
 needs a machine where Java can reach Maven/Google + more RAM/KVM;
 (2) Windows install/launch needs a Windows machine; (3) owner/GPTWeb
 visual + workflow verdict on the actual workspace GUI.
+
+## 17. Overnight continuation (2027-01-01)
+APK BUILT via manual no-Gradle route
+(`platform/android/scripts/build-apk-manual.py`, curl-resolved graph,
+aapt2/kotlinc/d8/zipalign/apksigner): debug-signed
+`dist/XSX-Studio-0.1.0-android-debug.apk` 5,936,838 bytes SHA-256
+62f0cdbc..., apksigner v2+v3 verify, zipalign ok, aapt badging
+com.xshanex.xsxstudio 0.1.0 min26 target34; clean rebuild reproduced
+same size. No emulator/device run (no KVM) — on-device unverified.
+Windows: install.ps1 NSIS self-copy bug + unchecked ExecWait exit
+codes fixed; packages rebuilt incl simulation modules;
+`platform/windows/verify_package.py` ALL PASS (docs/XSX-WINDOWS.md).
+GUI screenshot blocked: Blender 5.2 Xvfb add-on enables but
+screenshot black (no EGL/GPU), 4.2.9 aborts libEGL missing; black
+frame deleted, not presented. Partial systems improved: audio
+timeline clips/ops + real ffmpeg mux, simulation parameter schemas
++ deterministic bake manifest/invalidation, Blender operators
+cloth/collision/soft/rigid/hair/particles/audio-strip/bake-manifest
+(idempotent). Still Partial: no custom solver, smoke/fire/water
+spec-only, no waveform/recording. Tests: core+sync+simulation 72 OK;
+new simulation/audio 20 OK incl real ffmpeg mux ffprobe; Blender
+simulation ops 24/24, platform 72 checks PASS; curated CI PASS
+(30 modules after adding simulation suite); FULL discovery
+1030 tests OK (expected failures=67) in 836s. No merge/publish/
+approval. Remaining: Windows launch + Android device + GUI verdict
+need real hardware; GitHub Actions workflows permission.

@@ -7,6 +7,7 @@
 ; source; the .exe is only produced when makensis is available.
 Unicode True
 !include "MUI2.nsh"
+!include "LogicLib.nsh"
 
 !ifndef XSX_VERSION
   !define XSX_VERSION "0.1.0"
@@ -32,14 +33,21 @@ Section "XSX Studio"
   CreateDirectory "$INSTDIR\xsx-sync-data"
   ; Copy add-on + core into Blender's user addons folder via the
   ; same install.ps1 the zip package uses (single source of truth).
-  ExecWait 'powershell -ExecutionPolicy Bypass -File "$INSTDIR\install.ps1" -InstallRoot "$INSTDIR"'
+  ExecWait 'powershell -ExecutionPolicy Bypass -File "$INSTDIR\install.ps1" -InstallRoot "$INSTDIR"' $0
+  ${If} $0 != 0
+    MessageBox MB_ICONSTOP "XSX Studio install script failed (exit $0). Blender add-on may not be installed."
+    Abort
+  ${EndIf}
   CreateShortcut "$DESKTOP\XSX Studio Sync Server.lnk" \
       "$INSTDIR\launch-sync-server.bat"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
 SectionEnd
 
 Section "Uninstall"
-  ExecWait 'powershell -ExecutionPolicy Bypass -File "$INSTDIR\uninstall.ps1" -InstallRoot "$INSTDIR"'
+  ExecWait 'powershell -ExecutionPolicy Bypass -File "$INSTDIR\uninstall.ps1" -InstallRoot "$INSTDIR"' $0
+  ${If} $0 != 0
+    MessageBox MB_ICONEXCLAMATION "XSX Studio uninstall script reported exit $0; continuing cleanup."
+  ${EndIf}
   Delete "$DESKTOP\XSX Studio Sync Server.lnk"
   RMDir /r "$INSTDIR\platform"
   RMDir /r "$INSTDIR\xsx"

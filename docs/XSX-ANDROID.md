@@ -62,6 +62,38 @@ echo "sdk.dir=$HOME/Android/Sdk" > local.properties
 ./gradlew :app:assembleDebug
 ```
 
+### Manual build (no Gradle) — for the build VM
+
+Gradle cannot run in the build VM (Java egress is blocked and RAM
+is scarce; see status below), but curl can reach Google Maven and
+Maven Central. `platform/android/scripts/build-apk-manual.py`
+builds a debug APK without Gradle/AGP:
+
+```sh
+cd platform/android
+python3 scripts/build-apk-manual.py            # -> ../../dist/XSX-Studio-0.1.0-android-debug.apk
+python3 scripts/build-apk-manual.py --dry-run  # print plan + direct deps
+python3 scripts/build-apk-manual.py --resolve-only  # fetch deps only
+```
+
+It resolves the dependency graph from `app/build.gradle.kts`
+(POM + Gradle `.module` metadata via curl, highest-version
+mediation, dependency constraints, KMP `available-at` redirects,
+platform/BOM deps as constraints), downloads the AAR/JAR artifacts
+into `platform/android/.manual-cache/` (gitignored), merges library
+manifest entries, unions duplicate `<declare-styleable>` definitions
+(SearchView in appcompat + material, as AGP's resource merger does),
+links resources with aapt2, compiles R.java with javac and the
+Kotlin sources with the Kotlin 2.0.20 embeddable compiler (fetched
+via curl), dexes with d8 from R8 8.5.35 (the build-tools 34.0.0
+d8 crashes on appcompat 1.7.0), zipaligns, signs with a generated
+debug keystore, and verifies with apksigner + `aapt dump badging`.
+Each JVM step runs sequentially with a small heap
+(`XSX_MANUAL_JVM_XMX`, default 384m). SDK/JDK are found via
+`ANDROID_SDK_ROOT`/`JAVA_HOME`, `local.properties`, or the VM
+toolchain under `~/workspace/.tools/android-toolchain/`.
+Debug signing only; the Gradle build remains the release path.
+
 ## Build / verification status (honest)
 
 Attempted 2027-01-01 on branch `feature/xsx-studio-platform`
@@ -133,3 +165,26 @@ To build on a normal machine: install JDK 17 + Android SDK 34,
 then the commands above. `platform/android/preview/*.png` are
 labelled design previews rendered from the layout design,
 **not** device screenshots.
+
+### Update 2027-01-01: debug APK built via the manual route
+
+The manual script above produced a real, verified debug APK in
+the build VM: `dist/XSX-Studio-0.1.0-android-debug.apk`
+(5,936,838 bytes, SHA-256
+`62f0cdbcbdcc43622f620173dbbddb61f420c97384ea372d8d2f994c97d02789`).
+62 artifacts resolved/downloaded via curl; all 15 Kotlin sources
+and 48 generated R.java files compiled; 6 dex files.
+Verification: `apksigner verify` passes (v2+v3, debug cert
+CN=Android Debug), `zipalign -c` passes, `aapt dump badging`
+reports `com.xshanex.xsxstudio` versionCode 1 / versionName
+0.1.0, minSdk 26, targetSdk 34, launchable
+`.ui.ConnectActivity`; merged manifest contains the
+androidx.startup InitializationProvider with EmojiCompat /
+ProcessLifecycle / ProfileInstaller initializer meta-data and
+the ProfileInstallReceiver. The build also caught and fixed a
+real resource bug: `android:menu` on BottomNavigationView in
+`activity_main.xml` is now `app:menu` (Gradle would have failed
+the same way). Still **not** done: no emulator/device install or
+run (no `/dev/kvm`), so on-device behaviour is unverified; the
+Gradle/AGP build itself remains unrun in this VM for the reasons
+above. Nothing was committed, pushed or deployed by this pass.

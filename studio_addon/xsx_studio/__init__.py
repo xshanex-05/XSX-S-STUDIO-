@@ -24,11 +24,11 @@ import bpy  # noqa: E402
 
 from . import (animation_ops, camera_ops, code_runner, materials_lighting,
                mesh_authoring, operators, panels, properties, render_queue,
-               rigging, workspace)
+               rigging, simulation_ops, workspace)
 
 _MODULES = (properties, workspace, mesh_authoring, rigging, animation_ops,
-            camera_ops, materials_lighting, code_runner, render_queue,
-            operators, panels)
+            camera_ops, materials_lighting, simulation_ops, code_runner,
+            render_queue, operators, panels)
 
 
 def register():
