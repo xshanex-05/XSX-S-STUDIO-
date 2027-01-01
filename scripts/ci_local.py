@@ -84,6 +84,8 @@ CURATED_TESTS = [
     "tests.test_render_cache_completion",
     "tests.test_xsx_hardening_desktop",
     "tests.test_xsx_hardening_sync",
+    "tests.test_desktop_cel",
+    "tests.test_sync_streaming",
 ]
 
 NODE_SCRIPT = "part1/code/script.js"

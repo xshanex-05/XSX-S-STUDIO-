@@ -37,7 +37,10 @@ and both revisions are returned.  Nothing is silently overwritten.
 Durability: every write is temp-file + fsync + ``os.replace`` +
 directory fsync, preceded by a journal intent record.  On startup,
 leftover temp files are removed and interrupted render jobs are
-marked ``interrupted`` (never silently resumed or lost).
+marked ``interrupted`` (never silently resumed or lost).  Request
+bodies stream in bounded chunks under a hard cap enforced during
+the read (assets to a temp file, hashed as they arrive); downloads
+stream the same way, so no body or file is ever loaded whole.
 """
 from __future__ import annotations
 
@@ -72,6 +75,12 @@ MAX_FRAME_NUMBER = 1_000_000
 # Unconsumed request bodies up to this size are drained so the
 # keep-alive connection stays in sync; larger ones close it instead.
 MAX_DRAIN_BYTES = MAX_JSON_BYTES
+# Request bodies are never loaded whole: they stream in bounded
+# chunks (assets to a temp file under the store root), the hard cap
+# is enforced while reading, and a body that stalls mid-read times
+# out instead of holding a handler thread forever.
+BODY_CHUNK_BYTES = 64 * 1024
+BODY_READ_TIMEOUT_SECONDS = 60.0
 _ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
 _RESERVED = {MANIFEST_NAME, "sync.json", "journal.log", "conflicts",
              "exports", "renders"}
@@ -131,6 +140,69 @@ def _read_json(path: Path, default: Any) -> Any:
         return json.loads(path.read_text("utf-8"))
     except (OSError, ValueError):
         return default
+
+
+def _sha256_file(path: Path) -> tuple[str, int]:
+    """(sha256, size) of a file, hashed in bounded chunks."""
+    digest = hashlib.sha256()
+    size = 0
+    with open(path, "rb") as handle:
+        while True:
+            chunk = handle.read(BODY_CHUNK_BYTES)
+            if not chunk:
+                break
+            digest.update(chunk)
+            size += len(chunk)
+    return digest.hexdigest(), size
+
+
+def _atomic_move(src: Path, path: Path) -> None:
+    """fsync + os.replace a streamed temp file into place (same
+    filesystem: upload temps live under the store root), then fsync
+    the destination directory like _atomic_write does."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        with open(src, "rb") as handle:
+            os.fsync(handle.fileno())
+    except OSError:
+        pass  # the upload path already fsynced before closing
+    os.replace(src, path)
+    try:
+        dir_fd = os.open(str(path.parent), os.O_RDONLY)
+        try:
+            os.fsync(dir_fd)
+        finally:
+            os.close(dir_fd)
+    except OSError:
+        pass
+
+
+def stream_request_body(rfile, length: int, limit: int,
+                        sink: Callable[[bytes], None]) -> int:
+    """Stream exactly ``length`` body bytes to ``sink`` in bounded
+    chunks, enforcing ``limit`` during the read.
+
+    A declared length over the limit is rejected before a single
+    byte is read.  Each read asks for at most one chunk and never
+    past limit+1 total, and a chunk that would cross the limit is
+    rejected before it reaches the sink, so memory/disk use stays
+    bounded by the cap even if the peer sends more than declared.
+    Returns the byte count; raises SyncError 413/400."""
+    if length > limit:
+        raise SyncError(413, f"body exceeds {limit} bytes")
+    total = 0
+    remaining = length
+    while remaining > 0:
+        want = min(BODY_CHUNK_BYTES, remaining, limit + 1 - total)
+        chunk = rfile.read(want)
+        if not chunk:
+            raise SyncError(400, "request body truncated")
+        if total + len(chunk) > limit:
+            raise SyncError(413, f"body exceeds {limit} bytes")
+        sink(chunk)
+        total += len(chunk)
+        remaining -= len(chunk)
+    return total
 
 
 # ------------------------------------------------------------ manifest
@@ -803,60 +875,113 @@ class SyncStore:
             raise SyncError(400, "invalid or reserved path")
         return Path(*parts)
 
-    def put_asset(self, project_id: str, raw_path: str, data: bytes,
-                  expected_sha: Optional[str], asset_id: Optional[str],
-                  kind: str, client_id: str) -> dict:
+    @staticmethod
+    def _check_sha_header(expected_sha: Optional[str]) -> str:
         if not expected_sha or not re.fullmatch(r"[0-9a-fA-F]{64}",
                                                 expected_sha):
             raise SyncError(400, "X-Sha256 header (64 hex) is required "
                                  "for asset upload")
-        actual = hashlib.sha256(data).hexdigest()
-        if actual != expected_sha.lower():
-            raise SyncError(422, "asset sha256 mismatch; nothing stored",
-                            {"expected": expected_sha.lower(),
-                             "actual": actual})
-        with self.lock:
-            project_dir = self._project_dir(project_id)
-            self._sync_state(project_dir)  # 404 if unknown project
-            rel = self._safe_relpath(raw_path)
-            # A symlinked directory (or final component) inside the
-            # project must not redirect the write outside it.
-            base = project_dir.resolve()
-            target = (project_dir / rel).resolve()
-            if target == base or not target.is_relative_to(base):
-                raise SyncError(
-                    400, "asset path escapes the project directory")
-            _atomic_write(project_dir / rel, data)
-            result = {"path": str(rel).replace(os.sep, "/"),
-                      "sha256": actual, "size": len(data)}
-            if asset_id:
-                manifest = self._manifest(project_dir)
-                project = manifest["project"]
-                entry = next((a for a in project.setdefault("assets", [])
-                              if a.get("id") == asset_id), None)
-                if entry is None:
-                    entry = {"id": asset_id, "kind": kind or "other",
-                             "path": result["path"], "sha256": actual,
-                             "metadata": {}}
-                    project["assets"].append(entry)
-                else:
-                    entry.update({"path": result["path"],
-                                  "sha256": actual,
-                                  "kind": kind or entry.get("kind",
-                                                            "other")})
-                manifest = migrate_manifest(
-                    {"format": MANIFEST_FORMAT,
-                     "version": MANIFEST_VERSION, "project": project})
-                state = self._sync_state(project_dir)
-                payload = self._write_project(
-                    project_dir, manifest, self._bump(state, client_id),
-                    "asset")
-                result["revision"] = payload["revision"]
-            self._journal(project_dir, {"event": "asset.put", **result})
-            return result
+        return expected_sha.lower()
 
-    def get_file(self, project_id: str, raw_path: str,
-                 under: str = "") -> tuple[bytes, str]:
+    def _validate_asset_target(self, project_id: str, raw_path: str,
+                               expected_sha: Optional[str]
+                               ) -> tuple[Path, Path]:
+        """Cheap upload validation (sha header shape, project exists,
+        safe contained path).  The handler runs this BEFORE streaming
+        the body so a doomed upload is rejected without reading it;
+        the store re-runs it under the lock at write time."""
+        self._check_sha_header(expected_sha)
+        project_dir = self._project_dir(project_id)
+        self._sync_state(project_dir)  # 404 if unknown project
+        rel = self._safe_relpath(raw_path)
+        # A symlinked directory (or final component) inside the
+        # project must not redirect the write outside it.
+        base = project_dir.resolve()
+        target = (project_dir / rel).resolve()
+        if target == base or not target.is_relative_to(base):
+            raise SyncError(
+                400, "asset path escapes the project directory")
+        return project_dir, rel
+
+    def check_asset_target(self, project_id: str, raw_path: str,
+                           expected_sha: Optional[str]) -> None:
+        with self.lock:
+            self._validate_asset_target(project_id, raw_path,
+                                        expected_sha)
+
+    @staticmethod
+    def _check_asset_sha(expected_sha: Optional[str],
+                         actual: str) -> None:
+        expected = SyncStore._check_sha_header(expected_sha)
+        if actual != expected:
+            raise SyncError(422, "asset sha256 mismatch; nothing stored",
+                            {"expected": expected, "actual": actual})
+
+    def put_asset(self, project_id: str, raw_path: str, data: bytes,
+                  expected_sha: Optional[str], asset_id: Optional[str],
+                  kind: str, client_id: str) -> dict:
+        actual = hashlib.sha256(data).hexdigest()
+        self._check_asset_sha(expected_sha, actual)
+        with self.lock:
+            project_dir, rel = self._validate_asset_target(
+                project_id, raw_path, expected_sha)
+            _atomic_write(project_dir / rel, data)
+            return self._finish_asset_put(
+                project_dir, rel, actual, len(data), asset_id, kind,
+                client_id)
+
+    def put_asset_file(self, project_id: str, raw_path: str,
+                       src: Path, size: int, actual_sha: str,
+                       expected_sha: Optional[str],
+                       asset_id: Optional[str], kind: str,
+                       client_id: str) -> dict:
+        """Store an asset already streamed to a temp file.  On sha
+        mismatch nothing is stored and the caller deletes the temp;
+        on success the temp is atomically moved into place."""
+        self._check_asset_sha(expected_sha, actual_sha)
+        with self.lock:
+            project_dir, rel = self._validate_asset_target(
+                project_id, raw_path, expected_sha)
+            _atomic_move(src, project_dir / rel)
+            return self._finish_asset_put(
+                project_dir, rel, actual_sha, size, asset_id, kind,
+                client_id)
+
+    def _finish_asset_put(self, project_dir: Path, rel: Path,
+                          actual: str, size: int,
+                          asset_id: Optional[str], kind: str,
+                          client_id: str) -> dict:
+        # Caller holds self.lock and the file is already in place.
+        result = {"path": str(rel).replace(os.sep, "/"),
+                  "sha256": actual, "size": size}
+        if asset_id:
+            manifest = self._manifest(project_dir)
+            project = manifest["project"]
+            entry = next((a for a in project.setdefault("assets", [])
+                          if a.get("id") == asset_id), None)
+            if entry is None:
+                entry = {"id": asset_id, "kind": kind or "other",
+                         "path": result["path"], "sha256": actual,
+                         "metadata": {}}
+                project["assets"].append(entry)
+            else:
+                entry.update({"path": result["path"],
+                              "sha256": actual,
+                              "kind": kind or entry.get("kind",
+                                                        "other")})
+            manifest = migrate_manifest(
+                {"format": MANIFEST_FORMAT,
+                 "version": MANIFEST_VERSION, "project": project})
+            state = self._sync_state(project_dir)
+            payload = self._write_project(
+                project_dir, manifest, self._bump(state, client_id),
+                "asset")
+            result["revision"] = payload["revision"]
+        self._journal(project_dir, {"event": "asset.put", **result})
+        return result
+
+    def _resolve_file(self, project_id: str, raw_path: str,
+                      under: str = "") -> Path:
         project_dir = self._project_dir(project_id)
         self._sync_state(project_dir)
         rel = self._safe_relpath(raw_path) if not under else \
@@ -864,12 +989,26 @@ class SyncStore:
         # exports/ is reserved for direct asset access but is the
         # explicit root for export downloads.
         target = (project_dir / rel).resolve()
-        base=project_dir.resolve()
-        if not (target==base or str(target).startswith(str(base)+os.sep)) \
+        base = project_dir.resolve()
+        if not (target == base
+                or str(target).startswith(str(base) + os.sep)) \
                 or not target.is_file():
             raise SyncError(404, "file not found")
+        return target
+
+    def get_file(self, project_id: str, raw_path: str,
+                 under: str = "") -> tuple[bytes, str]:
+        target = self._resolve_file(project_id, raw_path, under)
         data = target.read_bytes()
         return data, hashlib.sha256(data).hexdigest()
+
+    def file_download(self, project_id: str, raw_path: str,
+                      under: str = "") -> tuple[Path, str, int]:
+        """(path, sha256, size) for a streamed download; the file is
+        hashed in chunks and never loaded whole."""
+        target = self._resolve_file(project_id, raw_path, under)
+        digest, size = _sha256_file(target)
+        return target, digest, size
 
     @staticmethod
     def _contained_files(project_dir: Path, base: Path):
@@ -896,11 +1035,11 @@ class SyncStore:
         base = project_dir / under
         out = []
         for path in self._contained_files(project_dir, base):
-            data = path.read_bytes()
+            digest, size = _sha256_file(path)
             out.append({
                 "path": str(path.relative_to(base)).replace(os.sep, "/"),
-                "size": len(data),
-                "sha256": hashlib.sha256(data).hexdigest()})
+                "size": size,
+                "sha256": digest})
         return out
 
     def list_assets(self, project_id: str) -> list[dict]:
@@ -924,7 +1063,7 @@ class SyncStore:
                 if path.suffix.lower() != ".png":
                     continue
                 rel = str(path.relative_to(base)).replace(os.sep, "/")
-                data = path.read_bytes()
+                digest, size = _sha256_file(path)
                 frames.append({
                     "source": source, "path": rel,
                     "download_path":
@@ -932,8 +1071,8 @@ class SyncStore:
                         f"/preview/file/{source}/"
                         + "/".join(quote(p, safe="")
                                    for p in rel.split("/")),
-                    "size": len(data),
-                    "sha256": hashlib.sha256(data).hexdigest()})
+                    "size": size,
+                    "sha256": digest})
         def natural(frame: dict) -> tuple:
             parts = re.split(r"(\d+)", frame["path"])
             return (0 if frame["source"] == "exports" else 1,
@@ -941,8 +1080,8 @@ class SyncStore:
         frames.sort(key=natural)
         return {"project_id": project_id, "fps": fps, "frames": frames}
 
-    def preview_file(self, project_id: str, source: str,
-                     raw_path: str) -> tuple[bytes, str]:
+    def _resolve_preview_file(self, project_id: str, source: str,
+                              raw_path: str) -> Path:
         if source not in ("exports", "renders"):
             raise SyncError(404, "file not found")
         project_dir = self._project_dir(project_id)
@@ -956,8 +1095,21 @@ class SyncStore:
                 or not target.is_relative_to(base) \
                 or target == base or not target.is_file():
             raise SyncError(404, "file not found")
+        return target
+
+    def preview_file(self, project_id: str, source: str,
+                     raw_path: str) -> tuple[bytes, str]:
+        target = self._resolve_preview_file(project_id, source,
+                                            raw_path)
         data = target.read_bytes()
         return data, hashlib.sha256(data).hexdigest()
+
+    def preview_download(self, project_id: str, source: str,
+                         raw_path: str) -> tuple[Path, str, int]:
+        target = self._resolve_preview_file(project_id, source,
+                                            raw_path)
+        digest, size = _sha256_file(target)
+        return target, digest, size
 
     # -- render jobs ---------------------------------------------------
     def _jobs_path(self, project_dir: Path) -> Path:
@@ -1147,9 +1299,9 @@ class _Handler(BaseHTTPRequestHandler):
         pass
 
     # -- plumbing ------------------------------------------------------
-    def _send(self, status: int, body: bytes,
-              content_type: str = "application/json",
-              headers: Optional[dict] = None) -> None:
+    def _send_headers(self, status: int, length: int,
+                      content_type: str,
+                      headers: Optional[dict] = None) -> None:
         # An unconsumed body too large to drain means this
         # connection cannot be reused safely; say so explicitly.
         if not getattr(self, "_body_consumed", True) \
@@ -1157,15 +1309,39 @@ class _Handler(BaseHTTPRequestHandler):
             self.close_connection = True
         self.send_response(status)
         self.send_header("Content-Type", content_type)
-        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Content-Length", str(length))
         self.send_header("Cache-Control", "no-store")
         if self.close_connection:
             self.send_header("Connection", "close")
         for key, value in (headers or {}).items():
             self.send_header(key, value)
         self.end_headers()
+
+    def _send(self, status: int, body: bytes,
+              content_type: str = "application/json",
+              headers: Optional[dict] = None) -> None:
+        self._send_headers(status, len(body), content_type, headers)
         if self.command != "HEAD":
             self.wfile.write(body)
+
+    def _send_file(self, status: int, path: Path, size: int,
+                   content_type: str,
+                   headers: Optional[dict] = None) -> None:
+        """Stream a download in bounded chunks; a multi-GB asset or
+        export is never loaded into memory to serve it."""
+        handle = open(path, "rb")  # fail before headers, not after
+        with handle:
+            self._send_headers(status, size, content_type, headers)
+            if self.command == "HEAD":
+                return
+            remaining = size
+            while remaining > 0:
+                chunk = handle.read(min(BODY_CHUNK_BYTES, remaining))
+                if not chunk:  # file shrank mid-send; stop cleanly
+                    self.close_connection = True
+                    break
+                self.wfile.write(chunk)
+                remaining -= len(chunk)
 
     def _json(self, status: int, obj: Any) -> None:
         self._send(status, json.dumps(obj, ensure_ascii=False).encode())
@@ -1173,7 +1349,11 @@ class _Handler(BaseHTTPRequestHandler):
     def _error(self, exc: SyncError) -> None:
         self._json(exc.status, {"error": str(exc), **exc.payload})
 
-    def _body(self, limit: int = MAX_JSON_BYTES) -> bytes:
+    def _stream_body(self, limit: int,
+                     sink: Callable[[bytes], None]) -> int:
+        """Stream the request body to ``sink`` under a hard cap and
+        a per-read stall timeout.  Oversize is rejected before (or
+        the moment) the cap is crossed, never after loading it."""
         length = getattr(self, "_request_length", None)
         if length is None:  # defensive; _route validates it first
             try:
@@ -1182,14 +1362,78 @@ class _Handler(BaseHTTPRequestHandler):
                 raise SyncError(400, "invalid Content-Length")
             if length < 0:
                 raise SyncError(400, "invalid Content-Length")
-        if length > limit:
-            raise SyncError(413, f"body exceeds {limit} bytes")
-        data = self.rfile.read(length) if length else b""
-        self._body_consumed = True
-        if len(data) < length:
+        try:
+            self.connection.settimeout(BODY_READ_TIMEOUT_SECONDS)
+        except OSError:
+            pass
+        try:
+            total = stream_request_body(self.rfile, length, limit,
+                                        sink)
+        except SyncError:
+            # 413: unread body remains; 400 truncated: peer is gone.
+            # Either way this connection cannot be reused.
             self.close_connection = True
-            raise SyncError(400, "request body truncated")
-        return data
+            raise
+        except TimeoutError:
+            self.close_connection = True
+            raise SyncError(408, "request body read timed out")
+        except OSError:
+            self.close_connection = True
+            raise SyncError(400, "request body read failed")
+        finally:
+            try:
+                self.connection.settimeout(None)
+            except OSError:
+                pass
+        self._body_consumed = True
+        return total
+
+    def _body(self, limit: Optional[int] = None) -> bytes:
+        # JSON bodies accumulate in bounded chunks; the 16 MiB cap
+        # is enforced during the read, so the buffer can never grow
+        # past it.  (Assets use _body_to_tempfile instead.)
+        if limit is None:
+            limit = MAX_JSON_BYTES
+        chunks: list[bytes] = []
+        self._stream_body(limit, chunks.append)
+        return b"".join(chunks)
+
+    def _body_to_tempfile(self, limit: int) -> tuple[Path, int, str]:
+        """Stream the body to a private temp file under the store
+        root (same filesystem as projects, so the final move is an
+        atomic replace; the *.tmp-* name means crash leftovers are
+        removed by SyncStore recovery).  Returns (path, size,
+        sha256); the caller owns deleting the temp.  Any failure
+        deletes it here."""
+        upload_dir = self.server.store.root / ".uploads"
+        tmp = upload_dir / ("upload.tmp-" + uuid.uuid4().hex)
+        digest = hashlib.sha256()
+        try:
+            upload_dir.mkdir(parents=True, exist_ok=True)
+            fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL,
+                         0o600)
+        except OSError:
+            raise SyncError(507, "insufficient storage for upload")
+        try:
+            with os.fdopen(fd, "wb") as handle:
+                def sink(chunk: bytes) -> None:
+                    digest.update(chunk)
+                    try:
+                        handle.write(chunk)
+                    except OSError:
+                        raise SyncError(
+                            507, "insufficient storage for upload")
+                size = self._stream_body(limit, sink)
+                try:
+                    handle.flush()
+                    os.fsync(handle.fileno())
+                except OSError:
+                    raise SyncError(
+                        507, "insufficient storage for upload")
+        except BaseException:
+            tmp.unlink(missing_ok=True)
+            raise
+        return tmp, size, digest.hexdigest()
 
     def _drain_unconsumed_body(self) -> None:
         """Keep-alive safety: a body the handler never read (early
@@ -1332,16 +1576,28 @@ class _Handler(BaseHTTPRequestHandler):
         elif rest == ["assets"] and method == "GET":
             self._json(200, {"assets": store.list_assets(project_id)})
         elif len(rest) >= 2 and rest[0] == "assets" and method == "PUT":
-            data = self._body(MAX_ASSET_BYTES)
-            self._json(200, store.put_asset(
-                project_id, "/".join(rest[1:]), data,
-                self.headers.get("X-Sha256"), query.get("asset_id"),
-                query.get("kind", "other"), client_id))
+            raw_path = "/".join(rest[1:])
+            expected_sha = self.headers.get("X-Sha256")
+            # Auth already passed; reject a bad sha header, unknown
+            # project or unsafe path before reading any body bytes,
+            # then stream to a temp file (never whole in memory).
+            store.check_asset_target(project_id, raw_path,
+                                     expected_sha)
+            tmp, size, actual_sha = self._body_to_tempfile(
+                MAX_ASSET_BYTES)
+            try:
+                self._json(200, store.put_asset_file(
+                    project_id, raw_path, tmp, size, actual_sha,
+                    expected_sha, query.get("asset_id"),
+                    query.get("kind", "other"), client_id))
+            finally:
+                tmp.unlink(missing_ok=True)
         elif len(rest) >= 2 and rest[0] == "assets" and method == "GET":
-            data, digest = store.get_file(project_id,
-                                          "/".join(rest[1:]))
-            self._send(200, data, "application/octet-stream",
-                       {"X-Sha256": digest})
+            path, digest, size = store.file_download(
+                project_id, "/".join(rest[1:]))
+            self._send_file(200, path, size,
+                            "application/octet-stream",
+                            {"X-Sha256": digest})
         elif rest == ["renders"] and method == "GET":
             self._json(200, {"renders": store.list_renders(project_id)})
         elif rest == ["renders"] and method == "POST":
@@ -1356,18 +1612,19 @@ class _Handler(BaseHTTPRequestHandler):
             self._json(200, store.preview_frames(project_id))
         elif len(rest) >= 4 and rest[:2] == ["preview", "file"] \
                 and method == "GET":
-            data, digest = store.preview_file(
+            path, digest, size = store.preview_download(
                 project_id, rest[2], "/".join(rest[3:]))
-            self._send(200, data, "image/png", {"X-Sha256": digest})
+            self._send_file(200, path, size, "image/png",
+                            {"X-Sha256": digest})
         elif rest == ["exports"] and method == "GET":
             self._json(200, {"exports": store.list_files(project_id,
                                                          "exports")})
         elif len(rest) >= 2 and rest[0] == "exports" and method == "GET":
-            data, digest = store.get_file(project_id,
-                                          "/".join(rest[1:]),
-                                          under="exports")
-            self._send(200, data, "application/octet-stream",
-                       {"X-Sha256": digest})
+            path, digest, size = store.file_download(
+                project_id, "/".join(rest[1:]), under="exports")
+            self._send_file(200, path, size,
+                            "application/octet-stream",
+                            {"X-Sha256": digest})
         else:
             raise SyncError(404, "unknown endpoint")
 
