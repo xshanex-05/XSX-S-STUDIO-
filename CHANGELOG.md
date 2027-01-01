@@ -198,3 +198,8 @@ v5 single-file stable reference. Preserved untouched.
 ## Engine v4 (2026-12-27)
 - Face/hands anatomy, shadow map, planar wet reflection, coat de-flare,
   alley reverb sound. Demo v4, 157 tests OK. See DEVELOPMENT_LOG.md.
+
+## 2027-01-02 completion batch
+- Windows installer/package 0.3.0, editor templates/timeline/undo.
+- Authenticated Blender IPC, render cache fingerprint/cancel/progress.
+- Android HTTPS-default security, timeline/workflow, APK rebuilt.

@@ -50,6 +50,10 @@ import java.io.InputStream
  *
  * Auth: Authorization: Bearer <token> on EVERYTHING except
  * POST /v1/pair — health included. Errors are {error: "..."}.
+ * Transport: https by default; cleartext http only to a private
+ * LAN host after explicit per-origin opt-in (see ServerUrl). The
+ * token is never sent to a public cleartext host or to any origin
+ * other than the paired workstation.
  * Renders/exports are per-project on the server; renders() and
  * exports() here aggregate across projects for the tab UI.
  * All methods are blocking; call from a background thread.
@@ -64,7 +68,11 @@ interface XsxApi {
     fun project(id: String): ProjectDetail
     fun pull(id: String, sinceRevision: Long): SyncResult
     /** Draft edits go as patch ops when present (the server applies
-     *  and re-hashes); with no edits the manifest itself is PUT. */
+     *  and re-hashes); with no edits — or with phone-local shot
+     *  add/delete edits, which have no patch op — the edited
+     *  manifest itself is PUT (content_hash stripped, server
+     *  recomputes). Either way a stale base revision is a 409
+     *  conflict, never a silent overwrite. */
     fun push(id: String, baseRevision: Long, manifest: JSONObject,
              edits: List<Edit>): SyncResult
     fun assets(projectId: String): List<JSONObject>
@@ -80,9 +88,12 @@ interface XsxApi {
     fun exports(projectId: String): List<ExportItem>
     fun exports(): List<ExportItem>
     /** PNG frames from the project's exports list (fps from manifest). */
-    fun exportFrames(projectId: String): Pair<Double, List<String>>
-    fun previewFrames(projectId: String): Pair<Double, List<String>>
-    fun download(path: String, dest: File)
+    fun exportFrames(projectId: String): Pair<Double, List<FrameRef>>
+    fun previewFrames(projectId: String): Pair<Double, List<FrameRef>>
+    /** Download to [dest]; verifies the X-Sha256 header and, when
+     *  given, [expectedSha256]. A mismatch deletes the file and
+     *  throws — a corrupt download is never kept. */
+    fun download(path: String, dest: File, expectedSha256: String? = null)
     fun openStream(path: String): InputStream
     fun absolute(path: String): String
 }

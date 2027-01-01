@@ -10,9 +10,12 @@ import org.json.JSONObject
  * (_apply_op in platform/sync/xsx_sync/server.py) so the draft the
  * user sees offline is what the server will produce on Sync.
  * Draft shape stored by CacheStore:
- * {projectId, baseRevision, manifest, edits:[server ops], savedAt}
+ * {projectId, baseRevision, manifest, edits:[ops], savedAt}
+ * Most ops are server patch ops. shot.add / shot.delete are
+ * phone-local (no server patch op): they are applied here and the
+ * draft syncs by manifest PUT under the same conflict rule.
  * The workstation remains the authority for heavy data (.blend,
- * rigs, simulations); the phone only edits timing/status.
+ * rigs, simulations); the phone only edits timing/status/shots.
  */
 object DraftEditor {
 
@@ -35,6 +38,8 @@ object DraftEditor {
             "status.set" -> applyStatusSet(project, f)
             "timeline.set" -> applyTimelineSet(project, f)
             "project.rename" -> project.put("name", f.optString("name"))
+            "shot.add" -> applyShotAdd(project, f)
+            "shot.delete" -> applyShotDelete(project, f)
         }
         val edits = draft.optJSONArray("edits") ?: JSONArray()
             .also { draft.put("edits", it) }
@@ -109,6 +114,36 @@ object DraftEditor {
         }
     }
 
+    /** Phone-local shot.add: append, keep shots sorted by start.
+     *  Duplicate ids are ignored (UI validates first). */
+    private fun applyShotAdd(project: JSONObject, f: JSONObject) {
+        val shot = f.optJSONObject("shot") ?: return
+        val id = shot.optString("id")
+        if (id.isBlank()) return
+        val director = project.optJSONObject("director") ?: JSONObject()
+            .also { project.put("director", it) }
+        val existing = director.optJSONArray("shots") ?: JSONArray()
+        val kept = (0 until existing.length())
+            .mapNotNull { existing.optJSONObject(it) }
+        if (kept.any { it.optString("id") == id }) return
+        val all = (kept + JSONObject(shot.toString()))
+            .sortedBy { it.optDouble("start", 0.0) }
+        director.put("shots", JSONArray(all))
+    }
+
+    /** Phone-local shot.delete: drop the shot and its status. */
+    private fun applyShotDelete(project: JSONObject, f: JSONObject) {
+        val id = f.optString("shot_id")
+        val director = project.optJSONObject("director") ?: return
+        val existing = director.optJSONArray("shots") ?: return
+        val kept = (0 until existing.length())
+            .mapNotNull { existing.optJSONObject(it) }
+            .filter { it.optString("id") != id }
+        director.put("shots", JSONArray(kept))
+        project.optJSONObject("metadata")
+            ?.optJSONObject("shot_status")?.remove(id)
+    }
+
     /** Server: metadata.status, or metadata.shot_status[shot_id]. */
     private fun applyStatusSet(project: JSONObject, f: JSONObject) {
         val metadata = project.optJSONObject("metadata") ?: JSONObject()
@@ -161,5 +196,39 @@ object DraftEditor {
         }
         return out.sortedWith(
             compareBy({ it.motion }, { it.channel }, { it.time }))
+    }
+
+    /** Motion names available for adding a keyframe (the phone
+     *  cannot create a motion; that is workstation authoring). */
+    fun motionNames(project: JSONObject): List<String> {
+        val motions = project.optJSONArray("motions") ?: return emptyList()
+        return (0 until motions.length()).mapNotNull { i ->
+            motions.optJSONObject(i)?.optString("name")
+                ?.takeIf { it.isNotBlank() }
+        }
+    }
+
+    /** Existing channels of one motion (a new channel name may
+     *  also be typed; keyframe.set creates the track). */
+    fun channels(project: JSONObject, motionName: String): List<String> {
+        val tracks = motion(project, motionName)
+            ?.optJSONObject("tracks") ?: return emptyList()
+        val out = mutableListOf<String>()
+        val keys = tracks.keys()
+        while (keys.hasNext()) out.add(keys.next())
+        return out.sorted()
+    }
+
+    /** Keys in one track; the server refuses to empty a track, so
+     *  the UI blocks deleting the last key. */
+    fun trackKeyCount(project: JSONObject, motionName: String,
+                      channel: String): Int =
+        motion(project, motionName)?.optJSONObject("tracks")
+            ?.optJSONArray(channel)?.length() ?: 0
+
+    fun shots(project: JSONObject): List<JSONObject> {
+        val arr = project.optJSONObject("director")
+            ?.optJSONArray("shots") ?: return emptyList()
+        return (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }
     }
 }

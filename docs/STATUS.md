@@ -151,3 +151,6 @@ audio listening check; nothing becomes `APPROVED` by passing.
 - Tag only owner-approved milestones. No tag, no approval claim.
 - Regenerate `docs/ASSET-MANIFEST.md` after any tracked source change,
   using the command recorded in that file.
+
+## Current completion status (2027-01-02)
+IMPLEMENTED/TESTED locally: desktop editor/packaging simulation, Blender IPC, Android security/workflow code, render cache. NOT TESTED: Windows install/launch, Android device run, owner GUI verdict. PARTIAL: physics/VFX/audio, real 3D via Blender window sync. See REPORT §20.

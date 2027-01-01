@@ -174,8 +174,24 @@ class XSXObjectProps(PropertyGroup):
     asset_id: StringProperty(name="Asset ID")
 
 
+class XSXWindowProps(PropertyGroup):
+    """Desktop-link display state.  Lives on the WindowManager, which
+    Blender does not save into .blend files -- the IPC session token
+    must never be persisted, so it is not a property at all (it stays
+    in server memory + the owner-only session file)."""
+    ipc_running: BoolProperty(name="Desktop Link Running", default=False)
+    ipc_host: StringProperty(name="Host", default="")
+    ipc_port: IntProperty(name="Port", default=0)
+    ipc_session_path: StringProperty(name="Session File", subtype='FILE_PATH')
+    ipc_status: StringProperty(name="Status", default="stopped")
+    ipc_last_command: StringProperty(name="Last Command", default="")
+    ipc_last_error: StringProperty(name="Last Error", default="")
+    desktop_sync_hash: StringProperty(name="Sync Hash", default="")
+    recovery_status: StringProperty(name="Recovery", default="not checked")
+
+
 CLASSES = (XSXAssetItem, XSXShotItem, XSXRenderJob, XSXSceneProps,
-           XSXObjectProps)
+           XSXObjectProps, XSXWindowProps)
 
 
 def register():
@@ -183,9 +199,11 @@ def register():
         bpy.utils.register_class(cls)
     bpy.types.Scene.xsx = PointerProperty(type=XSXSceneProps)
     bpy.types.Object.xsx = PointerProperty(type=XSXObjectProps)
+    bpy.types.WindowManager.xsx = PointerProperty(type=XSXWindowProps)
 
 
 def unregister():
+    del bpy.types.WindowManager.xsx
     del bpy.types.Scene.xsx
     del bpy.types.Object.xsx
     for cls in reversed(CLASSES):

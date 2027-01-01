@@ -215,9 +215,22 @@ class XSX_PT_rig(_Base):
         layout.prop(props, "ik_arm_r")
         layout.prop(props, "ik_leg_l")
         layout.prop(props, "ik_leg_r")
+        for limb, label in (('ARM_L', "Arm L"), ('ARM_R', "Arm R"),
+                            ('LEG_L', "Leg L"), ('LEG_R', "Leg R")):
+            row = layout.row(align=True)
+            row.label(text=label)
+            fk = row.operator("xsx.ik_fk_switch", text="FK")
+            fk.limb, fk.ik_amount = limb, 0.0
+            ik = row.operator("xsx.ik_fk_switch", text="IK")
+            ik.limb, ik.ik_amount = limb, 1.0
         row = layout.row(align=True)
         row.prop(props, "foot_lock_l")
         row.prop(props, "foot_lock_r")
+        row = layout.row(align=True)
+        lock_l = row.operator("xsx.foot_lock", text="Lock Foot L")
+        lock_l.side, lock_l.enabled = 'L', 1.0
+        lock_r = row.operator("xsx.foot_lock", text="Lock Foot R")
+        lock_r.side, lock_r.enabled = 'R', 1.0
         layout.prop(props, "finger_curl_l")
         layout.prop(props, "finger_curl_r")
         row = layout.row(align=True)
@@ -346,10 +359,77 @@ class XSX_PT_render(_Base):
         row = layout.row(align=True)
         row.operator("xsx.run_render_job", text="Run Job (resume)")
         row.operator("xsx.run_render_queue", text="Run Queue")
+        layout.operator("xsx.render_cancel",
+                        text="Cancel Desktop/IPC Render")
         layout.prop(props, "export_path")
         layout.operator("xsx.export_mp4", text="Export MP4 + Verify")
         layout.label(text="Export: %s" % props.export_status)
         layout.label(text="Last render: %s" % props.last_render_summary)
+
+
+class XSX_PT_mesh(_Base):
+    bl_label = "Mesh Authoring"
+    bl_idname = "XSX_PT_mesh"
+
+    def draw(self, context):
+        layout = self.layout
+        layout.menu("XSX_MT_templates", text="Add Template", icon='ADD')
+        row = layout.row(align=True)
+        row.operator("xsx.template_character", text="Template Character")
+        row.operator("xsx.import_asset", text="Import")
+        row = layout.row(align=True)
+        row.operator("xsx.lathe_profile", text="Lathe Profile")
+        row.operator("xsx.curve_to_mesh", text="Curve to Mesh")
+        layout.label(text="Modifiers")
+        row = layout.row(align=True)
+        row.operator("xsx.add_modifier", text="Subdiv").kind = 'SUBSURF'
+        row.operator("xsx.add_modifier", text="Bevel").kind = 'BEVEL'
+        row.operator("xsx.add_modifier", text="Solidify").kind = 'SOLIDIFY'
+        row = layout.row(align=True)
+        row.operator("xsx.add_modifier", text="Displace").kind = 'DISPLACE'
+        row.operator("xsx.apply_modifier", text="Apply Last")
+        obj = context.view_layer.objects.active
+        if obj is not None and obj.type == 'MESH':
+            layout.label(text="%s: %d verts, %d groups, %d modifiers" % (
+                obj.name, len(obj.data.vertices),
+                len(obj.vertex_groups), len(obj.modifiers)))
+            layout.operator("xsx.add_shape_key")
+
+
+class XSX_PT_desktop(_Base):
+    bl_label = "Desktop Link (IPC)"
+    bl_idname = "XSX_PT_desktop"
+
+    def draw(self, context):
+        layout = self.layout
+        props = context.window_manager.xsx
+        layout.label(text=props.ipc_status,
+                     icon='LINKED' if props.ipc_running else 'UNLINKED')
+        row = layout.row(align=True)
+        if props.ipc_running:
+            row.operator("xsx.ipc_stop", text="Stop")
+            row.operator("xsx.ipc_rotate_token", text="Rotate Token")
+        else:
+            row.operator("xsx.ipc_start", text="Start Desktop Link")
+        row.operator("xsx.ipc_refresh_status", text="Refresh")
+        if props.ipc_running:
+            layout.label(text="Loopback only, token auth required")
+            layout.prop(props, "ipc_session_path", text="Session File")
+        if props.ipc_last_command:
+            layout.label(text="Last command: %s" % props.ipc_last_command)
+        if props.ipc_last_error:
+            layout.label(text="Last error: %s" % props.ipc_last_error[:64])
+        layout.separator()
+        layout.operator("xsx.desktop_sync_snapshot",
+                        text="Snapshot Sync State")
+        if props.desktop_sync_hash:
+            layout.label(text="Sync hash: %s…" % props.desktop_sync_hash[:16])
+        row = layout.row(align=True)
+        row.operator("xsx.render_cancel", text="Cancel Render")
+        row.operator("xsx.recovery_check", text="Check Recovery")
+        layout.label(text="Recovery: %s" % props.recovery_status[:64])
+        layout.operator("xsx.recovery_restore",
+                        text="Restore Latest Recovery File")
 
 
 class XSX_PT_properties(_Base):
@@ -432,7 +512,8 @@ CLASSES = (XSX_UL_assets, XSX_UL_shots, XSX_UL_jobs, XSX_MT_templates,
            XSX_MT_materials, XSX_MT_lighting, XSX_PT_project, XSX_PT_assets,
            XSX_PT_hierarchy, XSX_PT_viewport, XSX_PT_timeline, XSX_PT_clips,
            XSX_PT_rig, XSX_PT_camera, XSX_PT_material_lighting,
-           XSX_PT_code, XSX_PT_render, XSX_PT_properties,
+           XSX_PT_code, XSX_PT_render, XSX_PT_mesh, XSX_PT_desktop,
+           XSX_PT_properties,
            XSX_PT_timeline_editor, XSX_PT_graph_editor, XSX_PT_nla_editor,
            XSX_PT_text_editor)
 

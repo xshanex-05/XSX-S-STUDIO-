@@ -74,6 +74,14 @@ CURATED_TESTS = [
     "tests.test_xsx_simulation_audio",
     "tests.test_xsx_solver_audio",
     "tests.test_xsx_remaining",
+    "tests.test_desktop_packaging",
+    "tests.test_desktop_editor",
+    "tests.test_blender_ipc",
+    "tests.test_blender_ipc_addon",
+    "tests.test_android_security",
+    "tests.test_android_workflow",
+    "tests.test_android_build",
+    "tests.test_render_cache_completion",
 ]
 
 NODE_SCRIPT = "part1/code/script.js"

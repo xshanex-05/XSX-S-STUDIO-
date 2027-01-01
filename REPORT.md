@@ -834,3 +834,28 @@ Partial (SPH-lite/smoke preview grade, axis-angle spin, WAV mix
 only). No merge/publish/approval. Token mode cannot be selected/
 guaranteed by agent; Additional-only scope followed, no weekly
 video work.
+
+## 20. Full-scale completion batch (2027-01-02)
+Desktop packaging root bug fixed: installer copies xsx/, studio_addon/,
+platform/sync/, platform/desktop/ into install dir (clean-install test
+with spaces, no repo), dependency/Python/Blender detection, repair/
+uninstall preserving project data, PyInstaller spec/build script
+(Blender separate dependency, not bundled). Windows package 0.3.0
+zip 532,558 B SHA256 8e1884b6...; Windows install/launch NOT TESTED
+(no Windows machine). Editor: 9 project templates, 2D shape/text/
+layer/transform, contextual editable properties, graphical timeline/
+graph keyframe edit, undo/redo persistence. Blender IPC: authenticated
+local RPC random session token (xsx/blender_ipc.py + addon desktop_ipc),
+selection/save/reload/render status/cancel/recovery, unauthenticated
+refused; real 3D viewport is Blender's own window synchronized, desktop
+canvas is not claimed as real 3D. Render cache fingerprint now includes
+revision/asset hashes/backend version/scene state; queue cancel/progress.
+Android: HTTPS default, cleartext explicit opt-in warning, token not sent
+insecure, backup disabled, timeline add/edit/delete, conflict/render/
+download; APK rebuilt 5,957,467 B SHA256 39690275..., signature verified,
+device run NOT TESTED. Tests: new desktop/blender-ipc/android/render
+suites pass; curated CI PASS 40 modules (local, not GitHub CI).
+Full discovery not re-run this batch. Token mode cannot be selected/
+guaranteed by agent; Additional-only scope, no Weekly video work.
+No merge/deploy/publish/approval. Gate blockers: Windows hardware,
+Android device, owner/GPTWeb GUI verdict, GitHub Actions permission.

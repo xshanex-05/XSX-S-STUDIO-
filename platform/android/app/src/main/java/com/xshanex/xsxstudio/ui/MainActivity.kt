@@ -5,7 +5,11 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.text.InputType
 import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.RadioButton
+import android.widget.RadioGroup
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
@@ -14,9 +18,14 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.xshanex.xsxstudio.R
+import com.xshanex.xsxstudio.net.ApiException
 import com.xshanex.xsxstudio.net.ExportItem
 import com.xshanex.xsxstudio.net.ProjectSummary
 import com.xshanex.xsxstudio.net.RenderJob
+import com.xshanex.xsxstudio.net.ServerUrl
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -40,7 +49,8 @@ class MainActivity : AppCompatActivity() {
         status.text = "Downloading ${item.name}…"
         io({
             val tmp = File(cacheDir, "export-download")
-            api.download(item.downloadPath, tmp)
+            // sha256 verified inside download(); mismatch discards.
+            api.download(item.downloadPath, tmp, item.sha256)
             contentResolver.openOutputStream(uri)?.use { out ->
                 tmp.inputStream().use { it.copyTo(out) }
             } ?: throw IllegalStateException("Could not open destination")
@@ -90,7 +100,14 @@ class MainActivity : AppCompatActivity() {
         }
         if (tab == "more") { showMore(); return }
         if (!silent) status.text = "Loading…"
-        val api = app.api() ?: return
+        val api = app.api() ?: run {
+            // Expired/revoked pairing: cache + drafts stay readable.
+            if (loadCache()) status.text =
+                "Pairing expired or revoked — showing cached data. " +
+                    "Disconnect in More, then pair again."
+            else showOfflineEmpty()
+            return
+        }
         io({
             when (tab) {
                 "renders" -> { val r = api.renders()
@@ -117,16 +134,58 @@ class MainActivity : AppCompatActivity() {
             status.text = workstationLine()
             schedulePoll()
         }, onErr = { err ->
-            // Offline: fall back to cache, say so plainly.
-            if (loadCache()) status.text = getString(R.string.offline)
-            else status.text = "Could not reach workstation: ${err.message}"
+            when {
+                err is ApiException && err.status == 401 -> {
+                    // Token expired/revoked server-side.
+                    if (loadCache()) status.text =
+                        "Pairing expired or revoked on the workstation " +
+                            "— showing cached data. Pair again from More."
+                    else showOfflineEmpty(
+                        "Pairing expired or revoked. Pair again from More.")
+                }
+                // Offline: fall back to cache, say so plainly.
+                loadCache() -> status.text = getString(R.string.offline)
+                else -> {
+                    showOfflineEmpty()
+                    status.text =
+                        "Could not reach workstation: ${err.message}"
+                }
+            }
         })
     }
 
     private fun workstationLine(): String {
         val ws = app.secure.workstationName() ?: app.secure.serverUrl() ?: ""
         val drafts = app.cache.draftProjectIds().size
-        return ws + if (drafts > 0) " · $drafts unsynced draft(s)" else ""
+        val transport = when {
+            app.secure.serverUrl()?.let { ServerUrl.isCleartext(it) } == true ->
+                " · cleartext LAN (opted in)"
+            ws.isNotBlank() -> " · https"
+            else -> ""
+        }
+        return ws + transport +
+            if (drafts > 0) " · $drafts unsynced draft(s)" else ""
+    }
+
+    /** Offline with nothing cached: still show the workflow and
+     *  its limits instead of a blank screen. */
+    private fun showOfflineEmpty(note: String =
+            "No cached data yet. Connect to the workstation once; " +
+                "projects, previews and drafts then work offline.") {
+        status.text = note
+        adapter.submit(when (tab) {
+            "renders" -> listOf(Row("No cached renders",
+                "Render jobs need the workstation; finished previews " +
+                    "cache for offline replay.", ""))
+            "exports" -> listOf(Row("No cached exports",
+                "Downloads need the workstation unless already saved " +
+                    "to this phone.", ""))
+            else -> listOf(
+                Row("＋ New Project",
+                    "Needs the workstation connection (2D / 3D / Hybrid)",
+                    "CREATE", "__new__"),
+                Row("No cached projects", note, ""))
+        })
     }
 
     private fun loadCache(): Boolean {
@@ -157,17 +216,72 @@ class MainActivity : AppCompatActivity() {
             p.id)
     }.ifEmpty { listOf(Row("No projects yet", "Create one on the workstation, then pull to refresh here.", "")) })
 
+    /** New 2D / 3D / Hybrid project on the workstation (the server
+     *  creates the manifest; creation needs the connection — there
+     *  is no offline create, see Limits). */
     private fun newProjectDialog() {
-        val input = EditText(this).apply { hint = "Project name" }
-        AlertDialog.Builder(this).setTitle("New Project").setView(input)
-            .setItems(arrayOf("2D / Motion Graphics", "3D Animation", "Hybrid")) { _, which ->
-                val name = input.text.toString().ifBlank { "Untitled Animation" }
-                val dim = arrayOf("2d", "3d", "hybrid")[which]
-                val api = app.api() ?: return@setItems
-                status.text = "Creating $name…"
-                io({ api.createProject(name, dim) }, onOk = { detail ->
-                    status.text = "Created $name"; tab = "projects"; refresh()
+        val pad = (20 * resources.displayMetrics.density).toInt()
+        val nameInput = EditText(this).apply { hint = "Project name" }
+        val dims = RadioGroup(this).apply {
+            orientation = RadioGroup.VERTICAL
+            listOf("2D / Motion Graphics" to "2d",
+                "3D Animation" to "3d",
+                "Hybrid (2D + 3D)" to "hybrid").forEach { (label, value) ->
+                addView(RadioButton(this@MainActivity).apply {
+                    id = android.view.View.generateViewId()
+                    text = label; tag = value
+                    minHeight = (48 * resources.displayMetrics.density).toInt()
                 })
+            }
+            check(getChildAt(1).id)
+        }
+        val fpsInput = EditText(this).apply {
+            hint = "FPS (e.g. 24)"; setText("24")
+            inputType = InputType.TYPE_CLASS_NUMBER or
+                InputType.TYPE_NUMBER_FLAG_DECIMAL
+        }
+        val durationInput = EditText(this).apply {
+            hint = "Duration seconds (e.g. 4)"; setText("4")
+            inputType = fpsInput.inputType
+        }
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(pad, pad / 2, pad, 0)
+            addView(nameInput); addView(dims)
+            addView(fpsInput); addView(durationInput)
+        }
+        AlertDialog.Builder(this).setTitle("New Project").setView(box)
+            .setPositiveButton("Create") { _, _ ->
+                val name = nameInput.text.toString().trim()
+                    .ifBlank { "Untitled Animation" }
+                val dim = (dims.findViewById<RadioButton>(
+                    dims.checkedRadioButtonId)?.tag as? String) ?: "3d"
+                val fps = fpsInput.text.toString().toDoubleOrNull()
+                val duration = durationInput.text.toString().toDoubleOrNull()
+                if (fps == null || fps <= 0 || fps > 240 ||
+                    duration == null || duration <= 0 || duration > 3600) {
+                    toast("Enter fps (0–240) and duration (0–3600s).")
+                    return@setPositiveButton
+                }
+                val api = app.api() ?: run {
+                    toast("Not connected — creating a project needs " +
+                        "the workstation. Drafts still work offline.")
+                    return@setPositiveButton
+                }
+                status.text = "Creating $name…"
+                io({ api.createProject(name, dim, fps, duration) },
+                    onOk = { detail ->
+                        status.text = "Created $name"
+                        tab = "projects"
+                        startActivity(Intent(this, ProjectActivity::class.java)
+                            .putExtra(ProjectActivity.EXTRA_ID,
+                                detail.summary.id)
+                            .putExtra(ProjectActivity.EXTRA_NAME, name)
+                            .putExtra(ProjectActivity.EXTRA_REVISION,
+                                detail.summary.revision))
+                    },
+                    onErr = { status.text =
+                        "Create failed (offline?): ${it.message}" })
             }.setNegativeButton("Cancel", null).show()
     }
     private fun showRenders() = adapter.submit(renders.map { j ->
@@ -187,10 +301,28 @@ class MainActivity : AppCompatActivity() {
 
     private fun showMore() {
         status.text = workstationLine()
+        val url = app.secure.serverUrl() ?: "not paired"
+        val transport = when {
+            ServerUrl.isCleartext(url) ->
+                "cleartext http on your LAN (explicitly opted in)"
+            url.startsWith("https://") -> "https"
+            else -> url
+        }
+        val expiry = app.secure.expiresAt().let { exp ->
+            if (exp <= 0) "expiry unknown on this phone (pasted token); " +
+                "the workstation still enforces it"
+            else "token expires " + SimpleDateFormat(
+                "yyyy-MM-dd HH:mm", Locale.US).format(Date(exp * 1000))
+        }
         adapter.submit(listOf(
+            Row("Connection", "$url · $transport\n$expiry\n" +
+                "Token encrypted in Android Keystore, never backed up.",
+                "", "connection"),
             Row("What this phone can and cannot do", "Heavy-work limits, honestly", "", "limits"),
             Row("Refresh", "Reload the current tab from the workstation", "", "refresh"),
-            Row("Disconnect this phone", "Forget the pairing token on this device", "", "disconnect"),
+            Row("Disconnect this phone",
+                "Revoke the token on the workstation, then delete it " +
+                    "and its Keystore key from this phone", "", "disconnect"),
         ))
     }
 
@@ -225,15 +357,33 @@ class MainActivity : AppCompatActivity() {
                     }.show()
             }
             "more" -> when (row.key) {
+                "connection" -> toast(workstationLine())
                 "limits" -> startActivity(Intent(this, LimitsActivity::class.java))
                 "refresh" -> { tab = "projects"; refresh() }
                 "disconnect" -> AlertDialog.Builder(this)
                     .setTitle("Disconnect this phone?")
-                    .setMessage("The pairing token is revoked on the workstation and deleted from this phone. Drafts stay until you sync or discard them in each project.")
-                    .setPositiveButton("Disconnect") { _, _ ->
+                    .setMessage("The pairing token is revoked on the " +
+                        "workstation, then deleted from this phone " +
+                        "together with its Keystore key and any " +
+                        "cleartext opt-in. Drafts stay until you sync " +
+                        "or discard them in each project.")
+                    .setPositiveButton("Revoke and disconnect") { _, _ ->
                         val api = app.api()
-                        io({ runCatching { api?.revoke() } }, onOk = {
+                        io({
+                            // Revoke server-side first, while the
+                            // token still exists; report honestly
+                            // if that could not be confirmed.
+                            if (api == null) false
+                            else runCatching { api.revoke(); true }
+                                .getOrDefault(false)
+                        }, onOk = { revoked ->
                             app.secure.clear()
+                            if (!revoked) toast(
+                                "Removed from this phone, but revocation " +
+                                    "on the workstation was not confirmed " +
+                                    "(offline?). The token stays valid " +
+                                    "there until it expires or is revoked " +
+                                    "on the workstation.")
                             startActivity(Intent(this, ConnectActivity::class.java))
                             finish()
                         })

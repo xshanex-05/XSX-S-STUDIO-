@@ -452,6 +452,10 @@ class JobPlan:
     output_paths: dict[int, str] = field(default_factory=dict)
     ffmpeg: Optional[list[str]] = None
     warnings: tuple[str, ...] = ()
+    asset_hashes: dict[str, str] = field(default_factory=dict)
+    backend_version: str = "1"
+    scene_state_hash: str = ""
+    revision: int = 0
 
     def __post_init__(self) -> None:
         self.kind = choice(self.kind, "job kind",
@@ -474,8 +478,12 @@ class JobPlan:
         if frame not in self.frames:
             raise ValidationError(f"frame {frame} is not in this job plan")
         return content_hash({
-            "project_hash": self.project_hash, "frame": frame,
+            "project_hash": self.project_hash, "revision": self.revision,
+            "frame": frame, "time": frame / float(self.render_spec.get("fps", 24) or 24),
             "render": self.render_spec, "backend": self.backend,
+            "backend_version": self.backend_version,
+            "assets": self.asset_hashes,
+            "scene_state": self.scene_state_hash,
             "scene": self.scene_name})
 
     @property
@@ -556,7 +564,9 @@ class RenderQueue:
 
     def execute(self, provider: FrameProvider, *,
                 max_frames: Optional[int] = None,
-                continue_on_error: bool = False) -> dict[str, Any]:
+                continue_on_error: bool = False,
+                should_cancel: Optional[Callable[[], bool]] = None,
+                on_progress: Optional[Callable[[dict[str, Any]], None]] = None) -> dict[str, Any]:
         """Run queued jobs.  Returns a report with completed /
         skipped (cache) / failed / remaining frame lists per job.
         ``max_frames`` bounds this call (the resume mechanism)."""
@@ -574,6 +584,12 @@ class RenderQueue:
                           "remaining": []}
             records = self._state["jobs"].setdefault(plan.id, {})
             for frame in plan.frames:
+                if should_cancel and should_cancel():
+                    job_report["remaining"].extend(
+                        f for f in plan.frames if f not in job_report["completed"]
+                        and f not in job_report["skipped"] and f not in job_report["remaining"])
+                    job_report["cancelled"] = True
+                    break
                 relative = plan.output_paths.get(frame)
                 if not relative:
                     raise RenderError(
@@ -626,6 +642,11 @@ class RenderQueue:
                     "path": relative}
                 self._save_state()
                 job_report["completed"].append(frame)
+                if on_progress:
+                    done = len(job_report["completed"]) + len(job_report["skipped"])
+                    on_progress({"job": plan.id, "frame": frame, "done": done,
+                                 "total": len(plan.frames),
+                                 "fraction": done / len(plan.frames)})
             report["jobs"][plan.id] = job_report
         self._tally(report)
         return report

@@ -40,7 +40,8 @@
         android:hint="@string/token_hint">
       <com.google.android.material.textfield.TextInputEditText android:id="@+id/tokenInput"
           android:layout_width="match_parent" android:layout_height="wrap_content"
-          android:inputType="textPassword" android:minHeight="56dp"/>
+          android:inputType="textPassword" android:minHeight="56dp"
+          android:importantForAutofill="no"/>
     </com.google.android.material.textfield.TextInputLayout>
     <com.google.android.material.button.MaterialButton android:id="@+id/tokenButton"
         style="@style/Widget.MaterialComponents.Button.OutlinedButton"
@@ -52,6 +53,6 @@
         android:text="@string/limits"/>
     <TextView style="@style/XsxSub" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
-        android:text="Token is encrypted with an Android Keystore key and never backed up. Prefer https, or pair only on your own Wi-Fi."/>
+        android:text="HTTPS by default. Cleartext http works only on your own LAN after an explicit warning opt-in, and never to a public host. Token is encrypted with an Android Keystore key, expires, can be revoked, and is never backed up."/>
   </LinearLayout>
 </ScrollView>

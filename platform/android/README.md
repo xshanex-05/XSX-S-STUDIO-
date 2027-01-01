@@ -20,19 +20,27 @@ platform/android/
     XsxApp.kt
     net/XsxApi.kt        <- the ONLY contract surface (interface)
     net/HttpXsxApi.kt    <- HttpURLConnection implementation
+    net/ServerUrl.kt     <- transport gate (https default, LAN
+                            cleartext only after explicit opt-in)
     net/Models.kt        <- tolerant wire models
-    data/SecureStore.kt  <- Keystore AES-256-GCM token storage
-    data/CacheStore.kt   <- offline cache + unsaved drafts
+    data/SecureStore.kt  <- Keystore AES-256-GCM token storage,
+                            expiry, revocation wipe, opt-in store
+    data/CacheStore.kt   <- offline cache + unsaved drafts (atomic)
     data/DraftEditor.kt  <- applies phone edits to draft manifest
-    ui/ConnectActivity.kt  pairing code / token sign-in
-    ui/MainActivity.kt     Projects | Renders | Exports | More
-    ui/ProjectActivity.kt  inspect, scenes/characters/assets/shots,
-                           SAF import, render start, sync + conflict UI
-    ui/PreviewActivity.kt  frame-sequence player (cached, scrub)
-    ui/TimelineActivity.kt keyframe time/value edit (offline draft)
-    ui/StoryboardActivity.kt shots + status edit (offline draft)
-    ui/LimitsActivity.kt   heavy-limit disclosure
-  app/src/main/res/      layouts, theme, menu, icon
+    ui/ConnectActivity.kt  pairing code / token sign-in + warning
+    ui/MainActivity.kt     Projects (new 2D/3D/Hybrid) | Renders |
+                           Exports | More (connection, disconnect)
+    ui/ProjectActivity.kt  overview + rename/status/fps-duration,
+                           scenes/characters/assets/shots, SAF
+                           import + asset download, render range,
+                           sync + conflict UI
+    ui/PreviewActivity.kt  frame-sequence player (sha-keyed cache,
+                           scrub, offline replay)
+    ui/TimelineActivity.kt keyframe add/edit/delete (offline draft)
+    ui/StoryboardActivity.kt shot add/edit/delete + status (draft)
+    ui/LimitsActivity.kt   heavy-limit + transport disclosure
+  app/src/main/res/      layouts, theme, menu, icon, backup rules
+  scripts/build-apk-manual.py  no-Gradle debug APK build + verify
   preview/               design previews (NOT device screenshots)
 ```
 
@@ -45,7 +53,19 @@ Aligned 2027-01-01 to the real server
 (`platform/sync/xsx_sync/server.py` + `tests/test_xsx_sync.py`);
 this table is that contract, all endpoints under `/v1`. Base URL
 is the workstation address the user pairs with, e.g.
-`http://192.168.1.10:8765` (https preferred). Auth:
+`https://192.168.1.10:8765`. Transport: **https by default** (no
+scheme typed becomes https). Cleartext `http://` is allowed only
+to a private/loopback/link-local/`.local` host after the explicit
+warning opt-in for that exact origin (stored in SecureStore,
+removed on disconnect); cleartext to a public host is refused
+outright, so the pairing code/token are never sent unencrypted
+over the internet. Server-supplied absolute URLs must match the
+paired origin and redirects are not followed, so the token cannot
+be redirected to another host. The network security config
+permits cleartext at OS level only because Android cannot scope
+it dynamically per host; `net/ServerUrl.kt` + `HttpXsxApi` are
+the default-deny enforcement gate. Self-signed certs are not
+trusted. Auth:
 `Authorization: Bearer <token>` on **everything except
 `POST /v1/pair`** — health included. Errors are `{error: "..."}`.
 Timestamps (`updated_at`, `queued_at`, `expires_at`) are epoch
@@ -56,12 +76,12 @@ the Renders/Exports tabs aggregate across projects client-side.
 |---|---|---|---|
 | `POST /v1/pair` | `{code, client_id, device_name}` | `{token, client_id, expires_at}` | one-time code; `client_id` is the phone's stable id (SecureStore) |
 | `GET /v1/health` | — | `{ok, service, version, mode, manifest_version, client_id, projects}` | authenticated |
-| `POST /v1/auth/revoke` | `{}` | `{revoked}` | called on Disconnect (best-effort) |
+| `POST /v1/auth/revoke` | `{}` | `{revoked}` | Disconnect revokes first, then deletes token + Keystore key + opt-in locally; unconfirmed revocation is reported, not hidden |
 | `GET /v1/projects` | — | `{projects:[{id,name,dimension,revision,vector,updated_at,content_hash,status}]}` | |
-| `POST /v1/projects` | `{name, dimension?, fps?, duration?}` or `{id, manifest}` | `201 {id,revision,vector,updated_at,updated_by,manifest}` | client method exists; no create UI yet |
+| `POST /v1/projects` | `{name, dimension?, fps?, duration?}` or `{id, manifest}` | `201 {id,revision,vector,updated_at,updated_by,manifest}` | New Project UI: name, dimension 2d/3d/hybrid, fps, duration; needs connection |
 | `GET /v1/projects/{id}` | — | `{id,revision,vector,updated_at,updated_by,manifest}` | manifest = xsx-project `{format,version,content_hash,project:{…}}` |
 | `GET /v1/projects/{id}/sync?since=N` | — | `{id,revision,vector,up_to_date:true}` or project payload + `up_to_date:false` | pull |
-| `PUT /v1/projects/{id}/sync` | `{base_revision, manifest}` | project payload | manifest-only push (no draft edits) |
+| `PUT /v1/projects/{id}/sync` | `{base_revision, manifest}` | project payload | manifest push: no draft edits, or draft has phone-local shot add/delete; `content_hash` stripped, server recomputes |
 | `POST /v1/projects/{id}/patch` | `{base_revision, ops:[…]}` | project payload | draft edits; server applies + re-hashes |
 | `GET /v1/projects/{id}/assets` | — | `{assets:[manifest asset entries]}` | |
 | `PUT /v1/projects/{id}/assets/{path}?asset_id=&kind=` | raw bytes, `X-Sha256` header (required, verified) | `{path, sha256, size, revision?}` | import uses `assets/{sha8}-{name}` + `asset_id` registry entry (bumps revision) |
@@ -80,23 +100,42 @@ revision — client shows Keep-mine / Take-workstation /
 Decide-later, never silently overwrites.
 
 Patch ops the phone sends (server names/fields verbatim):
-`keyframe.set {motion,channel,time,value,interp}`,
-`keyframe.delete {motion,channel,time}` (moving a key =
-set-new then delete-old), `status.set {status, shot_id?}` with
-status ∈ draft/in_progress/review/approved/final/blocked/archived
-(stored in `metadata.status` / `metadata.shot_status`). The
-client model also carries `shot.update`, `timeline.set` and
-`project.rename` for completeness; no UI emits them yet. There
-is no note op on the server, so the old Add-note UI was removed;
+`keyframe.set {motion,channel,time,value,interp}` (add/edit;
+moving a key = set-new then delete-old),
+`keyframe.delete {motion,channel,time}` (last key of a track is
+blocked in UI, server rule), `shot.update {shot_id, fields}`
+(start/end/subject/purpose/scale/scene_id/camera_id),
+`status.set {status, shot_id?}` with status ∈
+draft/in_progress/review/approved/final/blocked/archived (stored
+in `metadata.status` / `metadata.shot_status`),
+`timeline.set {fps, duration}`, `project.rename {name}`. Shot
+add/delete have no server patch op: they are phone-local draft
+ops (`shot.add`/`shot.delete`, never sent to `/patch`) and sync
+by manifest PUT under the same base-revision conflict rule; the
+conflict dialog says Keep-mine then replaces workstation changes
+since the draft base. There is no note op on the server;
 pre-alignment drafts migrate (`shot.status` → `status.set`,
-keyframe index dropped, `note.add` dropped as unsyncable).
-Export frame preview = the PNG rows of that project's exports
-list; project preview = `/preview/frames`.
+keyframe index dropped, `note.add` and unknown ops dropped,
+never replayed). Export frame preview = the PNG rows of that
+project's exports list; project preview = `/preview/frames`.
+Downloads (exports, assets, frames) verify sha256 (header and/or
+listed value) and discard on mismatch.
 
-Offline behaviour: last good JSON is cached (`files/cache`), edits
-are drafts (`files/drafts`) written on every change and cleared
-only after a successful push or an explicit conflict choice.
-Preview frames cache under `cache/frames` and replay offline.
+Token lifecycle: pairing stores `expires_at`; an expired token
+reads as unpaired and its material + Keystore key are wiped
+(drafts/cache remain). A pasted token has unknown expiry locally;
+server 401 surfaces as re-pair. Backup and device-transfer
+extraction are disabled (`allowBackup=false`, backup/data-
+extraction rules), so reinstalling means pairing again.
+
+Offline behaviour: last good JSON is cached (`files/cache`,
+atomic writes), edits are drafts (`files/drafts`) written on
+every change and cleared only after a successful push or an
+explicit conflict choice. Preview frames cache under
+`cache/frames` keyed by frame sha256 (re-renders never replay
+stale) and replay offline with their fps. Creating projects,
+renders, imports and uncached downloads need the connection;
+the Limits screen says so.
 
 ## Build
 
@@ -110,6 +149,16 @@ echo "sdk.dir=$HOME/Android/Sdk" > local.properties
 ./gradlew :app:assembleDebug
 # APK: app/build/outputs/apk/debug/app-debug.apk
 ./gradlew :app:installDebug             # device/emulator attached
+```
+
+No-Gradle fallback (low-memory / no JDK network): the manual
+script resolves dependencies with curl, compiles with
+aapt2/kotlinc/d8, zipaligns, debug-signs and verifies with
+apksigner + aapt badging:
+
+```sh
+python3 scripts/build-apk-manual.py \
+  --output app/build/outputs/apk/debug/app-debug.apk
 ```
 
 minSdk 26, target/compileSdk 34, applicationId

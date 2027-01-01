@@ -20,14 +20,25 @@ class CacheStore(context: Context) {
 
     private fun safe(name: String) = name.replace(Regex("[^A-Za-z0-9._-]"), "_")
 
+    /** Write via temp file + rename so process death mid-write can
+     *  never leave a truncated cache/draft behind. */
+    private fun writeAtomic(dest: File, text: String) {
+        val tmp = File(dest.parentFile, dest.name + ".tmp")
+        tmp.writeText(text)
+        if (!tmp.renameTo(dest)) {
+            tmp.copyTo(dest, overwrite = true); tmp.delete()
+        }
+    }
+
     fun putCache(key: String, json: String) =
-        File(cacheDir, safe(key) + ".json").writeText(json)
+        writeAtomic(File(cacheDir, safe(key) + ".json"), json)
 
     fun getCache(key: String): String? =
         File(cacheDir, safe(key) + ".json").takeIf { it.exists() }?.readText()
 
     fun saveDraft(projectId: String, draft: JSONObject) =
-        File(draftDir, safe(projectId) + ".json").writeText(draft.toString())
+        writeAtomic(File(draftDir, safe(projectId) + ".json"),
+            draft.toString())
 
     fun draft(projectId: String): JSONObject? =
         File(draftDir, safe(projectId) + ".json").takeIf { it.exists() }
@@ -41,5 +52,7 @@ class CacheStore(context: Context) {
     }
 
     fun draftProjectIds(): List<String> =
-        draftDir.listFiles()?.map { it.nameWithoutExtension } ?: emptyList()
+        draftDir.listFiles()
+            ?.filter { it.name.endsWith(".json") }
+            ?.map { it.nameWithoutExtension } ?: emptyList()
 }

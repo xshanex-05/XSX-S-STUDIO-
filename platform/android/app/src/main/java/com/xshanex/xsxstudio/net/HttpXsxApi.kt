@@ -5,18 +5,34 @@ import org.json.JSONObject
 import java.io.File
 import java.io.InputStream
 import java.net.HttpURLConnection
+import java.net.URI
 import java.net.URL
 import java.net.URLEncoder
 import java.security.MessageDigest
 
 /** HttpURLConnection implementation of the /v1 contract in XsxApi.kt.
  *  [clientId] is this phone's stable id (server requires it at
- *  pairing and records it in the version vector). */
+ *  pairing and records it in the version vector).
+ *
+ *  Transport gate (ServerUrl): construction refuses a base URL that
+ *  is cleartext without [allowCleartext] opt-in, or cleartext to a
+ *  public host at all — so no code path can send the pairing code
+ *  or bearer token unencrypted by accident. Every request URL is
+ *  re-checked against the paired origin before the Authorization
+ *  header is attached, and redirects are not followed (a redirect
+ *  could carry the request to another origin). */
 class HttpXsxApi(
     private val baseUrl: String,
     private val clientId: String,
+    private val allowCleartext: Boolean = false,
     private val tokenProvider: () -> String?,
 ) : XsxApi {
+
+    init {
+        ServerUrl.refusal(baseUrl, allowCleartext)?.let {
+            throw ApiException(0, it)
+        }
+    }
 
     /** One path segment (URLEncoder is form encoding: fix + and *). */
     private fun enc(segment: String): String =
@@ -26,24 +42,58 @@ class HttpXsxApi(
         path.split('/').joinToString("/") { enc(it) }
     private fun projectPath(id: String) = "/v1/projects/" + enc(id)
 
-    override fun absolute(path: String): String =
-        if (path.startsWith("http")) path
-        else baseUrl.trimEnd('/') + "/" + path.trimStart('/')
+    /**
+     * Resolve [path] against the paired workstation. A server-
+     * supplied absolute URL is accepted only when it is the SAME
+     * origin as the paired base — anything else (other host, other
+     * scheme, protocol-relative) is refused, so download_path /
+     * preview paths can never exfiltrate the Authorization header.
+     */
+    override fun absolute(path: String): String {
+        if (path.startsWith("//"))
+            throw ApiException(0, "Refusing protocol-relative URL from server")
+        if (path.contains("://")) {
+            if (ServerUrl.origin(path) != ServerUrl.origin(baseUrl))
+                throw ApiException(0,
+                    "Refusing URL to a different origin than the " +
+                        "paired workstation")
+            return path
+        }
+        return baseUrl.trimEnd('/') + "/" + path.trimStart('/')
+    }
 
     private fun conn(path: String, method: String,
                      auth: Boolean = true): HttpURLConnection {
-        val c = URL(absolute(path)).openConnection() as HttpURLConnection
+        val url = absolute(path)
+        // Belt and braces: re-run the transport gate on the final
+        // URL before any credential is attached.
+        ServerUrl.refusal(url, allowCleartext)?.let {
+            throw ApiException(0, it)
+        }
+        val c = URL(url).openConnection() as HttpURLConnection
         c.requestMethod = method
+        c.instanceFollowRedirects = false
         c.connectTimeout = 10_000
         c.readTimeout = 60_000
         c.setRequestProperty("Accept", "application/json")
-        if (auth) tokenProvider()?.let {
-            c.setRequestProperty("Authorization", "Bearer $it") }
+        if (auth) tokenProvider()?.let { token ->
+            val uri = URI(url)
+            val secure = uri.scheme == "https" ||
+                (allowCleartext && uri.scheme == "http" &&
+                    ServerUrl.isPrivateHost(uri.host ?: ""))
+            if (!secure) throw ApiException(0,
+                "Refusing to send the pairing token over an " +
+                    "insecure connection")
+            c.setRequestProperty("Authorization", "Bearer $token")
+        }
         return c
     }
 
     private fun readJson(c: HttpURLConnection): Pair<Int, JSONObject> {
         val code = c.responseCode
+        if (code in 300..399) throw ApiException(code,
+            "Workstation redirected (HTTP $code); redirects are not " +
+                "followed. Pair with the final https:// address.")
         val stream = if (code in 200..299) c.inputStream else c.errorStream
         val text = stream?.bufferedReader()?.readText().orEmpty()
         val json = runCatching { JSONObject(text) }.getOrElse { JSONObject() }
@@ -106,9 +156,14 @@ class HttpXsxApi(
                       edits: List<Edit>): SyncResult {
         // Phone edits are server patch ops: the server applies them
         // to its manifest and re-hashes, so the phone never uploads
-        // a stale content_hash. A manifest-only push (no edits)
-        // PUTs the manifest verbatim.
-        val (path, method, body) = if (edits.isNotEmpty()) Triple(
+        // a stale content_hash. A manifest-only push (no edits), and
+        // a draft with phone-local shot add/delete edits (no server
+        // patch op exists for those; the draft manifest already has
+        // every edit applied), PUTs the manifest with content_hash
+        // stripped so the server recomputes it. Same base-revision
+        // rule either way: stale base -> 409 conflict.
+        val patchable = edits.isNotEmpty() && edits.none { it.isLocalOnly }
+        val (path, method, body) = if (patchable) Triple(
             projectPath(id) + "/patch", "POST",
             JSONObject().put("base_revision", baseRevision)
                 .put("ops", JSONArray().apply {
@@ -116,7 +171,8 @@ class HttpXsxApi(
         else Triple(
             projectPath(id) + "/sync", "PUT",
             JSONObject().put("base_revision", baseRevision)
-                .put("manifest", manifest))
+                .put("manifest", JSONObject(manifest.toString())
+                    .apply { remove("content_hash") }))
         val c = conn(path, method)
         c.doOutput = true
         c.setRequestProperty("Content-Type", "application/json; charset=utf-8")
@@ -216,24 +272,37 @@ class HttpXsxApi(
             }
 
     /** Export frame sequence = the PNG rows of the exports list. */
-    override fun exportFrames(projectId: String): Pair<Double, List<String>> {
+    override fun exportFrames(projectId: String): Pair<Double, List<FrameRef>> {
         val fps = runCatching { project(projectId).fps() }
             .getOrDefault(24.0)
-        val paths = exports(projectId).filter { it.isPng }
-            .sortedBy { it.path }.map { it.downloadPath }
-        return fps to paths
+        val frames = exports(projectId).filter { it.isPng }
+            .sortedBy { it.path }
+            .map { FrameRef(it.downloadPath, it.sha256) }
+        return fps to frames
     }
 
-    override fun previewFrames(projectId: String): Pair<Double, List<String>> {
+    override fun previewFrames(projectId: String): Pair<Double, List<FrameRef>> {
         val o = request(projectPath(projectId) + "/preview/frames")
-        val paths = o.optJSONArray("frames").toObjectList()
-            .map { it.optString("download_path") }
-            .filter { it.isNotBlank() }
-        return o.optDouble("fps", 24.0) to paths
+        val frames = o.optJSONArray("frames").toObjectList()
+            .map { FrameRef(it.optString("download_path"),
+                it.optString("sha256")) }
+            .filter { it.path.isNotBlank() }
+        return o.optDouble("fps", 24.0) to frames
     }
 
-    override fun download(path: String, dest: File) {
-        downloadWithSha(path, dest)
+    override fun download(path: String, dest: File,
+                          expectedSha256: String?) {
+        val headerSha = downloadWithSha(path, dest)
+        val expected = expectedSha256?.takeIf { it.isNotBlank() }
+            ?: headerSha
+        if (expected != null) {
+            val actual = sha256Hex(dest.readBytes())
+            if (!actual.equals(expected, ignoreCase = true)) {
+                dest.delete()
+                throw ApiException(0,
+                    "Download failed sha256 check; file discarded")
+            }
+        }
     }
 
     /** Downloads to [dest] via a .part file; returns the server's

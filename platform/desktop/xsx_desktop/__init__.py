@@ -1,2 +1,2 @@
-"""XSX Studio desktop."""
-__version__="0.2.0"
+"""XSX Studio desktop: editor GUI, controller, templates, installer."""
+__version__ = "0.3.0"

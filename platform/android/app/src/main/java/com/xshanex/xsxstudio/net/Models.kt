@@ -143,12 +143,25 @@ data class ExportItem(
     }
 }
 
+/** One preview/export frame: where to fetch it and the sha256 the
+ *  downloaded bytes must match ("" when the server did not say).
+ *  The sha keys the on-disk cache, so a re-rendered frame with the
+ *  same name is never replayed stale. */
+data class FrameRef(val path: String, val sha256: String = "")
+
 /** One lightweight phone edit = one server patch op, verbatim:
  *  POST /v1/projects/{id}/patch {base_revision, ops:[op, ...]}.
  *  Op names/fields are the server's (see _apply_op in server.py):
  *  keyframe.set/delete, shot.update, status.set, timeline.set,
- *  project.rename. There is no note op on the server. */
+ *  project.rename. There is no note op on the server.
+ *
+ *  shot.add / shot.delete are phone-local draft ops: the server has
+ *  no such patch op, so a draft containing one syncs by PUTting the
+ *  whole edited manifest (content_hash stripped; the server
+ *  recomputes it) under the same base-revision conflict rule.
+ *  They are never sent to /patch. */
 data class Edit(val op: String, val fields: JSONObject) {
+    val isLocalOnly: Boolean get() = op in LOCAL_ONLY_OPS
     fun toJson(): JSONObject = JSONObject(fields.toString()).put("op", op)
     companion object {
         /** Server statuses for status.set (project or per-shot). */
@@ -181,12 +194,28 @@ data class Edit(val op: String, val fields: JSONObject) {
         fun projectRename(name: String) = Edit("project.rename",
             JSONObject().put("name", name))
 
+        /** Phone-local: append a shot to director.shots in the draft. */
+        fun shotAdd(shot: JSONObject) = Edit("shot.add",
+            JSONObject().put("shot", JSONObject(shot.toString())))
+        /** Phone-local: remove a shot (and its status) from the draft. */
+        fun shotDelete(shotId: String) = Edit("shot.delete",
+            JSONObject().put("shot_id", shotId))
+
+        val LOCAL_ONLY_OPS = setOf("shot.add", "shot.delete")
+        /** Every op a stored draft may legitimately contain. */
+        val KNOWN_OPS = setOf("keyframe.set", "keyframe.delete",
+            "shot.update", "status.set", "timeline.set",
+            "project.rename") + LOCAL_ONLY_OPS
+
         /** Parse one stored op; migrates pre-alignment drafts
          *  ({type, payload} with shot.status / keyframe.set) and
          *  drops note.add, which the server never accepted. */
         fun fromJson(o: JSONObject): Edit? {
             val op = o.optString("op")
             if (op.isNotBlank()) {
+                // Unknown op (newer app / corrupt draft): never replay
+                // it at the server patch endpoint.
+                if (op !in KNOWN_OPS) return null
                 val fields = JSONObject(o.toString()).apply { remove("op") }
                 return Edit(op, fields)
             }

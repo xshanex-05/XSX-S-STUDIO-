@@ -1,109 +1,1027 @@
-"""XSX Studio native desktop frontend (Tkinter, packaged for Windows)."""
+"""XSX Studio native desktop frontend (Tkinter, packaged for Windows).
+
+Project home (nine templates + recent) and the editor: hierarchy,
+viewport with click-select/drag for 2D elements, contextual editable
+properties, graphical timeline and graph editor with draggable
+keyframes, code editor, render queue.  All state changes go through
+StudioController, so every GUI action is undoable and headless
+tests cover the same code paths.
+"""
 from __future__ import annotations
-import json, tkinter as tk
-from tkinter import filedialog, messagebox, simpledialog, ttk
-from .controller import StudioController
+
+import tkinter as tk
+from tkinter import colorchooser, filedialog, messagebox, simpledialog, ttk
+
+from .controller import INTERPOLATIONS, SHAPE_KINDS, StudioController
+
+BG = "#141824"
+PANEL = "#1c2233"
+ACCENT = "#2a3350"
+TEXT = "#e8eefc"
+MUTED = "#9fd8ff"
+
+
+def _hex(fill):
+    return "#%02x%02x%02x" % tuple(
+        int(max(0, min(1, c)) * 255) for c in fill)
+
 
 class StudioApp(tk.Tk):
-    def __init__(self):
-        super().__init__(); self.title("XSX Studio"); self.geometry("1280x800"); self.configure(bg="#141824")
-        self.c=StudioController(); self._build(); self.new_project("2d_motion_graphics")
+    def __init__(self, controller=None):
+        super().__init__()
+        self.title("XSX Studio")
+        self.geometry("1400x900")
+        self.configure(bg=BG)
+        self.c = controller or StudioController()
+        self.selected_key = None      # (motion, channel, time)
+        self._drag = None             # viewport drag state
+        self._key_drag = None         # timeline/graph key drag state
+        self._timeline_geom = {}
+        self._graph_geom = {}
+        self._prop_widgets = {}
+        self._build()
+        self.bind_all("<Control-z>", lambda _e: self.undo())
+        self.bind_all("<Control-y>", lambda _e: self.redo())
+        self.bind_all("<Control-s>", lambda _e: self.save())
+        self.bind_all("<Delete>", self._on_delete_key)
+        self.show_home()
+
+    # ------------------------------------------------------------ build
+    def _button(self, parent, text, command, **kwargs):
+        return tk.Button(parent, text=text, command=command, bg=ACCENT,
+                         fg="white", relief="flat", padx=10, pady=6,
+                         activebackground="#3a4670", **kwargs)
+
+    def _build(self):
+        style = ttk.Style(self)
+        style.theme_use("clam")
+        style.configure("Treeview", background=PANEL, fieldbackground=PANEL,
+                        foreground=TEXT, borderwidth=0)
+        style.map("Treeview", background=[("selected", "#35507e")])
+        bar = tk.Frame(self, bg=PANEL)
+        bar.pack(fill="x")
+        self.undo_btn = None
+        for label, cmd in [("Home", self.show_home),
+                           ("Open", self.open), ("Save", self.save),
+                           ("Save As", self.save_as),
+                           ("Undo", self.undo), ("Redo", self.redo),
+                           ("Import Asset", self.import_asset),
+                           ("Render", self.render),
+                           ("Blender", self.blender)]:
+            btn = self._button(bar, label, cmd)
+            btn.pack(side="left", padx=3, pady=4)
+            if label == "Undo":
+                self.undo_btn = btn
+            if label == "Redo":
+                self.redo_btn = btn
+        self.status = tk.Label(bar, text="", bg=PANEL, fg=MUTED)
+        self.status.pack(side="right", padx=8)
+        self.home = tk.Frame(self, bg=BG)
+        self.editor = tk.Frame(self, bg=BG)
+        self._build_home()
+        self._build_editor()
+
+    def _build_home(self):
+        tk.Label(self.home, text="XSX Studio", font=("Segoe UI", 28, "bold"),
+                 fg="white", bg=BG).pack(anchor="w", padx=24, pady=(20, 2))
+        tk.Label(self.home, text="New project from a template, or reopen "
+                 "a recent project. One studio: 2D, 3D and hybrid.",
+                 fg=MUTED, bg=BG).pack(anchor="w", padx=24, pady=(0, 14))
+        grid = tk.Frame(self.home, bg=BG)
+        grid.pack(fill="x", padx=24)
+        self.template_buttons = {}
+        for index, template in enumerate(self.c.templates()):
+            card = tk.Frame(grid, bg=PANEL, padx=12, pady=10)
+            card.grid(row=index // 3, column=index % 3, sticky="nsew",
+                      padx=6, pady=6)
+            grid.columnconfigure(index % 3, weight=1)
+            tk.Label(card, text=template["title"],
+                     font=("Segoe UI", 13, "bold"), fg="white",
+                     bg=PANEL).pack(anchor="w")
+            tk.Label(card, text=f"{template['dimension']}  ·  "
+                     f"{template['description']}", fg=MUTED, bg=PANEL,
+                     wraplength=340, justify="left").pack(anchor="w",
+                                                          pady=4)
+            btn = self._button(
+                card, "Create",
+                lambda tid=template["id"]: self.open_template(tid))
+            btn.pack(anchor="w", pady=(4, 0))
+            self.template_buttons[template["id"]] = btn
+        tk.Label(self.home, text="Recent projects", fg="white", bg=BG,
+                 font=("Segoe UI", 13, "bold")).pack(anchor="w", padx=24,
+                                                     pady=(16, 4))
+        self.recent_list = tk.Listbox(self.home, height=6, bg=PANEL,
+                                      fg=TEXT, relief="flat")
+        self.recent_list.pack(fill="x", padx=24)
+        self.recent_list.bind("<Double-Button-1>", self._open_recent)
+        row = tk.Frame(self.home, bg=BG)
+        row.pack(anchor="w", padx=24, pady=10)
+        self._button(row, "Open selected", self._open_recent).pack(
+            side="left", padx=(0, 6))
+        self._button(row, "Open project folder…", self.open).pack(
+            side="left")
+
+    def _build_editor(self):
+        main = tk.PanedWindow(self.editor, orient="horizontal", bg=BG)
+        main.pack(fill="both", expand=True)
+        self.main = main
+        left = tk.Frame(main, bg=PANEL, width=250)
+        center = tk.Frame(main, bg=BG)
+        right = tk.Frame(main, bg=PANEL, width=320)
+        main.add(left)
+        main.add(center)
+        main.add(right)
+
+        tk.Label(left, text="Hierarchy", fg="white", bg=PANEL).pack(
+            anchor="w", padx=8, pady=6)
+        self.tree = ttk.Treeview(left, show="tree")
+        self.tree.pack(fill="both", expand=True)
+        self.tree.bind("<<TreeviewSelect>>", self.on_select)
+
+        tools = tk.Frame(center, bg=PANEL)
+        tools.pack(fill="x")
+        tk.Label(tools, text="Add:", fg=MUTED, bg=PANEL).pack(side="left",
+                                                              padx=6)
+        for kind in SHAPE_KINDS:
+            self._button(tools, kind.title(),
+                         lambda k=kind: self.add_shape(k)).pack(
+                side="left", padx=2, pady=4)
+        for label, cmd in [("Duplicate", self.duplicate_element),
+                           ("Delete", self.delete_element),
+                           ("Layer ↑", lambda: self.move_layer(1)),
+                           ("Layer ↓", lambda: self.move_layer(-1)),
+                           ("Fill…", self.pick_fill)]:
+            self._button(tools, label, cmd).pack(side="left", padx=2,
+                                                 pady=4)
+
+        self.canvas = tk.Canvas(center, bg="#0d1019",
+                                highlightthickness=0)
+        self.canvas.pack(fill="both", expand=True)
+        self.canvas.bind("<Button-1>", self._canvas_press)
+        self.canvas.bind("<B1-Motion>", self._canvas_drag)
+        self.canvas.bind("<ButtonRelease-1>", self._canvas_release)
+        self.canvas.bind("<Double-Button-1>", self._canvas_double)
+        self.canvas.bind("<Configure>", lambda _e: self.draw())
+
+        controls = tk.Frame(center, bg=BG)
+        controls.pack(fill="x")
+        self._button(controls, "Play/Pause", self.toggle).pack(side="left")
+        self.scrub = tk.Scale(
+            controls, from_=0, to=1000, orient="horizontal", bg=BG,
+            fg=TEXT, highlightthickness=0, showvalue=0,
+            command=lambda v: self.set_time(
+                float(v) / 1000 * self.c.project.duration
+                if self.c.project else 0))
+        self.scrub.pack(side="left", fill="x", expand=True)
+        self.time_label = tk.Label(controls, text="0.00s", fg="white",
+                                   bg=BG)
+        self.time_label.pack(side="right", padx=6)
+
+        channel_row = tk.Frame(center, bg=PANEL)
+        channel_row.pack(fill="x")
+        tk.Label(channel_row, text="Channel:", fg=MUTED,
+                 bg=PANEL).pack(side="left", padx=6)
+        self.channel_var = tk.StringVar()
+        self.channel_box = ttk.Combobox(channel_row,
+                                        textvariable=self.channel_var,
+                                        state="readonly", width=27)
+        self.channel_box.pack(side="left", pady=4)
+        self.channel_box.bind("<<ComboboxSelected>>",
+                              lambda _e: self._refresh_graph())
+        tk.Label(channel_row, text="Interp:", fg=MUTED,
+                 bg=PANEL).pack(side="left", padx=6)
+        self.interp_var = tk.StringVar(value="smooth")
+        interp_box = ttk.Combobox(channel_row,
+                                  textvariable=self.interp_var,
+                                  state="readonly", width=13,
+                                  values=list(INTERPOLATIONS))
+        interp_box.pack(side="left", pady=4)
+        interp_box.bind("<<ComboboxSelected>>", self._apply_interp)
+        self._button(channel_row, "Add key",
+                     self.add_key_at_playhead).pack(side="left", padx=4)
+        self._button(channel_row, "Delete key",
+                     self.delete_selected_key).pack(side="left", padx=4)
+
+        tabs = ttk.Notebook(center)
+        self.tabs = tabs
+        tabs.pack(fill="both", expand=False)
+        timeline_tab = tk.Frame(tabs, bg=BG)
+        graph_tab = tk.Frame(tabs, bg=BG)
+        code_tab = tk.Frame(tabs, bg=BG)
+        tabs.add(timeline_tab, text="Timeline")
+        tabs.add(graph_tab, text="Graph")
+        tabs.add(code_tab, text="Code")
+        self.timeline = tk.Canvas(timeline_tab, bg="#0d1019", height=170,
+                                  highlightthickness=0)
+        self.timeline.pack(fill="both", expand=True)
+        self.timeline.bind("<Button-1>", self._timeline_press)
+        self.timeline.bind("<B1-Motion>", self._timeline_drag)
+        self.timeline.bind("<ButtonRelease-1>", self._key_release)
+        self.timeline.bind("<Double-Button-1>", self._timeline_double)
+        self.timeline.bind("<Configure>", lambda _e: self.draw_timeline())
+        self.graph = tk.Canvas(graph_tab, bg="#0d1019", height=170,
+                               highlightthickness=0)
+        self.graph.pack(fill="both", expand=True)
+        self.graph.bind("<Button-1>", self._graph_press)
+        self.graph.bind("<B1-Motion>", self._graph_drag)
+        self.graph.bind("<ButtonRelease-1>", self._key_release)
+        self.graph.bind("<Double-Button-1>", self._graph_double)
+        self.graph.bind("<Configure>", lambda _e: self.draw_graph())
+        tk.Label(code_tab, text="Python animation code "
+                 "(project, xsx, controller available)", fg=MUTED,
+                 bg=BG).pack(anchor="w", padx=8, pady=4)
+        self.code = tk.Text(code_tab, height=8, bg="#0d1019",
+                            fg="#b6ffb6")
+        self.code.insert("1.0", "# project.duration = 4\n")
+        self.code.pack(fill="both", expand=True)
+        self._button(code_tab, "Run Code", self.run_code).pack(fill="x")
+
+        tk.Label(right, text="Properties", fg="white", bg=PANEL,
+                 font=("Segoe UI", 12, "bold")).pack(anchor="w", padx=8,
+                                                     pady=6)
+        self.props_title = tk.Label(right, text="Nothing selected",
+                                    fg=MUTED, bg=PANEL)
+        self.props_title.pack(anchor="w", padx=8)
+        self.props_frame = tk.Frame(right, bg=PANEL)
+        self.props_frame.pack(fill="both", expand=True, padx=8, pady=6)
+        self.jobs = tk.Label(right, text="Render queue: idle", fg="white",
+                             bg=PANEL, wraplength=300, justify="left")
+        self.jobs.pack(fill="x", padx=8, pady=6)
+
+    # ------------------------------------------------------------- home
+    def show_home(self):
+        self.editor.pack_forget()
+        self.home.pack(fill="both", expand=True)
+        self.recent_list.delete(0, "end")
+        for path in self.c.recent():
+            self.recent_list.insert("end", path)
+        deps = self.c.dependency_report()
+        blender = "ready" if deps["blender"]["available"] else "not found"
+        self.status.config(
+            text=f"Python {deps['python']} · Pillow "
+                 f"{deps['pillow'] or 'missing'} · Blender {blender}")
+
+    def show_editor(self):
+        self.home.pack_forget()
+        self.editor.pack(fill="both", expand=True)
+        self.refresh()
         self.update_idletasks()
         try:
-            self.main.sash_place(0,240,0); self.main.sash_place(1,880,0)
-        except Exception: pass
-    def _build(self):
-        style=ttk.Style(self); style.theme_use("clam")
-        bar=tk.Frame(self,bg="#1c2233"); bar.pack(fill="x")
-        for label,cmd in [("New",lambda:self.new_project()),("Open",self.open),("Save",self.save),("Save As",self.save_as),("Import Asset",self.import_asset),("Render",self.render),("Blender",self.blender)]:
-            tk.Button(bar,text=label,command=cmd,bg="#2a3350",fg="white",relief="flat",padx=10,pady=6).pack(side="left",padx=3,pady=4)
-        self.status=tk.Label(bar,text="",bg="#1c2233",fg="#9fd8ff"); self.status.pack(side="right",padx=8)
-        main=tk.PanedWindow(self,orient="horizontal",bg="#141824"); main.pack(fill="both",expand=True); self.main=main
-        left=tk.Frame(main,bg="#1c2233",width=240); center=tk.Frame(main,bg="#141824"); right=tk.Frame(main,bg="#1c2233",width=300)
-        main.add(left); main.add(center); main.add(right)
-        tk.Label(left,text="Project Home / Hierarchy",fg="white",bg="#1c2233").pack(anchor="w",padx=8,pady=6)
-        self.tree=ttk.Treeview(left,show="tree"); self.tree.pack(fill="both",expand=True); self.tree.bind("<<TreeviewSelect>>",self.on_select)
-        self.recent=tk.Listbox(left,height=6); self.recent.pack(fill="x")
-        tk.Label(center,text="Viewport — live project preview",fg="white",bg="#141824").pack(anchor="w",padx=8,pady=6)
-        self.canvas=tk.Canvas(center,bg="#0d1019",highlightthickness=0); self.canvas.pack(fill="both",expand=True)
-        controls=tk.Frame(center,bg="#141824"); controls.pack(fill="x")
-        tk.Button(controls,text="Play/Pause",command=self.toggle).pack(side="left")
-        self.scrub=tk.Scale(controls,from_=0,to=100,orient="horizontal",command=lambda v:self.set_time(float(v)/100*self.c.project.duration)); self.scrub.pack(side="left",fill="x",expand=True)
-        self.time_label=tk.Label(controls,text="0.00s",fg="white",bg="#141824"); self.time_label.pack(side="right")
-        tk.Label(right,text="Properties / Timeline / Code",fg="white",bg="#1c2233").pack(anchor="w",padx=8,pady=6)
-        self.props=tk.Text(right,height=12,bg="#111625",fg="#dbe7ff"); self.props.pack(fill="x")
-        tk.Label(right,text="Python animation code (project, xsx available)",fg="#9fd8ff",bg="#1c2233").pack(anchor="w",padx=8)
-        self.code=tk.Text(right,height=10,bg="#0d1019",fg="#b6ffb6"); self.code.insert("1.0","# project.duration = 4\n"); self.code.pack(fill="both",expand=True)
-        tk.Button(right,text="Run Code",command=self.run_code).pack(fill="x")
-        self.jobs=tk.Label(right,text="Render queue: idle",fg="white",bg="#1c2233",wraplength=280,justify="left"); self.jobs.pack(fill="x",pady=6)
-    def refresh(self):
-        self.tree.delete(*self.tree.get_children())
-        for kind,name in self.c.hierarchy(): self.tree.insert("","end",text=f"{kind}: {name}",values=(kind,name))
-        self.recent.delete(0,"end")
-        for r in self.c.recent(): self.recent.insert("end",r)
-        self.draw(); deps=self.c.dependency_report(); self.status.config(text=f"{self.c.project.name} • {self.c.project.dimension} • Blender {'ready' if deps['blender']['available'] else 'not found'}")
-    def draw(self):
-        cv=self.canvas; cv.delete("all"); w=max(cv.winfo_width(),600); h=max(cv.winfo_height(),400)
-        state=self.c.preview_state(); pose=state.get("pose",{})
-        cv.create_text(16,16,anchor="nw",fill="white",text=f"{self.c.project.name}  t={self.c.time:.2f}s",font=("Segoe UI",16,"bold"))
-        # Real project geometry: resolved 2D elements / 3D nodes+bones.
-        for it in self.c.viewport_items():
-            fill="#%02x%02x%02x"%tuple(int(max(0,min(1,c))*255) for c in it["fill"])
-            if it["kind"]=="bone":
-                (x1,y1),(x2,y2)=it["points"]
-                cv.create_line(x1*w,y1*h,x2*w,y2*h,fill=fill,width=3)
-            elif it["kind"]=="polygon" and it["points"]:
-                cv.create_polygon([v for x,y in it["points"] for v in (x*w,y*h)],fill=fill)
-            elif it["kind"]=="circle":
-                cv.create_oval(it["x"]*w,it["y"]*h,(it["x"]+it["w"])*w,(it["y"]+it["h"])*h,fill=fill,outline="")
-            elif it["kind"] in ("rect","node"):
-                cv.create_rectangle(it["x"]*w,it["y"]*h,(it["x"]+it["w"])*w,(it["y"]+it["h"])*h,fill=fill,outline="")
-            if it.get("text"):
-                cv.create_text(it["x"]*w,it["y"]*h,anchor="nw",fill=fill,text=it["text"],font=("Segoe UI",11,"bold"))
-        cv.create_text(16,h-70,anchor="nw",fill="#9fd8ff",text=json.dumps(pose,default=str)[:500],width=w-32)
-        self.time_label.config(text=f"{self.c.time:.2f}s")
-    def new_project(self,template=None):
-        name=simpledialog.askstring("New Project","Project name",initialvalue="Untitled Animation") if template is None else "Untitled Animation"
-        if name: self.c.new_project(name,template=template or "2d_motion_graphics"); self.refresh()
-    def open(self):
-        p=filedialog.askdirectory() or filedialog.askopenfilename(filetypes=[("XSX Project","*.xsx.json")])
-        if p: self.c.open_project(p); self.refresh()
-    def save(self):
-        try: self.c.save(self.c.path or filedialog.askdirectory()); self.refresh()
-        except Exception as e: messagebox.showerror("Save",str(e))
-    def save_as(self):
-        p=filedialog.askdirectory()
-        if p: self.c.save_as(p); self.refresh()
-    def import_asset(self):
-        p=filedialog.askopenfilename()
-        if p:
-            try: self.c.import_asset(p); self.refresh()
-            except Exception as e: messagebox.showerror("Import",str(e))
-    def on_select(self,_):
-        item=self.tree.selection()
-        if item:
-            text=self.tree.item(item[0],"text"); kind,name=text.split(": ",1)
-            self.props.delete("1.0","end"); self.props.insert("1.0",json.dumps(self.c.select(kind,name),default=str,indent=2)[:4000])
-    def set_time(self,t): self.c.set_time(t); self.draw()
-    def toggle(self):
-        self.c.playing=not self.c.playing
-        if self.c.playing: self._tick()
-    def _tick(self):
-        if not self.c.playing: return
-        t=self.c.time+1/max(self.c.project.fps,1)
-        if t>self.c.project.duration: t=0
-        self.scrub.set(t/self.c.project.duration*100); self.set_time(t); self.after(int(1000/self.c.project.fps),self._tick)
-    def run_code(self):
-        r=self.c.run_code(self.code.get("1.0","end"))
-        self.props.delete("1.0","end"); self.props.insert("1.0",json.dumps(r,default=str,indent=2)[:4000]); self.draw()
-    def render(self):
-        job=self.c.start_render(); self._poll(job)
-    def _poll(self,job):
-        self.jobs.config(text=f"Render: {job.state} {job.progress}% {job.error or ''} files={len(job.files)}")
-        if job.state in ("queued","running","cancelling"): self.after(300,lambda:self._poll(job))
-    def blender(self):
-        try: messagebox.showinfo("Blender",str(self.c.blender.launch()))
-        except Exception as e: messagebox.showerror("Blender",str(e))
+            width = max(self.winfo_width(), 1200)
+            self.main.sash_place(0, 240, 0)
+            self.main.sash_place(1, width - 330, 0)
+        except Exception:
+            pass
+        self.refresh()
 
-def main(): StudioApp().mainloop()
-if __name__=="__main__": main()
+    def open_template(self, template_id, name=None):
+        if name is None:
+            title = next(t["title"] for t in self.c.templates()
+                         if t["id"] == template_id)
+            name = simpledialog.askstring(
+                "New Project", "Project name", initialvalue=title)
+            if not name:
+                return None
+        self.c.new_project(name, template=template_id)
+        self.selected_key = None
+        self.show_editor()
+        return self.c.project
+
+    def _open_recent(self, _event=None):
+        selection = self.recent_list.curselection()
+        if selection:
+            self._open_path(self.recent_list.get(selection[0]))
+
+    def _open_path(self, path):
+        try:
+            self.c.open_project(path)
+        except Exception as exc:
+            messagebox.showerror("Open", str(exc))
+            return
+        self.selected_key = None
+        self.show_editor()
+
+    # ---------------------------------------------------------- refresh
+    def refresh(self):
+        if not self.c.project:
+            return
+        self.tree.delete(*self.tree.get_children())
+        for kind, name in self.c.hierarchy():
+            item = self.tree.insert("", "end", text=f"{kind}: {name}",
+                                    values=(kind, name))
+            if self.c.selected == (kind, name):
+                self.tree.selection_set(item)
+        channels = [f"{motion} / {channel}"
+                    for motion, channel, _keys in self.c.channels()]
+        self.channel_box.config(values=channels)
+        if channels and self.channel_var.get() not in channels:
+            self.channel_var.set(channels[0])
+        self.refresh_properties()
+        self.draw()
+        self.draw_timeline()
+        self.draw_graph()
+        deps = self.c.dependency_report()
+        blender = "ready" if deps["blender"]["available"] else "not found"
+        self.status.config(
+            text=f"{self.c.project.name} · {self.c.project.dimension} "
+                 f"· Blender {blender}")
+        self.undo_btn.config(state="normal" if self.c.can_undo
+                             else "disabled")
+        self.redo_btn.config(state="normal" if self.c.can_redo
+                             else "disabled")
+
+    def _guard(self, fn):
+        try:
+            result = fn()
+        except Exception as exc:
+            messagebox.showerror("XSX Studio", str(exc))
+            self.refresh()
+            return None
+        self.refresh()
+        return result
+
+    # ------------------------------------------------------- properties
+    def refresh_properties(self):
+        for child in self.props_frame.winfo_children():
+            child.destroy()
+        self._prop_widgets = {}
+        if not self.c.selected:
+            self.props_title.config(text="Nothing selected")
+            return
+        kind, name = self.c.selected
+        self.props_title.config(text=f"{kind}: {name}")
+        for row, field in enumerate(self.c.property_fields()):
+            tk.Label(self.props_frame, text=field["label"], fg=TEXT,
+                     bg=PANEL).grid(row=row, column=0, sticky="w",
+                                    pady=2)
+            value = field["value"]
+            if field["type"] == "vec3":
+                value = ", ".join(str(v) for v in value)
+            if field["type"] == "bool" and field["editable"]:
+                var = tk.BooleanVar(value=bool(value))
+                widget = tk.Checkbutton(
+                    self.props_frame, variable=var, bg=PANEL,
+                    activebackground=PANEL,
+                    command=lambda f=field, v=var:
+                    self.apply_property(f["key"], v.get()))
+                widget.grid(row=row, column=1, sticky="w")
+                self._prop_widgets[field["key"]] = var
+                continue
+            var = tk.StringVar(value=str(value))
+            entry = tk.Entry(self.props_frame, textvariable=var, width=17,
+                             bg="#111625", fg=TEXT, relief="flat",
+                             state="normal" if field["editable"]
+                             else "disabled")
+            entry.grid(row=row, column=1, sticky="ew", pady=2)
+            self.props_frame.columnconfigure(1, weight=1)
+            self._prop_widgets[field["key"]] = var
+            if field["editable"]:
+                entry.bind("<Return>", lambda _e, f=field, v=var:
+                           self.apply_property(f["key"], v.get()))
+                entry.bind("<FocusOut>", lambda _e, f=field, v=var:
+                           self.apply_property(f["key"], v.get(),
+                                               quiet=True))
+            if field["type"] == "color" and field["editable"]:
+                swatch = tk.Button(
+                    self.props_frame, text="  ",
+                    bg=value if value else PANEL, relief="flat",
+                    command=lambda f=field, v=var:
+                    self._pick_color(f["key"], v))
+                swatch.grid(row=row, column=2, padx=4)
+
+    def apply_property(self, key, value, quiet=False):
+        if not self.c.selected:
+            return
+        kind, name = self.c.selected
+        current = {f["key"]: f["value"]
+                   for f in self.c.property_fields()}
+        # FocusOut fires after Return too; skip no-op writes so one
+        # edit stays one undo step.
+        if str(current.get(key)) == str(value):
+            return
+        try:
+            self.c.set_property(kind, name, key, value)
+        except Exception as exc:
+            if not quiet:
+                messagebox.showerror("Property", str(exc))
+            self.refresh_properties()
+            return
+        self.draw()
+        self.draw_timeline()
+        self.draw_graph()
+
+    def _pick_color(self, key, var):
+        _rgb, chosen = colorchooser.askcolor(
+            color=var.get() or "#3366e6", title="Choose colour")
+        if chosen:
+            var.set(chosen)
+            self.apply_property(key, chosen)
+            self.refresh_properties()
+
+    # ---------------------------------------------------------- actions
+    def undo(self):
+        if self.c.undo():
+            self.refresh()
+
+    def redo(self):
+        if self.c.redo():
+            self.refresh()
+
+    def add_shape(self, kind):
+        self._guard(lambda: self.c.add_shape(kind))
+
+    def _selected_element(self):
+        if self.c.selected and self.c.selected[0] == "element2d":
+            return self.c.selected[1]
+        messagebox.showinfo("XSX Studio", "Select a 2D element first.")
+        return None
+
+    def duplicate_element(self):
+        eid = self._selected_element()
+        if eid:
+            self._guard(lambda: self.c.duplicate_element(eid))
+
+    def delete_element(self):
+        eid = self._selected_element()
+        if eid:
+            self._guard(lambda: self.c.delete_element(eid))
+
+    def move_layer(self, direction):
+        eid = self._selected_element()
+        if eid:
+            self._guard(lambda: self.c.move_element_layer(eid, direction))
+
+    def pick_fill(self):
+        eid = self._selected_element()
+        if not eid:
+            return
+        element = self.c.project.canvas.element(eid)
+        from .controller import color_hex
+        _rgb, chosen = colorchooser.askcolor(
+            color=color_hex(element.fill) or "#3366e6", title="Fill")
+        if chosen:
+            self._guard(lambda: self.c.set_element_color(eid, fill=chosen))
+
+    def on_select(self, _event):
+        selection = self.tree.selection()
+        if selection:
+            kind, name = self.tree.item(selection[0], "values")
+            try:
+                self.c.select(kind, name)
+            except Exception as exc:
+                messagebox.showerror("Select", str(exc))
+                return
+            self.refresh_properties()
+            self.draw()
+
+    # --------------------------------------------------------- viewport
+    def _viewport_rect(self):
+        """Letterboxed draw rect preserving project aspect."""
+        w = max(self.canvas.winfo_width(), 600)
+        h = max(self.canvas.winfo_height(), 360)
+        canvas = self.c.project.canvas if self.c.project else None
+        aspect = canvas.width / canvas.height if canvas else 16 / 9
+        dw = min(w, h * aspect)
+        dh = dw / aspect
+        return (w - dw) / 2, (h - dh) / 2, dw, dh
+
+    def draw(self):
+        if not self.c.project:
+            return
+        cv = self.canvas
+        cv.delete("all")
+        ox, oy, w, h = self._viewport_rect()
+        self._view_geom = (ox, oy, w, h)
+        cv.create_rectangle(ox, oy, ox + w, oy + h, outline="#2a3350")
+        cv.create_text(16, 14, anchor="nw", fill="white",
+                       text=f"{self.c.project.name}  t={self.c.time:.2f}s",
+                       font=("Segoe UI", 14, "bold"))
+
+        def X(v):
+            return ox + v * w
+
+        def Y(v):
+            return oy + v * h
+
+        for it in self.c.viewport_items():
+            fill = _hex(it["fill"])
+            outline = _hex(it["stroke"]) if it.get("stroke") else ""
+            width = max(1, int(it.get("stroke_width") or 1))
+            if it["kind"] == "bone":
+                (x1, y1), (x2, y2) = it["points"]
+                cv.create_line(X(x1), Y(y1), X(x2), Y(y2),
+                               fill=fill, width=3)
+            elif it["kind"] in ("polygon", "line") and it["points"]:
+                coords = [v for x, y in it["points"]
+                          for v in (X(x), Y(y))]
+                if it["kind"] == "polygon":
+                    cv.create_polygon(coords, fill=fill, outline=outline)
+                else:
+                    cv.create_line(coords, fill=fill, width=width + 2)
+            elif it["kind"] in ("circle", "ellipse"):
+                cv.create_oval(X(it["x"]), Y(it["y"]),
+                               X(it["x"] + it["w"]), Y(it["y"] + it["h"]),
+                               fill=fill, outline=outline, width=width)
+            elif it["kind"] in ("rect", "node"):
+                cv.create_rectangle(X(it["x"]), Y(it["y"]),
+                                    X(it["x"] + it["w"]),
+                                    Y(it["y"] + it["h"]),
+                                    fill=fill, outline=outline,
+                                    width=width)
+            if it.get("text"):
+                size = max(9, int(it.get("font", 0.03) * h))
+                cv.create_text(X(it["x"]), Y(it["y"]), anchor="nw",
+                               fill=fill, text=it["text"],
+                               font=("Segoe UI", size, "bold"))
+            if self.c.selected == ("element2d", it["id"]):
+                cv.create_rectangle(
+                    X(it["x"]) - 3, Y(it["y"]) - 3,
+                    X(it["x"] + it["w"]) + 3, Y(it["y"] + it["h"]) + 3,
+                    outline="#ffd166", width=2, dash=(5, 3))
+        self.time_label.config(text=f"{self.c.time:.2f}s")
+
+    def _canvas_press(self, event):
+        if not self.c.project or not self.c.project.canvas:
+            return
+        ox, oy, w, h = self._viewport_rect()
+        eid = self.c.element_at((event.x - ox) / w, (event.y - oy) / h)
+        if eid:
+            self.c.select("element2d", eid)
+            element = self.c.project.canvas.element(eid)
+            self.c.begin_transaction(f"Move {eid}")
+            self._drag = {"id": eid, "start": (event.x, event.y),
+                          "origin": (element.x, element.y),
+                          "w": w, "h": h}
+            self.refresh_properties()
+            self.draw()
+        else:
+            self.c.selected = None
+            self.refresh_properties()
+            self.draw()
+
+    def _canvas_drag(self, event):
+        if not self._drag:
+            return
+        canvas = self.c.project.canvas
+        dx = (event.x - self._drag["start"][0]) / self._drag["w"] \
+            * canvas.width
+        dy = (event.y - self._drag["start"][1]) / self._drag["h"] \
+            * canvas.height
+        try:
+            self.c.move_element(self._drag["id"],
+                                self._drag["origin"][0] + dx,
+                                self._drag["origin"][1] + dy)
+        except Exception:
+            return
+        self.draw()
+
+    def _canvas_release(self, _event):
+        if self._drag:
+            self._drag = None
+            self.c.end_transaction()
+            self.refresh()
+
+    def _canvas_double(self, event):
+        if not self.c.project or not self.c.project.canvas:
+            return
+        ox, oy, w, h = self._viewport_rect()
+        eid = self.c.element_at((event.x - ox) / w, (event.y - oy) / h)
+        if not eid:
+            return
+        element = self.c.project.canvas.element(eid)
+        if element.kind == "text":
+            text = simpledialog.askstring("Edit text", "Text",
+                                          initialvalue=element.text)
+            if text:
+                self._guard(lambda: self.c.set_element_text(eid, text))
+
+    # --------------------------------------------------------- timeline
+    _LABEL_W = 170
+    _ROW_H = 22
+
+    def _time_x(self, t, geom):
+        return geom["x0"] + (t / geom["duration"]) * geom["width"] \
+            if geom["duration"] else geom["x0"]
+
+    def _x_time(self, x, geom):
+        if not geom["width"]:
+            return 0.0
+        t = (x - geom["x0"]) / geom["width"] * geom["duration"]
+        return max(0.0, min(geom["duration"], t))
+
+    def draw_timeline(self):
+        if not self.c.project:
+            return
+        cv = self.timeline
+        cv.delete("all")
+        w = max(cv.winfo_width(), 600)
+        rows = self.c.timeline_rows()
+        duration = max(rows["duration"], 0.001)
+        geom = {"x0": self._LABEL_W, "width": w - self._LABEL_W - 16,
+                "duration": duration, "rows": []}
+        self._timeline_geom = geom
+        # ruler
+        step = 1.0 if duration <= 10 else 5.0
+        t = 0.0
+        while t <= duration + 1e-9:
+            x = self._time_x(t, geom)
+            cv.create_line(x, 18, x, 24, fill=MUTED)
+            cv.create_text(x, 4, anchor="n", fill=MUTED,
+                           text=f"{t:g}s", font=("Segoe UI", 8))
+            t += step
+        y = 28
+        for layer in rows["layers"]:
+            cv.create_text(8, y + 4, anchor="nw", fill="white",
+                           text=f"▸ {layer['name']}",
+                           font=("Segoe UI", 9, "bold"))
+            for placement in layer["placements"]:
+                x1 = self._time_x(placement["start"], geom)
+                x2 = self._time_x(min(placement["end"], duration), geom)
+                cv.create_rectangle(x1, y + 2, max(x2, x1 + 4),
+                                    y + self._ROW_H - 4, fill=ACCENT,
+                                    outline=MUTED)
+                cv.create_text(x1 + 4, y + 4, anchor="nw", fill="white",
+                               text=placement["motion"],
+                               font=("Segoe UI", 8))
+            geom["rows"].append({"y": y, "kind": "layer"})
+            y += self._ROW_H
+        for track in rows["tracks"]:
+            label = f"{track['motion']} / {track['channel']}"
+            cv.create_text(8, y + 4, anchor="nw", fill=TEXT, text=label,
+                           font=("Segoe UI", 8))
+            cv.create_line(geom["x0"], y + self._ROW_H // 2,
+                           geom["x0"] + geom["width"],
+                           y + self._ROW_H // 2, fill="#2a3350")
+            for ktime, _value, _interp in track["keys"]:
+                x = self._time_x(ktime, geom)
+                cy = y + self._ROW_H // 2
+                selected = self.selected_key == (
+                    track["motion"], track["channel"], ktime)
+                cv.create_polygon(
+                    x, cy - 7, x + 7, cy, x, cy + 7, x - 7, cy,
+                    fill="#ffd166" if selected else "#9fd8ff",
+                    outline="white" if selected else "")
+            geom["rows"].append({"y": y, "kind": "track",
+                                 "motion": track["motion"],
+                                 "channel": track["channel"]})
+            y += self._ROW_H
+        playhead = self._time_x(self.c.time, geom)
+        cv.create_line(playhead, 20, playhead, max(y, 60),
+                       fill="#ff5d73", width=2)
+
+    def _timeline_row(self, event):
+        for row in self._timeline_geom.get("rows", []):
+            if row["y"] <= event.y < row["y"] + self._ROW_H:
+                return row
+        return None
+
+    def _nearest_key(self, motion, channel, t, tolerance=0.08):
+        keys = [k for m, ch, ks in self.c.channels()
+                if m == motion and ch == channel for k in ks]
+        if not keys:
+            return None
+        nearest = min(keys, key=lambda k: abs(k.time - t))
+        span = max(self.c.project.duration, 0.001)
+        return nearest if abs(nearest.time - t) <= tolerance * span \
+            else None
+
+    def _timeline_press(self, event):
+        if not self.c.project:
+            return
+        geom = self._timeline_geom
+        t = self._x_time(event.x, geom)
+        row = self._timeline_row(event)
+        if row and row["kind"] == "track":
+            self.channel_var.set(f"{row['motion']} / {row['channel']}")
+            key = self._nearest_key(row["motion"], row["channel"], t)
+            if key is not None:
+                self.selected_key = (row["motion"], row["channel"],
+                                     key.time)
+                self.interp_var.set(key.interp
+                                    if key.interp in INTERPOLATIONS
+                                    else "smooth")
+                self.c.begin_transaction("Move key")
+                self._key_drag = {"mode": "timeline"}
+                self.draw_timeline()
+                self.draw_graph()
+                return
+        self.set_time(t)
+
+    def _timeline_drag(self, event):
+        if not self._key_drag or not self.selected_key:
+            return
+        motion, channel, old_time = self.selected_key
+        new_time = round(self._x_time(event.x, self._timeline_geom), 3)
+        if new_time == old_time:
+            return
+        try:
+            self.c.move_keyframe(motion, channel, old_time, new_time)
+        except Exception:
+            return
+        self.selected_key = (motion, channel, new_time)
+        self.draw_timeline()
+        self.draw_graph()
+        self.draw()
+
+    def _timeline_double(self, event):
+        row = self._timeline_row(event)
+        if not row or row["kind"] != "track":
+            return
+        t = round(self._x_time(event.x, self._timeline_geom), 3)
+        self._add_key(row["motion"], row["channel"], t)
+
+    def _add_key(self, motion, channel, t):
+        try:
+            curve = self.c.channel_curve(motion, channel, samples=2)
+            value = self.c.project.motions_by_name[motion] \
+                .sample(t).get(channel, 0.0)
+            if isinstance(value, tuple):
+                raise ValueError("tuple channel cannot be keyed here")
+            self.c.add_keyframe(motion, channel, t, float(value),
+                                self.interp_var.get())
+        except Exception as exc:
+            messagebox.showerror("Add key", str(exc))
+            return
+        self.selected_key = (motion, channel, t)
+        self.refresh()
+
+    # ------------------------------------------------------------ graph
+    def _current_channel(self):
+        text = self.channel_var.get()
+        if " / " in text:
+            motion, channel = text.split(" / ", 1)
+            return motion, channel
+        channels = self.c.channels()
+        if channels:
+            return channels[0][0], channels[0][1]
+        return None
+
+    def _refresh_graph(self):
+        self.draw_graph()
+        self.draw_timeline()
+
+    def draw_graph(self):
+        if not self.c.project:
+            return
+        cv = self.graph
+        cv.delete("all")
+        current = self._current_channel()
+        if not current:
+            cv.create_text(16, 16, anchor="nw", fill=MUTED,
+                           text="No animation channels yet. Add a key "
+                                "from the Timeline tab.")
+            return
+        motion, channel = current
+        try:
+            curve = self.c.channel_curve(motion, channel)
+        except Exception as exc:
+            cv.create_text(16, 16, anchor="nw", fill="#ff5d73",
+                           text=str(exc))
+            return
+        w = max(cv.winfo_width(), 600)
+        h = max(cv.winfo_height(), 150)
+        values = [v for _t, v in curve["points"]] + \
+            [v for _t, v, _i in curve["keys"]]
+        lo, hi = min(values), max(values)
+        pad = (hi - lo) * 0.15 or 1.0
+        lo, hi = lo - pad, hi + pad
+        geom = {"x0": 56, "width": w - 76, "y0": 14, "height": h - 40,
+                "duration": max(curve["duration"], 0.001),
+                "lo": lo, "hi": hi, "motion": motion, "channel": channel}
+        self._graph_geom = geom
+
+        def gx(t):
+            return geom["x0"] + t / geom["duration"] * geom["width"]
+
+        def gy(v):
+            return geom["y0"] + (hi - v) / (hi - lo) * geom["height"]
+
+        geom["gx"], geom["gy"] = gx, gy
+        cv.create_text(8, 8, anchor="nw", fill="white",
+                       text=f"{motion} / {channel}",
+                       font=("Segoe UI", 10, "bold"))
+        cv.create_text(8, gy(hi - pad), anchor="nw", fill=MUTED,
+                       text=f"{hi - pad:.3g}", font=("Segoe UI", 8))
+        cv.create_text(8, gy(lo + pad) - 12, anchor="nw", fill=MUTED,
+                       text=f"{lo + pad:.3g}", font=("Segoe UI", 8))
+        if lo < 0 < hi:
+            cv.create_line(geom["x0"], gy(0), geom["x0"] + geom["width"],
+                           gy(0), fill="#2a3350")
+        coords = [coord for t, v in curve["points"]
+                  for coord in (gx(t), gy(v))]
+        if len(coords) >= 4:
+            cv.create_line(coords, fill="#9fd8ff", width=2, smooth=True)
+        for ktime, value, interp in curve["keys"]:
+            selected = self.selected_key == (motion, channel, ktime)
+            r = 7 if selected else 5
+            cv.create_oval(gx(ktime) - r, gy(value) - r,
+                           gx(ktime) + r, gy(value) + r,
+                           fill="#ffd166" if selected else "white",
+                           outline="#141824")
+            if selected:
+                cv.create_text(gx(ktime) + 10, gy(value) - 10,
+                               anchor="sw", fill="#ffd166",
+                               text=f"{ktime:.2f}s  {value:.3g}  {interp}",
+                               font=("Segoe UI", 9))
+        playhead = gx(min(self.c.time, geom["duration"]))
+        cv.create_line(playhead, geom["y0"], playhead,
+                       geom["y0"] + geom["height"], fill="#ff5d73",
+                       width=1)
+
+    def _graph_values(self, event):
+        geom = self._graph_geom
+        t = (event.x - geom["x0"]) / geom["width"] * geom["duration"]
+        t = max(0.0, min(geom["duration"], t))
+        value = geom["hi"] - (event.y - geom["y0"]) / geom["height"] \
+            * (geom["hi"] - geom["lo"])
+        return round(t, 3), value
+
+    def _graph_press(self, event):
+        geom = self._graph_geom
+        if not geom or "gx" not in geom:
+            return
+        t, _value = self._graph_values(event)
+        key = self._nearest_key(geom["motion"], geom["channel"], t)
+        if key is not None:
+            self.selected_key = (geom["motion"], geom["channel"], key.time)
+            self.interp_var.set(key.interp if key.interp in INTERPOLATIONS
+                                else "smooth")
+            self.c.begin_transaction("Move key")
+            self._key_drag = {"mode": "graph"}
+            self.draw_graph()
+            self.draw_timeline()
+        else:
+            self.set_time(t)
+
+    def _graph_drag(self, event):
+        if not self._key_drag or not self.selected_key:
+            return
+        motion, channel, old_time = self.selected_key
+        new_time, value = self._graph_values(event)
+        try:
+            if new_time != old_time:
+                self.c.move_keyframe(motion, channel, old_time, new_time,
+                                     value=value)
+            else:
+                self.c.set_keyframe_value(motion, channel, old_time,
+                                          value)
+        except Exception:
+            return
+        self.selected_key = (motion, channel, new_time)
+        self.draw_graph()
+        self.draw_timeline()
+        self.draw()
+
+    def _graph_double(self, event):
+        geom = self._graph_geom
+        if not geom:
+            return
+        t, value = self._graph_values(event)
+        try:
+            self.c.add_keyframe(geom["motion"], geom["channel"], t, value,
+                                self.interp_var.get())
+        except Exception as exc:
+            messagebox.showerror("Add key", str(exc))
+            return
+        self.selected_key = (geom["motion"], geom["channel"], t)
+        self.refresh()
+
+    def _key_release(self, _event):
+        if self._key_drag:
+            self._key_drag = None
+            self.c.end_transaction()
+            self.refresh()
+
+    def add_key_at_playhead(self):
+        current = self._current_channel()
+        if not current:
+            messagebox.showinfo(
+                "XSX Studio",
+                "No channel selected. Create a template with "
+                "animation, or add a channel from code.")
+            return
+        motion, channel = current
+        duration = self.c.project.motions_by_name[motion].duration
+        self._add_key(motion, channel,
+                      round(min(self.c.time, duration), 3))
+
+    def delete_selected_key(self):
+        if not self.selected_key:
+            messagebox.showinfo("XSX Studio",
+                                "Select a keyframe first.")
+            return
+        motion, channel, t = self.selected_key
+
+        def delete():
+            self.c.delete_keyframe(motion, channel, t)
+            self.selected_key = None
+        self._guard(delete)
+
+    def _apply_interp(self, _event=None):
+        if not self.selected_key:
+            return
+        motion, channel, t = self.selected_key
+        self._guard(lambda: self.c.set_keyframe_interp(
+            motion, channel, t, self.interp_var.get()))
+
+    def _on_delete_key(self, _event):
+        focus = self.focus_get()
+        if focus is not None and focus.winfo_class() in (
+                "Entry", "Text", "TEntry", "TCombobox"):
+            return
+        if self.selected_key:
+            self.delete_selected_key()
+        elif self.c.selected and self.c.selected[0] == "element2d":
+            self.delete_element()
+
+    # ------------------------------------------------------------ misc
+    def open(self):
+        path = filedialog.askdirectory(title="Open XSX project folder")
+        if not path:
+            path = filedialog.askopenfilename(
+                filetypes=[("XSX Project", "*.xsx.json")])
+        if path:
+            self._open_path(path)
+
+    def save(self):
+        if not self.c.project:
+            return
+        try:
+            target = self.c.path or filedialog.askdirectory(
+                title="Save project into folder")
+            if target:
+                self.c.save(target)
+                self.refresh()
+        except Exception as exc:
+            messagebox.showerror("Save", str(exc))
+
+    def save_as(self):
+        if not self.c.project:
+            return
+        path = filedialog.askdirectory(title="Save project as folder")
+        if path:
+            self._guard(lambda: self.c.save_as(path))
+
+    def import_asset(self):
+        path = filedialog.askopenfilename()
+        if path:
+            self._guard(lambda: self.c.import_asset(path))
+
+    def set_time(self, t):
+        if not self.c.project:
+            return
+        self.c.set_time(t)
+        if self.c.project.duration:
+            self.scrub.set(self.c.time / self.c.project.duration * 1000)
+        self.draw()
+        self.draw_timeline()
+        self.draw_graph()
+
+    def toggle(self):
+        self.c.playing = not self.c.playing
+        if self.c.playing:
+            self._tick()
+
+    def _tick(self):
+        if not self.c.playing or not self.c.project:
+            return
+        t = self.c.time + 1 / max(self.c.project.fps, 1)
+        if t > self.c.project.duration:
+            t = 0
+        self.set_time(t)
+        self.after(int(1000 / max(self.c.project.fps, 1)), self._tick)
+
+    def run_code(self):
+        result = self.c.run_code(self.code.get("1.0", "end"))
+        if result["ok"]:
+            self.refresh()
+        else:
+            messagebox.showerror("Code", result["error"][-2000:])
+
+    def render(self):
+        if not self.c.project:
+            return
+        job = self.c.start_render()
+        self._poll(job)
+
+    def _poll(self, job):
+        self.jobs.config(
+            text=f"Render: {job.state} {job.progress}% "
+                 f"{job.error or ''} files={len(job.files)}")
+        if job.state in ("queued", "running", "cancelling"):
+            self.after(300, lambda: self._poll(job))
+
+    def blender(self):
+        try:
+            status = self.c.blender.launch()
+            messagebox.showinfo("Blender", f"Launched {status['path']}")
+        except Exception as exc:
+            messagebox.showerror("Blender", str(exc))
+
+
+def main():
+    StudioApp().mainloop()
+
+
+if __name__ == "__main__":
+    main()

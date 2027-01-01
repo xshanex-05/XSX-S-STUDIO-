@@ -1,8 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Workstation is usually on the LAN. Cleartext is allowed only so a
-     self-hosted sync server on a private address can be reached during
-     pairing; the UI warns and prefers https://. Tokens are never sent
-     to a public cleartext host without the user typing that address. -->
+<!-- Transport policy: HTTPS by default. Cleartext http is permitted
+     at the OS level ONLY because Android cannot scope this config
+     dynamically per host, and the explicitly opted-in LAN pairing
+     flow (private address, warning dialog, per-origin opt-in stored
+     in SecureStore) must be able to function. The enforcement gate
+     is in code (net/ServerUrl.kt + HttpXsxApi) and defaults to deny:
+       * no scheme typed  -> https://
+       * http:// public host -> refused outright, even with opt-in
+       * http:// private/LAN host -> only after the explicit
+         cleartext warning opt-in for that exact origin
+       * the pairing code / bearer token are never attached to a
+         request that fails that gate, to another origin, or
+         across a redirect.
+     Trust anchors stay system-only: a self-signed workstation cert
+     is NOT silently trusted; use a real cert for https, or the
+     warned LAN cleartext opt-in. -->
 <network-security-config>
     <base-config cleartextTrafficPermitted="true">
         <trust-anchors><certificates src="system" /></trust-anchors>

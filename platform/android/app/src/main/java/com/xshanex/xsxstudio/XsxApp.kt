@@ -21,6 +21,13 @@ class XsxApp : Application() {
 
     fun api(): XsxApi? {
         val base = secure.serverUrl() ?: return null
-        return HttpXsxApi(base, secure.clientId()) { secure.token() }
+        // Expired / wiped pairing: no client, UI routes to re-pair
+        // (offline cache and drafts remain readable).
+        if (secure.token() == null) return null
+        return runCatching {
+            HttpXsxApi(base, secure.clientId(),
+                allowCleartext = secure.isCleartextOptedIn(base)
+            ) { secure.token() }
+        }.getOrNull()
     }
 }

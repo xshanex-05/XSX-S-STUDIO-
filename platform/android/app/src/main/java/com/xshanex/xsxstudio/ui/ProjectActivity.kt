@@ -4,6 +4,8 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
+import android.text.InputType
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
@@ -13,6 +15,8 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.xshanex.xsxstudio.R
 import com.xshanex.xsxstudio.data.DraftEditor
+import com.xshanex.xsxstudio.net.ApiException
+import com.xshanex.xsxstudio.net.Edit
 import com.xshanex.xsxstudio.net.HttpXsxApi
 import com.xshanex.xsxstudio.net.ProjectDetail
 import com.xshanex.xsxstudio.net.SyncResult
@@ -31,6 +35,34 @@ class ProjectActivity : AppCompatActivity() {
     private val importPicker = registerForActivityResult(
         ActivityResultContracts.OpenMultipleDocuments()) { uris: List<Uri> ->
         if (uris.isNotEmpty()) importUris(uris)
+    }
+
+    private var pendingAsset: Pair<String, String>? = null // path to sha256
+    private val saveAsset = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("*/*")) { uri: Uri? ->
+        val (path, sha) = pendingAsset ?: return@registerForActivityResult
+        if (uri == null) return@registerForActivityResult
+        val api = app.api() ?: run {
+            toast("Not connected — downloads need the workstation.")
+            return@registerForActivityResult
+        }
+        syncStatus.text = "Downloading $path…"
+        io({
+            val tmp = File(cacheDir, "asset-download")
+            api.downloadAsset(projectId, path, tmp)
+            if (sha.isNotBlank() &&
+                !HttpXsxApi.sha256Hex(tmp.readBytes())
+                    .equals(sha, ignoreCase = true)) {
+                tmp.delete()
+                throw IllegalStateException(
+                    "Asset failed sha256 check; discarded")
+            }
+            contentResolver.openOutputStream(uri)?.use { out ->
+                tmp.inputStream().use { it.copyTo(out) }
+            } ?: throw IllegalStateException("Could not open destination")
+            tmp.delete()
+        }, onOk = { syncStatus.text = "Saved $path" },
+            onErr = { syncStatus.text = "Download failed: ${it.message}" })
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -78,8 +110,27 @@ class ProjectActivity : AppCompatActivity() {
 
     override fun onResume() { super.onResume(); updateSyncLine() }
 
+    private fun showCached(note: String): Boolean {
+        val cached = app.cache.getCache("project-$projectId") ?: return false
+        val o = runCatching { JSONObject(cached) }.getOrNull() ?: return false
+        val manifest = o.optJSONObject("manifest") ?: JSONObject()
+        detail = ProjectDetail.from(JSONObject()
+            .put("id", projectId)
+            .put("revision", o.optLong("revision", 0))
+            .put("manifest", manifest))
+        meta.text = note
+        showTab(); updateSyncLine()
+        return true
+    }
+
     private fun load() {
-        val api = app.api() ?: return
+        val api = app.api() ?: run {
+            if (!showCached(getString(R.string.offline)))
+                meta.text = "Not connected and no cached copy of " +
+                    "this project on the phone yet."
+            updateSyncLine()
+            return
+        }
         meta.text = "Loading from workstation…"
         io({ api.project(projectId) },
             onOk = { d ->
@@ -90,18 +141,12 @@ class ProjectActivity : AppCompatActivity() {
                 showTab(); updateSyncLine()
             },
             onErr = { err ->
-                val cached = app.cache.getCache("project-$projectId")
-                if (cached != null) {
-                    val o = JSONObject(cached)
-                    val manifest = o.optJSONObject("manifest") ?: JSONObject()
-                    val proj = manifest.optJSONObject("project") ?: JSONObject()
-                    detail = ProjectDetail.from(JSONObject()
-                        .put("id", projectId)
-                        .put("revision", o.optLong("revision", 0))
-                        .put("manifest", manifest))
-                    meta.text = getString(R.string.offline)
-                    showTab()
-                } else meta.text = "Could not load: ${err.message}"
+                val note = if (err is ApiException && err.status == 401)
+                    "Pairing expired or revoked — cached copy shown. " +
+                        "Pair again to sync."
+                else getString(R.string.offline)
+                if (!showCached(note))
+                    meta.text = "Could not load: ${err.message}"
                 updateSyncLine()
             })
     }
@@ -134,13 +179,17 @@ class ProjectActivity : AppCompatActivity() {
             if (project.optString("idea").isNotBlank())
                 "\n${project.optString("idea")}" else ""
         fun rowsOf(arr: JSONArray?, titleKeys: List<String>,
-                   sub: (JSONObject) -> String, badge: (JSONObject) -> String): List<Row> {
+                   sub: (JSONObject) -> String, badge: (JSONObject) -> String,
+                   key: (JSONObject) -> String = { o ->
+                       titleKeys.firstNotNullOfOrNull {
+                           o.optString(it).takeIf { s -> s.isNotBlank() }
+                       } ?: "" }): List<Row> {
             if (arr == null) return emptyList()
             return (0 until arr.length()).mapNotNull { i ->
                 val o = arr.optJSONObject(i) ?: return@mapNotNull null
                 val title = titleKeys.firstNotNullOfOrNull {
                     o.optString(it).takeIf { s -> s.isNotBlank() } } ?: "Item ${i + 1}"
-                Row(title, sub(o), badge(o), title)
+                Row(title, sub(o), badge(o), key(o).ifBlank { title })
             }
         }
         val rows = when (tab) {
@@ -153,9 +202,12 @@ class ProjectActivity : AppCompatActivity() {
                 { "CHARACTER" })
             "Assets" -> rowsOf(project.optJSONArray("assets"), listOf("id", "path"),
                 { o -> listOf(o.optString("kind"), o.optString("path"),
-                    o.optString("sha256").take(12).let { if (it.isBlank()) "" else "sha256 $it…" })
+                    o.optString("sha256").take(12).let { if (it.isBlank()) "" else "sha256 $it…" },
+                    "tap to download")
                     .filter { it.isNotBlank() }.joinToString(" · ") },
-                { o -> o.optString("kind", "asset").uppercase() })
+                { o -> o.optString("kind", "asset").uppercase() },
+                key = { o -> "asset:" + o.optString("path") + "|" +
+                    o.optString("sha256") })
             "Shots" -> rowsOf(project.optJSONObject("director")?.optJSONArray("shots"),
                 listOf("id", "name"),
                 { o -> "scene ${o.optString("scene_id", o.optString("sceneId"))} · " +
@@ -167,6 +219,18 @@ class ProjectActivity : AppCompatActivity() {
                     ?: project.optJSONObject("metadata")
                         ?.optString("status", "draft") ?: "draft").uppercase() })
             else -> listOf(
+                Row("Rename project",
+                    project.optString("name", projectId) +
+                        " · saved as an offline draft, syncs later",
+                    "EDIT", "__rename__"),
+                Row("Project status",
+                    (project.optJSONObject("metadata")
+                        ?.optString("status", "draft") ?: "draft") +
+                        " · tap to change (draft)",
+                    "EDIT", "__status__"),
+                Row("Timeline settings",
+                    "$fps fps · ${duration}s · tap to edit fps/duration (draft)",
+                    "EDIT", "__timeline_settings__"),
                 Row("Scenes", "${project.optJSONArray("scenes")?.length() ?: 0} scene(s)", "", "Scenes"),
                 Row("Characters", "${project.optJSONArray("characters")?.length() ?: 0} character(s)", "", "Characters"),
                 Row("Assets", "${project.optJSONArray("assets")?.length() ?: 0} asset(s)", "", "Assets"),
@@ -180,13 +244,106 @@ class ProjectActivity : AppCompatActivity() {
         })
     }
 
+    /** Draft from cache/draft store, creating one from the cached
+     *  manifest when needed. Null (with toast) when never loaded. */
+    private fun ensureDraft(): JSONObject? {
+        app.cache.draft(projectId)?.let { return it }
+        val cached = app.cache.getCache("project-$projectId") ?: run {
+            toast("Open the project once while connected first.")
+            return null
+        }
+        val o = JSONObject(cached)
+        val draft = DraftEditor.newDraft(projectId,
+            o.optLong("revision", 0),
+            o.optJSONObject("manifest") ?: JSONObject())
+        app.cache.saveDraft(projectId, draft)
+        return draft
+    }
+
+    private fun applyDraftEdit(edit: Edit) {
+        val draft = ensureDraft() ?: return
+        DraftEditor.apply(draft, edit)
+        app.cache.saveDraft(projectId, draft)
+        toast("Saved to draft — sync when ready")
+        showTab(); updateSyncLine()
+    }
+
+    private fun editRename() {
+        val project = effectiveManifest()
+            ?.optJSONObject("project") ?: JSONObject()
+        val input = EditText(this).apply {
+            setText(project.optString("name")); hint = "Project name"
+        }
+        AlertDialog.Builder(this).setTitle("Rename project")
+            .setView(input)
+            .setPositiveButton("Save draft") { _, _ ->
+                val name = input.text.toString().trim()
+                if (name.isBlank()) { toast("Name cannot be empty."); return@setPositiveButton }
+                applyDraftEdit(Edit.projectRename(name))
+                findViewById<TextView>(R.id.projectTitle).text = name
+            }.setNegativeButton("Cancel", null).show()
+    }
+
+    private fun editProjectStatus() {
+        val statuses = Edit.STATUSES.toTypedArray()
+        AlertDialog.Builder(this).setTitle("Project status")
+            .setItems(statuses) { _, which ->
+                applyDraftEdit(Edit.statusSet(statuses[which]))
+            }.show()
+    }
+
+    private fun editTimelineSettings() {
+        val project = effectiveManifest()
+            ?.optJSONObject("project") ?: JSONObject()
+        val number = InputType.TYPE_CLASS_NUMBER or
+            InputType.TYPE_NUMBER_FLAG_DECIMAL
+        val fpsInput = EditText(this).apply {
+            hint = "FPS"; inputType = number
+            setText(project.optDouble("fps", 24.0).toString())
+        }
+        val durationInput = EditText(this).apply {
+            hint = "Duration (seconds)"; inputType = number
+            setText(project.optDouble("duration", 0.0).toString())
+        }
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(48, 24, 48, 0)
+            addView(fpsInput); addView(durationInput)
+        }
+        AlertDialog.Builder(this).setTitle("Timeline settings")
+            .setView(box)
+            .setPositiveButton("Save draft") { _, _ ->
+                val fps = fpsInput.text.toString().toDoubleOrNull()
+                val duration = durationInput.text.toString().toDoubleOrNull()
+                if (fps == null || fps <= 0 || fps > 240 ||
+                    duration == null || duration <= 0 || duration > 3600) {
+                    toast("Enter fps (0–240) and duration (0–3600s).")
+                    return@setPositiveButton
+                }
+                applyDraftEdit(Edit.timelineSet(fps, duration))
+            }.setNegativeButton("Cancel", null).show()
+    }
+
     private fun onRow(row: Row) {
-        when (row.key) {
-            "Scenes", "Characters", "Assets", "Shots" -> { tab = row.key; showTab() }
-            "Timeline" -> startActivity(Intent(this, TimelineActivity::class.java)
+        when {
+            row.key == "__rename__" -> editRename()
+            row.key == "__status__" -> editProjectStatus()
+            row.key == "__timeline_settings__" -> editTimelineSettings()
+            row.key.startsWith("asset:") -> {
+                val spec = row.key.removePrefix("asset:")
+                val path = spec.substringBefore('|')
+                val sha = spec.substringAfter('|', "")
+                if (path.isBlank()) { toast("Asset has no path."); return }
+                pendingAsset = path to sha
+                saveAsset.launch(path.substringAfterLast('/'))
+            }
+            row.key in listOf("Scenes", "Characters", "Assets", "Shots") -> {
+                tab = row.key; showTab()
+            }
+            row.key == "Timeline" -> startActivity(Intent(this, TimelineActivity::class.java)
                 .putExtra(EXTRA_ID, projectId)
                 .putExtra(EXTRA_NAME, intent.getStringExtra(EXTRA_NAME)))
-            "Manifest" -> effectiveManifest()?.let { m ->
+            row.key == "Manifest" -> effectiveManifest()?.let { m ->
                 AlertDialog.Builder(this).setTitle("Project manifest")
                     .setMessage(m.toString(2).take(6000))
                     .setPositiveButton("Close", null).show()
@@ -197,25 +354,71 @@ class ProjectActivity : AppCompatActivity() {
 
     private fun chooseRenderPreset() {
         val kinds = arrayOf("preview", "final")
+        // Server job: {kind, frame_start, frame_end}; default is the
+        // whole project duration at manifest fps, range editable.
+        val fps = detail?.fps() ?: 24.0
+        val frames = kotlin.math.max(1,
+            kotlin.math.ceil((detail?.duration() ?: 0.0) * fps).toInt())
         AlertDialog.Builder(this).setTitle("Start render on workstation")
-            .setMessage("Rendering runs on the Windows workstation, not this phone.")
-            .setItems(arrayOf("Preview render (fast)", "Final render")) { _, which ->
-                val api = app.api() ?: return@setItems
-                // Server job: {kind, frame_start, frame_end} for the
-                // whole project duration at manifest fps.
-                val fps = detail?.fps() ?: 24.0
-                val frames = kotlin.math.max(1,
-                    kotlin.math.ceil((detail?.duration() ?: 0.0) * fps).toInt())
-                syncStatus.text = "Starting ${kinds[which]} render…"
-                io({ api.startRender(projectId, kinds[which], 1, frames) },
-                    onOk = { job -> toast("Render ${job.status}: ${job.id}")
-                        syncStatus.text = "Render ${job.status} · see Renders tab" })
+            .setMessage("Rendering runs on the Windows workstation, " +
+                "not this phone. The server reports status, not a " +
+                "progress percentage." +
+                if (app.cache.hasDraft(projectId))
+                    "\n\nYou have an unsynced draft: sync first or the " +
+                        "render uses the workstation copy." else "")
+            .setItems(arrayOf("Preview render (fast)",
+                "Final render")) { _, which ->
+                val startInput = EditText(this).apply {
+                    hint = "First frame"; setText("1")
+                    inputType = InputType.TYPE_CLASS_NUMBER
+                }
+                val endInput = EditText(this).apply {
+                    hint = "Last frame"; setText(frames.toString())
+                    inputType = InputType.TYPE_CLASS_NUMBER
+                }
+                val box = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(48, 24, 48, 0)
+                    addView(startInput); addView(endInput)
+                }
+                AlertDialog.Builder(this)
+                    .setTitle("${kinds[which]} render frame range")
+                    .setView(box)
+                    .setPositiveButton("Start render") { _, _ ->
+                        val start = startInput.text.toString().toIntOrNull()
+                        val end = endInput.text.toString().toIntOrNull()
+                        if (start == null || end == null ||
+                            start < 1 || end < start) {
+                            toast("Enter frames with 1 ≤ start ≤ end.")
+                            return@setPositiveButton
+                        }
+                        val api = app.api() ?: run {
+                            toast("Not connected — renders run on " +
+                                "the workstation.")
+                            return@setPositiveButton
+                        }
+                        syncStatus.text = "Starting ${kinds[which]} render…"
+                        io({ api.startRender(projectId, kinds[which],
+                                start, end) },
+                            onOk = { job ->
+                                toast("Render ${job.status}: ${job.id}")
+                                syncStatus.text =
+                                    "Render ${job.status} · frames " +
+                                        "$start–$end · see Renders tab"
+                            },
+                            onErr = { syncStatus.text =
+                                "Render start failed: ${it.message}" })
+                    }.setNegativeButton("Cancel", null).show()
             }.show()
     }
 
     /** Push draft if present, otherwise pull latest. 409 -> conflict UI. */
     private fun syncNow(forceBaseRevision: Long? = null) {
-        val api = app.api() ?: return
+        val api = app.api() ?: run {
+            syncStatus.text = "Not connected (or pairing expired) — " +
+                "draft kept on this phone. Pair again, then Sync."
+            return
+        }
         val draft = app.cache.draft(projectId)
         if (draft == null) {
             syncStatus.text = "Pulling latest…"
@@ -242,17 +445,33 @@ class ProjectActivity : AppCompatActivity() {
                     is SyncResult.Conflict -> showConflict(result, draft)
                 }
             },
-            onErr = { syncStatus.text = "Push failed, draft kept: ${it.message}" })
+            onErr = { err ->
+                syncStatus.text = if (err is ApiException &&
+                        err.status == 401)
+                    "Pairing expired or revoked — draft kept. " +
+                        "Pair again, then Sync."
+                else "Push failed, draft kept: ${err.message}"
+            })
     }
 
     private fun showConflict(conflict: SyncResult.Conflict, draft: JSONObject) {
-        val edits = DraftEditor.editsOf(draft).size
+        val editList = DraftEditor.editsOf(draft)
+        val edits = editList.size
+        val manifestPush = editList.any { it.isLocalOnly }
         AlertDialog.Builder(this)
             .setTitle("Sync conflict")
             .setMessage("${conflict.message}\n\nWorkstation is at revision " +
                 "${conflict.serverRevision}. Your phone draft has $edits edit(s) " +
                 "based on revision ${draft.optLong("baseRevision")}.\n\n" +
-                "Nothing has been overwritten. Choose:")
+                "Nothing has been overwritten. " +
+                if (manifestPush)
+                    "This draft adds/removes shots, so Keep mine " +
+                        "pushes your whole phone manifest over the " +
+                        "workstation copy — workstation changes since " +
+                        "your base would be replaced. Choose:"
+                else
+                    "Keep mine replays your edits on top of the " +
+                        "workstation copy. Choose:")
             .setPositiveButton("Keep mine (push over)") { _, _ ->
                 syncNow(forceBaseRevision = conflict.serverRevision)
             }

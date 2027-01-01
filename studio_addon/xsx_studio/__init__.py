@@ -22,23 +22,35 @@ bl_info = {
 
 import bpy  # noqa: E402
 
-from . import (animation_ops, camera_ops, code_runner, materials_lighting,
-               mesh_authoring, operators, panels, properties, render_queue,
-               rigging, simulation_ops, workspace)
+from . import (animation_ops, camera_ops, code_runner, desktop_ipc,
+               materials_lighting, mesh_authoring, operators, panels,
+               properties, render_queue, rigging, simulation_ops, workspace)
 
+# desktop_ipc registers after operators/render_queue (it drives them)
+# and before panels (the Desktop Link panel reads its status).
 _MODULES = (properties, workspace, mesh_authoring, rigging, animation_ops,
             camera_ops, materials_lighting, simulation_ops, code_runner,
-            render_queue, operators, panels)
+            render_queue, operators, desktop_ipc, panels)
+
+_REGISTERED = False
 
 
 def register():
+    global _REGISTERED
+    if _REGISTERED:
+        return  # desktop launch expr + enabled add-on can both call this
     for module in _MODULES:
         module.register()
+    _REGISTERED = True
 
 
 def unregister():
+    global _REGISTERED
+    if not _REGISTERED:
+        return
     for module in reversed(_MODULES):
         module.unregister()
+    _REGISTERED = False
 
 
 if __name__ == "__main__":

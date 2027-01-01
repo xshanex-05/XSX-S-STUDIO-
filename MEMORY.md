@@ -232,3 +232,5 @@ Entry point for reviewers: `REPORT.md`
   CI PASS 32 modules, Windows zip rebuilt verify ALL PASS.
   Windows launch + Android device + GUI verdict still untested.
   See REPORT.md §19.
+
+2027-01-02: completion batch REPORT §20; Windows/Android hardware NOT TESTED.
