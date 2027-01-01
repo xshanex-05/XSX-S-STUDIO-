@@ -18,8 +18,8 @@ import traceback
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-from xsx import (Canvas2D, Element2D, Key, Motion, Placement, Project,
-                 TimelineLayer)
+from xsx import (Asset, Canvas2D, CelSequence, Element2D, Key, Motion,
+                 Placement, Project, TimelineLayer)
 from xsx.errors import ValidationError
 from xsx.look import LightSpec, MaterialSpec
 
@@ -122,10 +122,57 @@ class BlenderBridge:
                 "stderr": result.stderr[-4000:]}
 
 
-def viewport_items(project, time):
+def cel_index_at(sequence, time):
+    """Index ``CelSequence.asset_at(time)`` resolves to (same math,
+    index instead of asset id; playback/onion need the position)."""
+    if time < 0:
+        raise ValidationError("time must be >= 0")
+    index = int(time * sequence.pose_fps) // sequence.hold
+    if sequence.loop:
+        return index % len(sequence.asset_ids)
+    return min(index, len(sequence.asset_ids) - 1)
+
+
+def onion_entries(sequence, index, previous=1, next=1, opacity=0.35):
+    """Onion-skin neighbours of cel ``index``: previous/next entries
+    with decaying opacity.  Looping sequences wrap; non-looping
+    sequences simply omit neighbours past either end."""
+    for name, count in (("previous", previous), ("next", next)):
+        if isinstance(count, bool) or not isinstance(count, int) \
+                or count < 0:
+            raise ValidationError(f"onion {name} count must be an int >= 0")
+    if not 0 < float(opacity) <= 1:
+        raise ValidationError("onion opacity must be in (0, 1]")
+    total = len(sequence.asset_ids)
+
+    def entries(direction, count, role):
+        found = []
+        for distance in range(1, count + 1):
+            neighbour = index + direction * distance
+            if sequence.loop:
+                neighbour %= total
+                if neighbour == index:
+                    continue  # 1-cel loop: neighbour is itself
+            elif not 0 <= neighbour < total:
+                break
+            found.append({"index": neighbour,
+                          "asset_id": sequence.asset_ids[neighbour],
+                          "role": role, "distance": distance,
+                          "opacity": float(opacity) * 0.6 ** (distance - 1)})
+        return found
+
+    return {"previous": entries(-1, previous, "previous"),
+            "next": entries(1, next, "next")}
+
+
+def viewport_items(project, time, onion_skin=False):
     """Real draw primitives from project data at ``time``.
 
-    2D: canvas elements resolved through their animation bindings.
+    2D: canvas elements resolved through their animation bindings,
+    then each cel sequence's current frame (``asset_at``) on top;
+    with ``onion_skin`` the previous/next cels are emitted first as
+    translucent ``cel_onion`` ghosts.  Cel items carry the asset id
+    (image bytes are not decoded here; views draw a labelled frame).
     3D: scene-graph node locations projected (x,z) plus rig bone
     segments (head->tail, x,z).  Coordinates are normalised 0..1
     (y down) so Tk canvas and PIL frame render share one source.
@@ -154,6 +201,32 @@ def viewport_items(project, time):
                 "points": [[(r.x + px) / cv.width,
                             (r.y + py) / cv.height]
                            for px, py in r.points]})
+        for seq in cv.cels:
+            index = cel_index_at(seq, time)
+            ghosts = onion_entries(seq, index) if onion_skin else \
+                {"previous": [], "next": []}
+            # Ghosts under the current cel; previous tinted warm,
+            # next cool, the standard onion-skin convention.
+            layers = [(g, "cel_onion",
+                       [0.9, 0.35, 0.3] if g["role"] == "previous"
+                       else [0.3, 0.8, 0.45])
+                      for g in ghosts["previous"] + ghosts["next"]]
+            layers.append(({"index": index,
+                            "asset_id": seq.asset_at(time),
+                            "role": "current", "opacity": 1.0},
+                           "cel", [0.45, 0.55, 0.9]))
+            for entry, kind, fill in layers:
+                items.append({
+                    "kind": kind, "id": seq.id,
+                    "asset_id": entry["asset_id"],
+                    "cel_index": entry["index"], "role": entry["role"],
+                    "x": seq.x / cv.width, "y": seq.y / cv.height,
+                    "w": seq.width / cv.width,
+                    "h": seq.height / cv.height,
+                    "fill": fill, "stroke": fill, "stroke_width": 2,
+                    "opacity": entry["opacity"], "rotation": 0,
+                    "text": entry["asset_id"],
+                    "font": 28.0 / cv.height, "points": []})
         return items
     def proj(p):  # 3D front projection, world x -2..2, z 0..2.2
         return [(p[0] + 2) / 4.0, 1.0 - (p[2] / 2.2)]
@@ -220,7 +293,7 @@ def render_frame_png(project, time, path, size=(540, 540)):
             draw.ellipse([it["x"] * w, it["y"] * h,
                           (it["x"] + it["w"]) * w,
                           (it["y"] + it["h"]) * h], fill=fill)
-        elif it["kind"] in ("rect", "node"):
+        elif it["kind"] in ("rect", "node", "cel", "cel_onion"):
             draw.rectangle([it["x"] * w, it["y"] * h,
                             (it["x"] + it["w"]) * w,
                             (it["y"] + it["h"]) * h], fill=fill)
@@ -379,6 +452,10 @@ class StudioController:
 
     def _restore(self, snapshot):
         self.project = Project.from_dict(snapshot["project"])
+        if self.path:
+            # from_dict has no path; undo must not forget where the
+            # project lives (asset import needs the saved root).
+            self.project._path = Path(self.path)
         self.selected = tuple(snapshot["selected"]) \
             if snapshot.get("selected") else None
         self.time = float(snapshot.get("time") or 0.0)
@@ -501,6 +578,7 @@ class StudioController:
         if project.canvas:
             rows += [("element2d", e.id)
                      for e in project.canvas.ordered_elements()]
+            rows += [("cel", seq.id) for seq in project.canvas.cels]
         return rows
 
     def _find(self, kind, name):
@@ -526,6 +604,8 @@ class StudioController:
             return project.motions_by_name[name]
         if kind == "element2d":
             return project.canvas.element(name)
+        if kind == "cel":
+            return self._cel_sequence(name)
         if kind == "node":
             for scene in project.scenes:
                 for node in scene.graph:
@@ -595,6 +675,15 @@ class StudioController:
                 fields += [f("text", "Text", obj.text, "text"),
                            f("font_size", "Font size", obj.font_size)]
             return fields
+        if kind == "cel":
+            return [f("frames", "Cels", len(obj.asset_ids), "int",
+                      editable=False),
+                    f("pose_fps", "Pose FPS", obj.pose_fps),
+                    f("hold", "Hold (exposure)", obj.hold, "int"),
+                    f("loop", "Loop", obj.loop, "bool"),
+                    f("x", "X", obj.x), f("y", "Y", obj.y),
+                    f("width", "Width", obj.width),
+                    f("height", "Height", obj.height)]
         if kind == "camera":
             return [f("position", "Position", list(obj.position), "vec3"),
                     f("target", "Target", list(obj.target), "vec3"),
@@ -668,6 +757,8 @@ class StudioController:
             obj = self._find(kind, name)
             if kind == "element2d":
                 self._replace_element(name, **{key: coerced})
+            elif kind == "cel":
+                self._replace_cel_sequence(name, **{key: coerced})
             elif kind == "material":
                 data = obj.to_dict()
                 if key in ("roughness", "metallic"):
@@ -883,6 +974,341 @@ class StudioController:
                 return r.id
         return None
 
+    # ------------------------------------------------- 2D cel workflow
+    # CelSequence (xsx.two_d) is the persisted model: ordered asset
+    # ids + uniform hold at a pose rate.  A blank cel is a registered
+    # placeholder image asset (metadata cel_blank) to import/draw
+    # into, the same slot convention as the frame-by-frame template;
+    # project validation requires every cel asset to be registered.
+    # Per-cel exposure has no field in the model, so it is encoded
+    # the x-sheet way: a run of consecutive repeats of one asset.
+    def _cel_sequence(self, sequence_id):
+        for seq in self._canvas().cels:
+            if seq.id == sequence_id:
+                return seq
+        raise ValidationError(f"unknown cel sequence {sequence_id!r}")
+
+    def _unique_cel_id(self, base="cels"):
+        ids = {s.id for s in self._canvas(create=True).cels}
+        candidate, n = base, 1
+        while candidate in ids:
+            n += 1
+            candidate = f"{base}_{n}"
+        return candidate
+
+    def _unique_asset_id(self, base):
+        ids = {a.id for a in self.project.assets}
+        candidate, n = base, 1
+        while candidate in ids:
+            n += 1
+            candidate = f"{base}_{n}"
+        return candidate
+
+    def _blank_cel_asset(self, sequence_id):
+        asset_id = self._unique_asset_id(f"{sequence_id}_cel")
+        asset = Asset(id=asset_id, kind="image",
+                      path=f"assets/{asset_id}.png",
+                      metadata={"cel_blank": True})
+        self.project.assets.append(asset)
+        return asset_id
+
+    def _replace_cel_sequence(self, sequence_id, **changes):
+        canvas = self._canvas()
+        seq = self._cel_sequence(sequence_id)
+        data = seq.to_dict()
+        data.update(changes)
+        index = canvas.cels.index(seq)
+        canvas.cels[index] = CelSequence.from_dict(data)
+        return canvas.cels[index]
+
+    @staticmethod
+    def _cel_position(seq, index, allow_end=False):
+        limit = len(seq.asset_ids) if allow_end \
+            else len(seq.asset_ids) - 1
+        if isinstance(index, bool) or not isinstance(index, int) \
+                or not 0 <= index <= limit:
+            raise ValidationError(
+                f"cel index must be an int in 0..{limit}, got {index!r}")
+        return index
+
+    def cel_sequences(self):
+        """X-sheet summary of every cel sequence (read-only)."""
+        if not self.project or not self.project.canvas:
+            return []
+        assets = {a.id: a for a in self.project.assets}
+        rows = []
+        for seq in self.project.canvas.cels:
+            runs = []
+            for index, asset_id in enumerate(seq.asset_ids):
+                if runs and runs[-1]["asset_id"] == asset_id:
+                    runs[-1]["frames"] += 1
+                else:
+                    runs.append({"asset_id": asset_id, "start": index,
+                                 "frames": 1})
+            rows.append({
+                "id": seq.id, "asset_ids": list(seq.asset_ids),
+                "pose_fps": seq.pose_fps, "hold": seq.hold,
+                "loop": seq.loop, "x": seq.x, "y": seq.y,
+                "width": seq.width, "height": seq.height,
+                "duration": seq.duration, "exposures": runs,
+                "blank": [bool((assets.get(a).metadata or {})
+                               .get("cel_blank"))
+                          if a in assets else False
+                          for a in seq.asset_ids]})
+        return rows
+
+    def create_cel_sequence(self, sequence_id=None, asset_ids=None,
+                            blank_count=0, pose_fps=12.0, hold=1,
+                            loop=True, x=None, y=None, width=None,
+                            height=None):
+        """New sequence from existing/imported asset frames
+        (``asset_ids``) or ``blank_count`` blank cels (default 1)."""
+        if asset_ids and blank_count:
+            raise ValidationError(
+                "pass asset_ids or blank_count, not both")
+        if isinstance(blank_count, bool) \
+                or not isinstance(blank_count, int) or blank_count < 0:
+            raise ValidationError("blank_count must be an int >= 0")
+
+        def apply():
+            canvas = self._canvas(create=True)
+            seq_id = sequence_id or self._unique_cel_id()
+            if any(s.id == seq_id for s in canvas.cels):
+                raise ValidationError(
+                    f"cel sequence id {seq_id!r} exists")
+            if asset_ids:
+                frames = [self.project.asset(a).id for a in asset_ids]
+            else:
+                frames = [self._blank_cel_asset(seq_id)
+                          for _ in range(blank_count or 1)]
+            size = min(canvas.width, canvas.height) * 0.75
+            seq = CelSequence(
+                id=seq_id, asset_ids=tuple(frames),
+                pose_fps=float(pose_fps), hold=hold, loop=bool(loop),
+                x=(canvas.width - size) / 2 if x is None else float(x),
+                y=(canvas.height - size) / 2 if y is None else float(y),
+                width=size if width is None else float(width),
+                height=size if height is None else float(height))
+            canvas.cels.append(seq)
+            self.selected = ("cel", seq_id)
+            return seq
+
+        return self._mutate("Create cel sequence", apply)
+
+    def _import_frame_asset(self, source):
+        stem = "".join(ch if ch.isalnum() or ch in "_-" else "_"
+                       for ch in Path(source).stem) or "frame"
+        asset = self.project.import_asset(
+            source, self._unique_asset_id(stem), "image")
+        return asset.id
+
+    def import_cel_frames(self, sources, sequence_id=None, **timing):
+        """Import image files as frames of a new cel sequence, in
+        the given order, as one undoable step.  Needs a saved
+        project (asset import copies into the project folder)."""
+        sources = list(sources)
+        if not sources:
+            raise ValidationError("no frame files to import")
+        if not self.path:
+            raise RuntimeError("Save project before importing assets")
+        for source in sources:
+            if not Path(source).is_file():
+                raise ValidationError(f"frame {source} is not a file")
+
+        def apply():
+            frames = [self._import_frame_asset(s) for s in sources]
+            canvas = self._canvas(create=True)
+            seq_id = sequence_id or self._unique_cel_id()
+            if any(s.id == seq_id for s in canvas.cels):
+                raise ValidationError(
+                    f"cel sequence id {seq_id!r} exists")
+            size = min(canvas.width, canvas.height) * 0.75
+            seq = CelSequence(
+                id=seq_id, asset_ids=tuple(frames),
+                pose_fps=float(timing.get("pose_fps", 12.0)),
+                hold=timing.get("hold", 1),
+                loop=bool(timing.get("loop", True)),
+                x=(canvas.width - size) / 2,
+                y=(canvas.height - size) / 2,
+                width=size, height=size)
+            canvas.cels.append(seq)
+            self.selected = ("cel", seq_id)
+            return seq
+
+        return self._mutate("Import cel frames", apply)
+
+    def add_cel(self, sequence_id, asset_id=None, index=None,
+                blank=False, source=None):
+        """Insert a cel: an existing asset, a blank cel, or a frame
+        file to import (``source``).  Default position is the end."""
+        if sum(bool(v) for v in (asset_id, blank, source)) != 1:
+            raise ValidationError(
+                "pass exactly one of asset_id, blank=True, source")
+        if source and not self.path:
+            raise RuntimeError("Save project before importing assets")
+
+        def apply():
+            seq = self._cel_sequence(sequence_id)
+            at = len(seq.asset_ids) if index is None else \
+                self._cel_position(seq, index, allow_end=True)
+            if blank:
+                frame = self._blank_cel_asset(sequence_id)
+            elif source:
+                frame = self._import_frame_asset(source)
+            else:
+                frame = self.project.asset(asset_id).id
+            frames = list(seq.asset_ids)
+            frames.insert(at, frame)
+            self.selected = ("cel", sequence_id)
+            return self._replace_cel_sequence(
+                sequence_id, asset_ids=frames)
+
+        return self._mutate(f"Add cel to {sequence_id}", apply)
+
+    def duplicate_cel(self, sequence_id, index):
+        def apply():
+            seq = self._cel_sequence(sequence_id)
+            at = self._cel_position(seq, index)
+            frames = list(seq.asset_ids)
+            frames.insert(at + 1, frames[at])
+            return self._replace_cel_sequence(
+                sequence_id, asset_ids=frames)
+        return self._mutate(f"Duplicate cel {index}", apply)
+
+    def delete_cel(self, sequence_id, index):
+        def apply():
+            seq = self._cel_sequence(sequence_id)
+            at = self._cel_position(seq, index)
+            if len(seq.asset_ids) == 1:
+                raise ValidationError(
+                    "a cel sequence needs at least one cel; delete "
+                    "the sequence instead")
+            frames = list(seq.asset_ids)
+            removed = frames.pop(at)
+            self._replace_cel_sequence(sequence_id, asset_ids=frames)
+            return removed
+        return self._mutate(f"Delete cel {index}", apply)
+
+    def delete_cel_sequence(self, sequence_id):
+        """Remove the sequence; its assets stay in the project."""
+        def apply():
+            canvas = self._canvas()
+            canvas.cels.remove(self._cel_sequence(sequence_id))
+            if self.selected == ("cel", sequence_id):
+                self.selected = None
+            return sequence_id
+        return self._mutate(f"Delete cels {sequence_id}", apply)
+
+    def move_cel(self, sequence_id, from_index, to_index):
+        seq = self._cel_sequence(sequence_id)
+        source = self._cel_position(seq, from_index)
+        target = self._cel_position(seq, to_index)
+        if source == target:
+            return seq
+
+        def apply():
+            frames = list(self._cel_sequence(sequence_id).asset_ids)
+            frames.insert(target, frames.pop(source))
+            return self._replace_cel_sequence(
+                sequence_id, asset_ids=frames)
+        return self._mutate(
+            f"Move cel {source} to {target}", apply)
+
+    def replace_cel_asset(self, sequence_id, index, asset_id):
+        """Point one cel at another (e.g. imported) asset, e.g. to
+        fill a blank slot.  The old asset stays registered."""
+        def apply():
+            seq = self._cel_sequence(sequence_id)
+            at = self._cel_position(seq, index)
+            frames = list(seq.asset_ids)
+            frames[at] = self.project.asset(asset_id).id
+            return self._replace_cel_sequence(
+                sequence_id, asset_ids=frames)
+        return self._mutate(f"Replace cel {index}", apply)
+
+    def set_cel_timing(self, sequence_id, hold=None, pose_fps=None,
+                       loop=None):
+        changes = {}
+        if hold is not None:
+            changes["hold"] = hold
+        if pose_fps is not None:
+            changes["pose_fps"] = float(pose_fps)
+        if loop is not None:
+            changes["loop"] = bool(loop)
+        if not changes:
+            raise ValidationError("pass hold, pose_fps and/or loop")
+        return self._mutate(
+            f"Cel timing {sequence_id}",
+            lambda: self._replace_cel_sequence(sequence_id, **changes))
+
+    def set_cel_hold(self, sequence_id, hold):
+        """Uniform exposure: on twos = hold 2 (every cel shown for
+        ``hold`` pose frames)."""
+        return self.set_cel_timing(sequence_id, hold=hold)
+
+    @staticmethod
+    def _exposure_run(seq, index):
+        start = index
+        while start > 0 and seq.asset_ids[start - 1] == \
+                seq.asset_ids[index]:
+            start -= 1
+        end = index
+        while end + 1 < len(seq.asset_ids) and \
+                seq.asset_ids[end + 1] == seq.asset_ids[index]:
+            end += 1
+        return start, end
+
+    def cel_exposure(self, sequence_id, index):
+        seq = self._cel_sequence(sequence_id)
+        at = self._cel_position(seq, index)
+        start, end = self._exposure_run(seq, at)
+        return {"asset_id": seq.asset_ids[at], "start": start,
+                "frames": end - start + 1}
+
+    def set_cel_exposure(self, sequence_id, index, frames):
+        """Hold this cel for ``frames`` pose frames by resizing its
+        repeat run (the model's per-cel exposure encoding)."""
+        if isinstance(frames, bool) or not isinstance(frames, int) \
+                or frames < 1:
+            raise ValidationError("exposure frames must be an int >= 1")
+
+        def apply():
+            seq = self._cel_sequence(sequence_id)
+            at = self._cel_position(seq, index)
+            start, end = self._exposure_run(seq, at)
+            asset_ids = list(seq.asset_ids)
+            asset_ids[start:end + 1] = [seq.asset_ids[at]] * frames
+            self._replace_cel_sequence(sequence_id,
+                                       asset_ids=asset_ids)
+            return {"asset_id": seq.asset_ids[at], "start": start,
+                    "frames": frames}
+        return self._mutate(f"Cel exposure {index}", apply)
+
+    def cel_at(self, sequence_id, time=None):
+        """Playback position: the cel shown at ``time`` (default the
+        controller playhead), via CelSequence.asset_at."""
+        seq = self._cel_sequence(sequence_id)
+        at = self.time if time is None else float(time)
+        return {"sequence_id": sequence_id, "time": at,
+                "index": cel_index_at(seq, at),
+                "asset_id": seq.asset_at(at)}
+
+    def onion_skin(self, sequence_id, index=None, time=None,
+                   previous=1, next=1, opacity=0.35):
+        """Viewport onion data for one cel (default: playhead cel):
+        current plus previous/next asset + opacity entries."""
+        seq = self._cel_sequence(sequence_id)
+        if index is None:
+            index = cel_index_at(
+                seq, self.time if time is None else float(time))
+        at = self._cel_position(seq, index)
+        skin = onion_entries(seq, at, previous, next, opacity)
+        return {"sequence_id": sequence_id,
+                "current": {"index": at,
+                            "asset_id": seq.asset_ids[at],
+                            "role": "current", "opacity": 1.0},
+                "previous": skin["previous"], "next": skin["next"]}
+
     # ------------------------------------------------------- keyframes
     def _motion(self, motion_name, create=False):
         motions = self.project.motions_by_name
@@ -1038,8 +1464,9 @@ class StudioController:
             return {}
         return self.project.sample(self.time)
 
-    def viewport_items(self):
-        return viewport_items(self.project, self.time)
+    def viewport_items(self, onion_skin=False):
+        return viewport_items(self.project, self.time,
+                              onion_skin=onion_skin)
 
     def run_code(self, code):
         """Execute user animation code with project/xsx in scope.

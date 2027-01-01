@@ -34,6 +34,8 @@ class StudioApp(tk.Tk):
         self.configure(bg=BG)
         self.c = controller or StudioController()
         self.selected_key = None      # (motion, channel, time)
+        self.cel_index = 0            # current cel in selected sequence
+        self.onion_var = None
         self._drag = None             # viewport drag state
         self._key_drag = None         # timeline/graph key drag state
         self._timeline_geom = {}
@@ -153,6 +155,31 @@ class StudioApp(tk.Tk):
                            ("Fill…", self.pick_fill)]:
             self._button(tools, label, cmd).pack(side="left", padx=2,
                                                  pady=4)
+
+        cel_tools = tk.Frame(center, bg=PANEL)
+        cel_tools.pack(fill="x")
+        tk.Label(cel_tools, text="Cels:", fg=MUTED, bg=PANEL).pack(
+            side="left", padx=6)
+        for label, cmd in [("New Blank", self.new_cel_sequence),
+                           ("Import Frames…", self.import_cel_frames),
+                           ("Add Blank", self.add_blank_cel),
+                           ("Duplicate", self.duplicate_cel),
+                           ("Delete", self.delete_cel),
+                           ("◀ Move", lambda: self.move_cel(-1)),
+                           ("Move ▶", lambda: self.move_cel(1)),
+                           ("Prev", lambda: self.step_cel(-1)),
+                           ("Next", lambda: self.step_cel(1)),
+                           ("Hold…", self.set_cel_hold),
+                           ("Exposure…", self.set_cel_exposure)]:
+            self._button(cel_tools, label, cmd).pack(side="left", padx=2,
+                                                     pady=4)
+        self.onion_var = tk.BooleanVar(value=False)
+        tk.Checkbutton(cel_tools, text="Onion", variable=self.onion_var,
+                       bg=PANEL, fg=TEXT, activebackground=PANEL,
+                       selectcolor=ACCENT,
+                       command=self.draw).pack(side="left", padx=4)
+        self.cel_label = tk.Label(cel_tools, text="", fg=MUTED, bg=PANEL)
+        self.cel_label.pack(side="left", padx=6)
 
         self.canvas = tk.Canvas(center, bg="#0d1019",
                                 highlightthickness=0)
@@ -317,6 +344,7 @@ class StudioApp(tk.Tk):
         if channels and self.channel_var.get() not in channels:
             self.channel_var.set(channels[0])
         self.refresh_properties()
+        self._refresh_cel_label()
         self.draw()
         self.draw_timeline()
         self.draw_graph()
@@ -462,6 +490,130 @@ class StudioApp(tk.Tk):
         if chosen:
             self._guard(lambda: self.c.set_element_color(eid, fill=chosen))
 
+    # ------------------------------------------------------------ cels
+    def _cel_target(self):
+        """Selected cel sequence id, else the first sequence."""
+        sequences = self.c.cel_sequences()
+        if not sequences:
+            messagebox.showinfo(
+                "XSX Studio", "No cel sequence yet. Use New Blank or "
+                "Import Frames… first.")
+            return None
+        if self.c.selected and self.c.selected[0] == "cel":
+            seq_id = self.c.selected[1]
+        else:
+            seq_id = sequences[0]["id"]
+            self.c.select("cel", seq_id)
+        count = next(s for s in sequences
+                     if s["id"] == seq_id)["asset_ids"]
+        self.cel_index = max(0, min(self.cel_index, len(count) - 1))
+        return seq_id
+
+    def _cel_summary(self, seq_id):
+        return next(s for s in self.c.cel_sequences()
+                    if s["id"] == seq_id)
+
+    def new_cel_sequence(self):
+        count = simpledialog.askinteger(
+            "New cel sequence", "Blank cels:", initialvalue=8,
+            minvalue=1, maxvalue=999)
+        if count:
+            self.cel_index = 0
+            self._guard(lambda: self.c.create_cel_sequence(
+                blank_count=count))
+
+    def import_cel_frames(self):
+        sources = filedialog.askopenfilenames(
+            title="Import cel frames",
+            filetypes=[("Images", "*.png *.jpg *.jpeg *.webp"),
+                       ("All files", "*.*")])
+        if sources:
+            self.cel_index = 0
+            self._guard(lambda: self.c.import_cel_frames(list(sources)))
+
+    def add_blank_cel(self):
+        seq_id = self._cel_target()
+        if seq_id:
+            self.cel_index += 1
+            self._guard(lambda: self.c.add_cel(
+                seq_id, blank=True, index=self.cel_index))
+
+    def duplicate_cel(self):
+        seq_id = self._cel_target()
+        if seq_id:
+            index = self.cel_index
+            self.cel_index += 1
+            self._guard(lambda: self.c.duplicate_cel(seq_id, index))
+
+    def delete_cel(self):
+        seq_id = self._cel_target()
+        if seq_id:
+            index = self.cel_index
+            self._guard(lambda: self.c.delete_cel(seq_id, index))
+
+    def move_cel(self, direction):
+        seq_id = self._cel_target()
+        if not seq_id:
+            return
+        count = len(self._cel_summary(seq_id)["asset_ids"])
+        target = max(0, min(count - 1, self.cel_index + direction))
+        source, self.cel_index = self.cel_index, target
+        self._guard(lambda: self.c.move_cel(seq_id, source, target))
+
+    def step_cel(self, direction):
+        seq_id = self._cel_target()
+        if not seq_id:
+            return
+        summary = self._cel_summary(seq_id)
+        self.cel_index = max(
+            0, min(len(summary["asset_ids"]) - 1,
+                   self.cel_index + direction))
+        start = self.cel_index * summary["hold"] / summary["pose_fps"]
+        self.c.set_time(min(start, self.c.project.duration))
+        self.refresh()
+
+    def set_cel_hold(self):
+        seq_id = self._cel_target()
+        if not seq_id:
+            return
+        hold = simpledialog.askinteger(
+            "Cel hold", "Hold (pose frames per cel, 2 = on twos):",
+            initialvalue=self._cel_summary(seq_id)["hold"],
+            minvalue=1, maxvalue=99)
+        if hold:
+            self._guard(lambda: self.c.set_cel_hold(seq_id, hold))
+
+    def set_cel_exposure(self):
+        seq_id = self._cel_target()
+        if not seq_id:
+            return
+        current = self.c.cel_exposure(seq_id, self.cel_index)["frames"]
+        frames = simpledialog.askinteger(
+            "Cel exposure", "Pose frames this cel is held:",
+            initialvalue=current, minvalue=1, maxvalue=999)
+        if frames:
+            self._guard(lambda: self.c.set_cel_exposure(
+                seq_id, self.cel_index, frames))
+
+    def _refresh_cel_label(self):
+        if not hasattr(self, "cel_label"):
+            return
+        sequences = self.c.cel_sequences() if self.c.project else []
+        if not sequences:
+            self.cel_label.config(text="")
+            return
+        seq_id = self.c.selected[1] if self.c.selected and \
+            self.c.selected[0] == "cel" else sequences[0]["id"]
+        summary = next((s for s in sequences if s["id"] == seq_id),
+                       sequences[0])
+        self.cel_index = max(
+            0, min(self.cel_index, len(summary["asset_ids"]) - 1))
+        self.cel_label.config(
+            text=f"{summary['id']} cel {self.cel_index + 1}/"
+                 f"{len(summary['asset_ids'])} "
+                 f"{summary['asset_ids'][self.cel_index]} "
+                 f"hold {summary['hold']} @ {summary['pose_fps']:g}fps")
+
     def on_select(self, _event):
         selection = self.tree.selection()
         if selection:
@@ -503,7 +655,8 @@ class StudioApp(tk.Tk):
         def Y(v):
             return oy + v * h
 
-        for it in self.c.viewport_items():
+        for it in self.c.viewport_items(
+                onion_skin=bool(self.onion_var and self.onion_var.get())):
             fill = _hex(it["fill"])
             outline = _hex(it["stroke"]) if it.get("stroke") else ""
             width = max(1, int(it.get("stroke_width") or 1))
@@ -522,18 +675,24 @@ class StudioApp(tk.Tk):
                 cv.create_oval(X(it["x"]), Y(it["y"]),
                                X(it["x"] + it["w"]), Y(it["y"] + it["h"]),
                                fill=fill, outline=outline, width=width)
-            elif it["kind"] in ("rect", "node"):
-                cv.create_rectangle(X(it["x"]), Y(it["y"]),
-                                    X(it["x"] + it["w"]),
-                                    Y(it["y"] + it["h"]),
-                                    fill=fill, outline=outline,
-                                    width=width)
+            elif it["kind"] in ("rect", "node", "cel", "cel_onion"):
+                # Cel frames are labelled frames (asset id text
+                # below); onion ghosts are dashed, never solid.
+                cv.create_rectangle(
+                    X(it["x"]), Y(it["y"]), X(it["x"] + it["w"]),
+                    Y(it["y"] + it["h"]),
+                    fill="" if it["kind"] in ("cel", "cel_onion")
+                    else fill,
+                    outline=outline or fill, width=width,
+                    dash=(6, 4) if it["kind"] == "cel_onion" else ())
             if it.get("text"):
                 size = max(9, int(it.get("font", 0.03) * h))
                 cv.create_text(X(it["x"]), Y(it["y"]), anchor="nw",
                                fill=fill, text=it["text"],
                                font=("Segoe UI", size, "bold"))
-            if self.c.selected == ("element2d", it["id"]):
+            if self.c.selected in (("element2d", it["id"]),
+                                   ("cel", it["id"])) \
+                    and it["kind"] != "cel_onion":
                 cv.create_rectangle(
                     X(it["x"]) - 3, Y(it["y"]) - 3,
                     X(it["x"] + it["w"]) + 3, Y(it["y"] + it["h"]) + 3,
