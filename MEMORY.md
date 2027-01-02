@@ -248,3 +248,27 @@ clean-install verification, Android landscape/diagnostics/streamed
 import. Curated local CI 48 modules PASS. Windows 0.4.0 package +
 debug APK built/verified; Windows launch, Android device run,
 Blender-side IPC, GUI verdict NOT TESTED. Branch only, no merge.
+
+## V1 full-integration hardening (2027-01-02, supersedes §23 counts)
+Branch `feat/xsx-v1-full-integration-hardening`, uncommitted at
+time of writing, no merge/publish/deploy/approval. Canonical
+Project schema v2 (`FORMAT_VERSION=2`, v1 migration):
+node_graph/timeline_pro/bitmap/audio_workspace/comp_stack/
+asset_library/character_templates/sim_vfx always present.
+BitmapEditor canonical + onion fix, SVG escaping, honest
+`detect_capabilities`. Sync externalizes large binaries to
+`assets/<sha256>.bin` (client push/pull_with_external_assets,
+server 422 missing/corrupt, >16 MiB test). Desktop 9 wired
+panels, dirty status, shortcuts. Integration tests 40
+(17+9+14); curated local CI 55 modules (supersedes 48). Last
+full discovery 2027-01-02: PASS, 0 failures, 67 expected,
+1 skipped; recount from run. Benchmark E2E PASS (MP4
+540x540/12fps/1.0s, QC passed); Linux Xvfb GUI inspected,
+crowded at 1280x800, not Windows evidence. NOT TESTED/BLOCKED:
+Windows launch, Android device, Blender execution, GitHub
+Actions permission, GUI verdict. Packages: Windows 0.4.0
+794,458 B sha256
+`0c19b9745677c7fd5923bab148eb2397465844db373674bf41a785971264fe91`;
+Android debug APK 5,978,599 B sha256
+`8cde3f5cac4910b67c670c58c9682cbee1195c4c2cf3c6af35ece5f300d6b8c4`.
+REPORT §24.

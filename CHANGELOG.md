@@ -12,6 +12,37 @@ as work happened, stop at v7.2, and are not in strict date order
 original record. The backfill summarises later work and points to the
 full reports instead of rewriting history.
 
+## Unreleased: V1 full-integration hardening (2027-01-02)
+- Branch `feat/xsx-v1-full-integration-hardening` (uncommitted at
+  time of writing; no merge/publish/deploy/approval). Canonical
+  Project schema v2 (`FORMAT_VERSION=2`, v1 migration) with
+  first-class node_graph/timeline_pro/bitmap/audio_workspace/
+  comp_stack/asset_library/character_templates/sim_vfx; canonical
+  BitmapEditor + onion fix; SVG escaping; honest
+  `detect_capabilities`.
+- Sync binary behaviour: large blobs externalize to
+  content-addressed `assets/<sha256>.bin`
+  (`xsx/project_assets.py`), client push/pull_with_external_assets,
+  server rejects missing/corrupt refs with 422, >16 MiB manifest
+  covered by test.
+- Desktop: 9 wired V1 panels, dirty status, shortcuts. Local CI
+  curated suite 52 -> 55 modules (3 integration suites: project
+  17, sync-large 9, desktop 14 tests); stale --full counts
+  replaced with dated, recount-from-run wording.
+- Benchmark: `scripts/benchmark_integration.py` real E2E workflow
+  PASS (save/reopen exact values, DirectorQC passed, MP4
+  540x540/12fps/1.0s ffprobe-verified). Linux Xvfb GUI evidence
+  inspected (crowded/truncated at 1280x800); not Windows evidence.
+- Still NOT TESTED/BLOCKED: Windows launch, Android device run,
+  Blender execution, GitHub Actions permission, owner/GPTWeb GUI
+  verdict. Partial: physics/VFX/audio, compositing CPU,
+  interchange fallbacks. Packages rebuilt: Windows 0.4.0
+  zip 794,458 B sha256
+  `0c19b9745677c7fd5923bab148eb2397465844db373674bf41a785971264fe91`;
+  Android debug APK 5,978,599 B sha256
+  `8cde3f5cac4910b67c670c58c9682cbee1195c4c2cf3c6af35ece5f300d6b8c4`.
+  REPORT §24.
+
 ## Unreleased: XSX Studio Platform (2027-01-01)
 - Cel + streaming batch (2027-01-02): desktop 2D frame-by-frame cel workflow (create/import/add/duplicate/delete/reorder, hold/exposure, onion skin in viewport+PNG, undo/redo, .xsx.json persistence; labelled cel frames, no bitmap decode/drawing tool yet); sync server streams request bodies with cap enforced during read (assets to temp file + atomic replace, incremental hash, 60s stall timeout, streamed downloads). 24 new tests, curated CI PASS 44 modules. Windows/Android hardware still NOT TESTED. REPORT §22.
 - Hardening batch (2027-01-02): probe-found bugs fixed — stale desktop re-render, `../` render/export/save-as escapes, frame-time off-by-one (frame 1 = t0), Android cleartext `fe8…` hostname bypass, sync symlink write/list escapes, client redirect auth leak, malformed-manifest 500 poisoning, keep-alive desync, patch/render validation, long-name project ids, Android preview decode/fps guards. 31 new regression tests, curated CI PASS 42 modules. Windows/Android hardware still NOT TESTED. REPORT §21.

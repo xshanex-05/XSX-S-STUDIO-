@@ -318,7 +318,7 @@ class RenderExecutorTests(ServerCase):
 class ManifestAndRecoveryTests(unittest.TestCase):
     def test_migration_v0_and_reject_future_and_bad_hash(self):
         migrated = migrate_manifest({"project": {"name": "Old"}})
-        self.assertEqual(migrated["version"], 1)
+        self.assertEqual(migrated["version"], 2)
         self.assertIn("timeline", migrated["project"])
         with self.assertRaises(Exception):
             migrate_manifest({"format": "xsx-project", "version": 99,

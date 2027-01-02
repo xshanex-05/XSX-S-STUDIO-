@@ -1,10 +1,13 @@
 # XSX Studio status
 
-Current summary, updated 1 Jan 2027 (XSX Studio Platform, REPORT §16); prior summary 31 Dec 2026 (tests/CI/docs consistency
-pass; component rows otherwise from the 30 Dec 2026 documentation
-audit, Phase A+I). This file is the place to update when a status
-label changes. Dated history stays in `DEVELOPMENT_LOG.md` and
-`docs/STATUS-2026-12-30.md`.
+Current summary, updated 2027-01-02 (V1 full-integration
+hardening, branch `feat/xsx-v1-full-integration-hardening`,
+REPORT §24; uncommitted at time of writing). Prior summaries:
+1 Jan 2027 (XSX Studio Platform, REPORT §16) and 31 Dec 2026.
+Rows dated earlier are history where the 2027-01-02 integration
+row supersedes them. This file is the place to update when a
+status label changes. Dated history stays in
+`DEVELOPMENT_LOG.md` and `docs/STATUS-2026-12-30.md`.
 
 **Not production ready. Demo-only until owner approval of an exact
 version. Nothing below is `APPROVED` or `PUBLISHED` unless stated.**
@@ -24,6 +27,7 @@ named decision, asset, or fix.
 
 | Component | Labels | Evidence and limits |
 | --- | --- | --- |
+| XSX Studio V1 full integration (2027-01-02) | `IMPLEMENTED`, `TESTED` in named scopes | Branch `feat/xsx-v1-full-integration-hardening`. Canonical Project schema v2 (`FORMAT_VERSION=2`, v1/unversioned migration; unknown keys/unsupported versions/invalid subsystem data raise named errors): `node_graph`, `timeline_pro`, `bitmap` (canonical BitmapEditor, onion fix), `audio_workspace`, `comp_stack`, `asset_library`, `character_templates`, `sim_vfx`, always present. SVG escaping + honest `detect_capabilities`. Sync: `xsx/project_assets.py` externalize/rehydrate to `assets/<sha256>.bin`, client push/pull_with_external_assets, server 422 missing/corrupt refs, >16 MiB manifest test. Desktop: 9 wired panels, dirty status, shortcuts. Tests: integration project 17 + sync-large 9 + desktop 14; curated local CI 55 modules. Benchmark E2E PASS, MP4 540x540 12fps 1.0s ffprobe, QC passed. Partial: physics/VFX/audio preview-grade/WAV-only, compositing CPU, interchange fallbacks. `NOT TESTED`/`BLOCKED`: Windows launch, Android device run, Blender execution, GitHub Actions permission, owner/GPTWeb GUI verdict. Linux Xvfb GUI inspected, crowded at 1280x800, not Windows evidence. Packages rebuilt: Windows 0.4.0 zip 794,458 B sha256 `0c19b9745677c7fd5923bab148eb2397465844db373674bf41a785971264fe91` verify ok; Android debug APK 5,978,599 B sha256 `8cde3f5cac4910b67c670c58c9682cbee1195c4c2cf3c6af35ece5f300d6b8c4` apksigner v2+v3 verified. No merge/publish/deploy/approval. REPORT §24. |
 | XSX Studio Platform (core `xsx/`, Blender add-on, sync, Windows pkg, Android source) | `IMPLEMENTED`, `TESTED` in named scopes | REPORT §16. Core 33 + sync 19 tests OK, Blender 72 checks PASS, curated CI 29 modules PASS, A/B/C acceptance reopen-verified. Windows launch + Android APK `NOT TESTED`/`BLOCKED` (VM limits, docs/XSX-ANDROID.md). Not `APPROVED`/`PUBLISHED`. |
 | Code engine v6 to v13 | `IMPLEMENTED` | Source in repo. Historical reports in `DEVELOPMENT_LOG.md`. No current approval claim. |
 | Code engine v14 | `IMPLEMENTED`, `VISUALLY VERIFIED` (GPTWeb, partial acceptance) | `docs/reports/xsx-v14-report.md`, 14s demo. Partial acceptance is not `APPROVED`. Audio measured at -14.67 LUFS, not `AUDIO VERIFIED`. |
@@ -34,7 +38,7 @@ named decision, asset, or fix.
 | Leap 1 Seed Keeper, Leap 2 First Light | `IMPLEMENTED`, author-inspected | 8s each. `docs/reports/LEAP1-seed-keeper-report.md`, `LEAP2-first-light-report.md`. Not `APPROVED`, not `PUBLISHED`, not `AUDIO VERIFIED`. |
 | Leap 3 Day Keeper lighting system | `IMPLEMENTED`, `TESTED` in part, author-inspected | 8s proof. `blender/lighting_presets.py`, `lighting_system.py`, `grade_post.py`. Preset tests passed in the audit run below. Blender compositor path is `BLOCKED` on the audit VM (headless abort, exit 134); production grade uses `grade_post.py`. Not `APPROVED`, not `PUBLISHED`, not `AUDIO VERIFIED`. |
 | Part 1 web animation | `IMPLEMENTED` | `part1/code/script.js`, 63s code timeline. Not integrated with engine or Blender work. Rendered final-cut duration is not recorded in this repo. Not `APPROVED` or `PUBLISHED` per this repo. |
-| Full test suite | `TESTED` 31 Dec 2026 | 62 test files, 588 tests, 0 failures, 67 documented expected failures (superseded cycle assertions, still run). Method and delta from the 61-module / 552-test triage: `docs/FULL-TEST-TRIAGE-2026-12-30.md` addendum. Curated CI gate: 9 modules / 120 tests via `scripts/ci_local.py`. |
+| Full test suite | `TESTED` 2027-01-02 (supersedes 31 Dec 2026 row) | Last full discovery (2027-01-02 production-expansion run): PASS, 0 failures, 67 expected failures, 1 skipped. Recount modules/tests from the actual run; the 62 files / 588 tests / curated 9 modules figures were 31 Dec 2026. Curated CI gate: 55 modules via `scripts/ci_local.py` (2027-01-02, incl. 3 integration suites). |
 | Local CI | `IMPLEMENTED`, `TESTED` | `scripts/ci_local.py` mirrors `.github/workflows/ci.yml` (compileall, curated suite, `node --check`). Dependencies: `requirements.txt` ranges + `requirements.lock` exact (Pillow 10.2.0, numpy 1.26.4). |
 | GitHub Actions CI | `BLOCKED` / `NOT TESTED` | Workflow file exists locally but cannot be pushed through the GitHub App (403, no workflows permission). Owner web-UI steps in `docs/CI.md`. No GitHub CI run has happened. |
 | Clean-clone render | `NOT TESTED` | Dependencies and local CI now exist, but local binaries are absent from a clone and setup-plus-render is not proven end to end from a fresh clone. Setup is documented in `README.md`. |

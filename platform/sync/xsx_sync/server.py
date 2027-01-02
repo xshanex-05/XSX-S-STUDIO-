@@ -2,7 +2,7 @@
 
 Stdlib only (http.server + ssl + hashlib).  The shared project model
 is the canonical XSX manifest (``xsx/project.py``): a JSON object
-``{"format": "xsx-project", "version": 1, "content_hash": ...,
+``{"format": "xsx-project", "version": 2, "content_hash": ...,
 "project": {...}}`` where ``content_hash`` is sha256 of the canonical
 JSON (sorted keys, tight separators) of the project object.  This
 module deliberately does not import ``xsx`` so the server runs on a
@@ -34,6 +34,20 @@ they edited; a stale base is a 409 conflict: the server manifest is
 untouched, the client's manifest is preserved under ``conflicts/``,
 and both revisions are returned.  Nothing is silently overwritten.
 
+Large binary blobs (cel-editor layers) are externalized out of the
+manifest into content-addressed files ``assets/<sha256>.bin`` (see
+``xsx/project_assets.py``) and referenced from the manifest by
+``{"asset_ref", "sha256", "size", "kind", "encoding"}`` dicts, so the
+JSON manifest stays far under the 16 MiB body cap while the blobs
+stream through the asset endpoint.  Upload the asset files first
+(re-uploading a present, hash-verified file is a safe no-op the
+client skips via ``GET .../asset-files`` or ``HEAD .../assets/...``),
+then push the manifest: a push/create whose refs are missing or
+corrupt on the server is rejected 422 and nothing is stored, so the
+stored manifest never dangles.  Asset uploads stream to a temp file,
+are sha256-verified, then atomically moved into place, so an
+interrupted upload never corrupts the previous file.
+
 Durability: every write is temp-file + fsync + ``os.replace`` +
 directory fsync, preceded by a journal intent record.  On startup,
 leftover temp files are removed and interrupted render jobs are
@@ -62,7 +76,7 @@ from typing import Any, Callable, Optional
 from urllib.parse import parse_qs, unquote, urlparse
 
 MANIFEST_FORMAT = "xsx-project"
-MANIFEST_VERSION = 1
+MANIFEST_VERSION = 2  # schema v2 canonical V1 systems (2027-01-02)
 MANIFEST_NAME = "project.xsx.json"
 SERVER_VERSION = "0.1.0"
 MAX_PAIR_FAILURES = 5
@@ -339,7 +353,7 @@ def migrate_manifest(manifest: Any) -> dict:
         # refuses it, so it is a bad manifest, not a server error.
         raise SyncError(
             422, "manifest contains non-finite or non-JSON values")
-    if version >= MANIFEST_VERSION:
+    if version >= 1:
         recorded = manifest.get("content_hash")
         if recorded is not None and recorded != digest:
             raise SyncError(
@@ -623,6 +637,12 @@ class SyncStore:
                 raise SyncError(409, f"project {project_id!r} already "
                                      "exists; open it instead of "
                                      "overwriting")
+            # A brand-new project has no uploaded asset files yet,
+            # so a manifest referencing external assets would
+            # dangle.  Create minimal, upload the files, then push
+            # (client.create_with_external_assets does exactly that).
+            self._verify_external_assets(project_dir,
+                                         manifest["project"])
             project_dir.mkdir(parents=True, exist_ok=True)
             (project_dir / "exports").mkdir(exist_ok=True)
             state = {"revision": 1, "vector": {client_id: 1},
@@ -687,7 +707,19 @@ class SyncStore:
         manifest = migrate_manifest(body["manifest"])
         with self.lock:
             project_dir = self._project_dir(project_id)
+            # Conflict first: a stale base is preserved under
+            # conflicts/ even if its external assets are not all
+            # uploaded yet.  Then the integrity gate: every
+            # external-asset ref must already be present and
+            # hash-verified on the server, or nothing is stored
+            # and the revision does not move (upload, then retry
+            # the same push).
             state = self._check_base(project_dir, body, manifest)
+            verified = self._verify_external_assets(
+                project_dir, manifest["project"])
+            if verified["count"]:
+                self._journal(project_dir, {
+                    "event": "external_assets.verified", **verified})
             return self._write_project(
                 project_dir, manifest, self._bump(state, client_id),
                 "push")
@@ -710,6 +742,11 @@ class SyncStore:
             manifest = migrate_manifest(
                 {"format": MANIFEST_FORMAT, "version": MANIFEST_VERSION,
                  "project": project})
+            # Same integrity gate as push: a patch must not leave
+            # the stored manifest referencing missing/corrupt
+            # external assets.
+            self._verify_external_assets(project_dir,
+                                         manifest["project"])
             return self._write_project(
                 project_dir, manifest, self._bump(state, client_id),
                 "patch")
@@ -1045,6 +1082,83 @@ class SyncStore:
     def list_assets(self, project_id: str) -> list[dict]:
         manifest = self._manifest(self._project_dir(project_id))
         return manifest["project"].get("assets", [])
+
+    def list_asset_files(self, project_id: str) -> list[dict]:
+        """External asset files actually on disk (``assets/`` tree)
+        with size + sha256, hashed in chunks.  Clients diff this
+        against their manifest refs to skip already-present,
+        hash-verified uploads/downloads on retry."""
+        return self.list_files(project_id, "assets")
+
+    # -- external asset refs (xsx/project_assets.py contract) -------
+    # The server deliberately does not import xsx; this mirrors the
+    # ref shape {"asset_ref": "assets/<sha256>.bin", "sha256",
+    # "size", "kind", "encoding"} that project_assets produces.
+    @staticmethod
+    def _external_refs(project: dict) -> list[dict]:
+        found: dict[str, dict] = {}
+
+        def walk(node: Any) -> None:
+            if isinstance(node, dict):
+                if "asset_ref" in node:
+                    ref = node
+                    sha = ref.get("sha256")
+                    size = ref.get("size")
+                    if not isinstance(ref.get("asset_ref"), str) \
+                            or not isinstance(sha, str) \
+                            or not re.fullmatch(r"[0-9a-f]{64}", sha) \
+                            or ref["asset_ref"] != f"assets/{sha}.bin" \
+                            or isinstance(size, bool) \
+                            or not isinstance(size, int) or size < 0 \
+                            or not isinstance(ref.get("kind"), str) \
+                            or ref.get("encoding") not in (
+                                "base64", "bytes"):
+                        raise SyncError(
+                            422, "malformed external asset ref: "
+                                 f"{ref!r}; expected asset_ref "
+                                 "'assets/<sha256>.bin' with matching "
+                                 "sha256, size, kind and encoding")
+                    found[ref["asset_ref"]] = ref
+                    return
+                for value in node.values():
+                    walk(value)
+            elif isinstance(node, list):
+                for value in node:
+                    walk(value)
+
+        walk(project)
+        return [found[key] for key in sorted(found)]
+
+    def _verify_external_assets(self, project_dir: Path,
+                                project: dict) -> dict:
+        """Every external ref must exist under the project with a
+        matching size + sha256 (each unique file hashed once, in
+        chunks).  Missing/corrupt refs are collected and reported
+        together as 422; the caller stores nothing."""
+        refs = self._external_refs(project)
+        missing, corrupt = [], []
+        total = 0
+        base = project_dir.resolve()
+        for ref in refs:
+            target = (project_dir / ref["asset_ref"]).resolve()
+            if not target.is_relative_to(base) \
+                    or not target.is_file():
+                missing.append(ref["asset_ref"])
+                continue
+            digest, size = _sha256_file(target)
+            if size != ref["size"] or digest != ref["sha256"]:
+                corrupt.append(ref["asset_ref"])
+            else:
+                total += size
+        if missing or corrupt:
+            raise SyncError(
+                422, "manifest references external assets that are "
+                     "not uploaded (or corrupt) on the server; "
+                     "upload the asset files first, then retry the "
+                     "same push -- nothing was stored",
+                {"missing_assets": missing[:50],
+                 "corrupt_assets": corrupt[:50]})
+        return {"count": len(refs), "bytes": total}
 
     # -- preview frames ------------------------------------------------
     def preview_frames(self, project_id: str) -> dict:
@@ -1575,6 +1689,9 @@ class _Handler(BaseHTTPRequestHandler):
                                         client_id))
         elif rest == ["assets"] and method == "GET":
             self._json(200, {"assets": store.list_assets(project_id)})
+        elif rest == ["asset-files"] and method == "GET":
+            self._json(200,
+                       {"files": store.list_asset_files(project_id)})
         elif len(rest) >= 2 and rest[0] == "assets" and method == "PUT":
             raw_path = "/".join(rest[1:])
             expected_sha = self.headers.get("X-Sha256")
@@ -1592,7 +1709,12 @@ class _Handler(BaseHTTPRequestHandler):
                     query.get("kind", "other"), client_id))
             finally:
                 tmp.unlink(missing_ok=True)
-        elif len(rest) >= 2 and rest[0] == "assets" and method == "GET":
+        elif len(rest) >= 2 and rest[0] == "assets" \
+                and method in ("GET", "HEAD"):
+            # HEAD = presence/integrity probe for resumable sync:
+            # X-Sha256 + Content-Length, no body (_send_file
+            # suppresses it), so a client can skip re-uploading an
+            # already-present hash-verified asset.
             path, digest, size = store.file_download(
                 project_id, "/".join(rest[1:]))
             self._send_file(200, path, size,

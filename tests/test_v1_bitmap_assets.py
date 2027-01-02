@@ -510,10 +510,20 @@ class TestInterchange(BitmapTestCase):
 
     def test_capability_detection_honest_fallbacks(self):
         report = detect_capabilities()
-        self.assertEqual(set(report),
-                         {"USD", "Alembic", "OTIO", "OCIO", "EXR"})
+        # Implemented adapters plus honest probe-only formats; a
+        # detected external tool must never read as supported.
+        self.assertTrue({"USD", "Alembic", "OTIO", "OCIO", "EXR",
+                         "OBJ", "glTF", "SVG", "WAV"} <= set(report))
         for name, entry in report.items():
-            self.assertEqual(entry["import_supported"], entry["available"])
+            if entry["status"] == "implemented":
+                self.assertTrue(entry["available"] and entry["tested"])
+                self.assertTrue(entry["import_supported"])
+            else:
+                self.assertIn(entry["status"],
+                              ("detected_not_integrated", "unsupported"))
+                self.assertFalse(entry["available"])
+                self.assertFalse(entry["import_supported"])
+                self.assertFalse(entry["export_supported"])
             if entry["available"]:
                 self.assertTrue(entry["via"])
                 self.assertIsNone(entry["fallback"])

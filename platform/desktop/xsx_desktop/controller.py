@@ -35,10 +35,12 @@ from xsx.specs import AudioClipSpec, AudioTrackSpec
 
 try:
     from . import installer as _installer
+    from .integration import BackgroundJob, IntegrationMixin
     from .templates import build_template, template_catalog
 except ImportError:  # run as a loose module, not a package
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import installer as _installer  # type: ignore
+    from integration import BackgroundJob, IntegrationMixin  # type: ignore
     from templates import build_template, template_catalog  # type: ignore
 
 INTERPOLATIONS = ("stepped", "linear", "smooth", "ease_in", "ease_out",
@@ -708,10 +710,14 @@ class RenderJob:
             self.error = str(exc)
 
 
-class StudioController:
+class StudioController(IntegrationMixin):
     def __init__(self, recent_file=None):
         self.project = None
         self.path = None
+        self._saved_state = None
+        self.background_jobs = []
+        self.last_qc = None
+        self.last_node_outputs = {}
         self.time = 0.0
         self.playing = False
         self.selected = None
@@ -775,6 +781,7 @@ class StudioController:
         self.selected_track = self.selected_clip = None
         self.active_layer_id = None
         self._undo, self._redo = [], []
+        self._saved_state = None  # new project: unsaved
         self._reset_view()
         return self.project
 
@@ -788,6 +795,7 @@ class StudioController:
         self._undo, self._redo = [], []
         self._load_history()
         self._remember(path)
+        self._mark_saved()
         self._reset_view()
         return self.project
 
@@ -848,6 +856,7 @@ class StudioController:
         self.path = Path(target)
         self._remember(target)
         self._persist_history()
+        self._mark_saved()
         return result
 
     def save_as(self, path):
@@ -3400,11 +3409,12 @@ class StudioController:
     def preview_state(self):
         if not self.project:
             return {}
-        return self.project.sample(self.time)
+        return self._augment_preview(self.project.sample(self.time))
 
     def viewport_items(self, onion_skin=False):
-        return viewport_items(self.project, self.time,
-                              onion_skin=onion_skin)
+        return self._apply_timeline_pro_to_items(
+            viewport_items(self.project, self.time,
+                           onion_skin=onion_skin))
 
     def run_code(self, code):
         """Execute user animation code with project/xsx in scope.

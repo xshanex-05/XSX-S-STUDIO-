@@ -12,6 +12,44 @@ and type(s), art direction, cast (characters + rigs), environment,
 scenes, motions, timeline, animation graph, behaviour, camera/
 director shots, materials, lighting, audio, VFX, physics,
 deformers, 2D canvas, render/export specs and backend choice.
+
+SCHEMA V2 (canonical field/serialization map -- other modules and
+front ends should use exactly these names):
+
+===================  ============================  ==================
+Project field        Type                          to_dict() key
+===================  ============================  ==================
+``schema_version``   ``int`` (always 2 in memory)  ``schema_version``
+``node_graph``       ``xsx.node_graph.NodeGraph``  ``node_graph``
+``timeline_pro``     ``xsx.timeline_pro.TimelinePro`` ``timeline_pro``
+``bitmap``           ``xsx.bitmap_editor.BitmapEditor`` ``bitmap``
+``audio_workspace``  ``xsx.audio_workspace.AudioWorkspace`` ``audio_workspace``
+``comp_stack``       ``xsx.compositing.CompStack`` ``comp_stack``
+``asset_library``    ``list[xsx.asset_library.AssetRecord]``
+                                                   ``asset_library``
+                                                   (``{"records": [...]}``)
+``character_templates`` ``list[xsx.character_pipeline.CharacterTemplate]``
+                                                   ``character_templates``
+``sim_vfx``          ``SimVfxConfig`` (this module) ``sim_vfx``
+``characters``       ``list[xsx.rig.Character]`` (rig data inline)
+                                                   ``characters``
+``render_spec`` / ``export_spec`` (unchanged)      same names
+===================  ============================  ==================
+
+Every subsystem field is always present (never ``None``) after
+construction: omitted fields get safe defaults sized from the
+project (fps/duration, canvas, render spec, audio sample rate).
+Each subsystem serializes through its own ``to_dict``/``from_dict``
+where it has one; bitmap pixels embed as base64 PNG inside
+``bitmap`` so the manifest is self-contained.
+
+Migration: schema v1 and unversioned project dicts/manifests open
+with those defaults.  Legacy v1 stashes are migrated, not dropped:
+``metadata["audio_workspace"]`` -> ``audio_workspace`` and
+``metadata["compositing"]`` (or a top-level ``compositing`` key) ->
+``comp_stack``.  Unknown top-level keys, unsupported versions and
+invalid subsystem data raise a named error instead of being
+silently dropped.  Saving always writes schema/manifest v2.
 """
 from __future__ import annotations
 
@@ -23,23 +61,39 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Optional, Union
 
+from .asset_library import AssetRecord
+from .audio_workspace import AudioWorkspace
+from .bitmap_editor import BitmapEditor
 from .camera import Camera, Director
+from .character_pipeline import CharacterTemplate
+from .compositing import CompStack
 from .deform import DeformerSpec
 from .errors import (ProjectFormatError, ValidationError, canonical_json,
                      choice, content_hash, finite, jsonable, require_name)
 from .look import LightingRig, MaterialSpec
 from .motion import AnimationGraph, Motion, Timeline
+from .node_graph import NodeGraph
 from .render import (ExportSpec, FrameRange, JobPlan, RenderSpec,
                      ffmpeg_command, ffmpeg_mux_command)
+from .sim_vfx import BACKENDS as _SIM_BACKENDS
+from .sim_vfx import QUALITIES as _SIM_QUALITIES
+from .sim_vfx import SimRequest
 from .simulation import bake_status, build_bake_manifest
 from .rig import Character
 from .scene import Scene
 from .specs import (DIMENSIONS, PROJECT_TYPES, ArtDirection, AudioSpec,
                     BehaviourSpec, EnvironmentSpec, PhysicsSpec, VFXSpec)
+from .timeline_pro import TimelinePro
 from .two_d import Canvas2D
 
 FORMAT = "xsx-project"
-FORMAT_VERSION = 1
+# Manifest envelope version and project schema version move together:
+# v2 added the first-class subsystem fields documented above.
+FORMAT_VERSION = 2
+SCHEMA_VERSION = 2
+PROJECT_SCHEMA_VERSION = SCHEMA_VERSION
+SUPPORTED_FORMAT_VERSIONS = (1, 2)
+SUPPORTED_SCHEMA_VERSIONS = (1, 2)
 MANIFEST_NAME = "project.xsx.json"
 ASSET_KINDS = ("mesh", "texture", "image", "audio", "video", "rig",
                "motion", "reference", "font", "other")
@@ -87,6 +141,130 @@ class Asset:
 
 
 @dataclass
+class SimVfxConfig:
+    """Project-level simulation/VFX configuration (``Project.sim_vfx``,
+    serialized under ``"sim_vfx"``): which backend/quality bakes run
+    at, the world settings fed into bake hashes, and the typed
+    ``xsx.sim_vfx.SimRequest`` list.  ``xsx.sim_vfx`` has request
+    serialization but no project-level config object, so this small
+    adapter lives here rather than editing that module."""
+
+    backend: str = "custom"
+    quality: str = "final"
+    world: dict[str, Any] = field(default_factory=dict)
+    requests: list[SimRequest] = field(default_factory=list)
+
+    def __post_init__(self) -> None:
+        self.backend = choice(self.backend, "sim_vfx backend",
+                              _SIM_BACKENDS)
+        self.quality = choice(self.quality, "sim_vfx quality",
+                              _SIM_QUALITIES)
+        if not isinstance(self.world, dict):
+            raise ValidationError("sim_vfx world must be an object")
+        self.world = jsonable(dict(self.world))
+        self.requests = [
+            request if isinstance(request, SimRequest)
+            else SimRequest.from_dict(request)
+            for request in self.requests]
+        ids = [request.id for request in self.requests]
+        if len(set(ids)) != len(ids):
+            raise ValidationError("duplicate sim_vfx request ids")
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"backend": self.backend, "quality": self.quality,
+                "world": self.world,
+                "requests": [r.to_dict() for r in self.requests]}
+
+    @classmethod
+    def from_dict(cls, data: Any) -> "SimVfxConfig":
+        if data is None:
+            return cls()
+        if isinstance(data, list):  # bare request list (tolerated)
+            return cls(requests=data)
+        if not isinstance(data, dict):
+            raise ValidationError(
+                f"sim_vfx must be an object, got {type(data).__name__}")
+        unknown = set(data) - {"backend", "quality", "world", "requests"}
+        if unknown:
+            raise ValidationError(
+                f"sim_vfx has unknown key(s) {sorted(unknown)}; "
+                "known: backend, quality, world, requests")
+        requests = data.get("requests", [])
+        if not isinstance(requests, list):
+            raise ValidationError("sim_vfx requests must be a list")
+        return cls(backend=data.get("backend", "custom"),
+                   quality=data.get("quality", "final"),
+                   world=dict(data.get("world", {})),
+                   requests=requests)
+
+
+def _parse_field(field_name: str, factory, value: Any) -> Any:
+    """Run one subsystem ``from_dict``; re-raise any failure as a
+    ValidationError naming the project field, so corrupt data is
+    understandable instead of a bare KeyError/TypeError deep in a
+    subsystem, and never silently replaced with defaults."""
+    try:
+        return factory(value)
+    except ValidationError as exc:
+        raise ValidationError(
+            f"invalid project field {field_name!r}: {exc}") from exc
+    except (ValueError, KeyError, TypeError, AttributeError) as exc:
+        raise ValidationError(
+            f"invalid project field {field_name!r}: "
+            f"{type(exc).__name__}: {exc}") from exc
+
+
+def _require_list(field_name: str, value: Any) -> list:
+    if value is None:
+        return []
+    if not isinstance(value, list):
+        raise ValidationError(
+            f"project field {field_name!r} must be a list, "
+            f"got {type(value).__name__}")
+    return value
+
+
+def _require_dict(field_name: str, value: Any) -> dict:
+    if value is None:
+        return {}
+    if not isinstance(value, dict):
+        raise ValidationError(
+            f"project field {field_name!r} must be an object, "
+            f"got {type(value).__name__}")
+    return value
+
+
+def _asset_library_from(value: Any) -> list[AssetRecord]:
+    """``asset_library`` accepts ``{"records": [...]}`` (the
+    serialized form, mirroring AssetLibrary.to_dict) or a bare list
+    of AssetRecord dicts/objects."""
+    if value is None:
+        return []
+    if isinstance(value, dict):
+        unknown = set(value) - {"records", "format", "version",
+                                "content_hash"}
+        if unknown:
+            raise ValidationError(
+                f"asset_library has unknown key(s) {sorted(unknown)}")
+        value = value.get("records", [])
+    records = []
+    for entry in _require_list("asset_library", value):
+        records.append(entry if isinstance(entry, AssetRecord)
+                       else AssetRecord.from_dict(entry))
+    return records
+
+
+def _audio_workspace_is_empty(workspace: AudioWorkspace) -> bool:
+    return (not workspace.tracks and not workspace.master_automation
+            and not workspace.sync_points
+            and workspace.master_gain_db == 0.0)
+
+
+def _comp_stack_is_empty(stack: CompStack) -> bool:
+    return not stack.layers and stack.grade is None
+
+
+@dataclass
 class Project:
     name: str
     idea: str = ""
@@ -116,6 +294,24 @@ class Project:
     export_spec: ExportSpec = field(default_factory=ExportSpec)
     backend: str = "blender"
     metadata: dict[str, Any] = field(default_factory=dict)
+    # --- schema v2 first-class subsystems (see module docstring).
+    # ``None`` means "use the safe default"; __post_init__ replaces
+    # it, so these are never None on a constructed project.  Dict
+    # values are coerced through each subsystem's from_dict.
+    # compare=False: subsystem objects have identity equality, so
+    # project equality/hash identity is via to_dict()/content_hash().
+    schema_version: int = SCHEMA_VERSION
+    node_graph: Optional[NodeGraph] = field(default=None, compare=False)
+    timeline_pro: Optional[TimelinePro] = field(default=None,
+                                                compare=False)
+    bitmap: Optional[BitmapEditor] = field(default=None, compare=False)
+    audio_workspace: Optional[AudioWorkspace] = field(default=None,
+                                                      compare=False)
+    comp_stack: Optional[CompStack] = field(default=None, compare=False)
+    asset_library: list[AssetRecord] = field(default_factory=list)
+    character_templates: list[CharacterTemplate] = field(
+        default_factory=list)
+    sim_vfx: Optional[SimVfxConfig] = field(default=None, compare=False)
     # Runtime-only: where this project was opened from / saved to.
     _path: Optional[Path] = field(default=None, repr=False, compare=False)
 
@@ -130,7 +326,122 @@ class Project:
         if self.fps <= 0 or self.duration <= 0:
             raise ValidationError("project fps and duration must be > 0")
         self.backend = require_name(self.backend, "backend")
+        if isinstance(self.schema_version, bool) \
+                or not isinstance(self.schema_version, int) \
+                or self.schema_version not in SUPPORTED_SCHEMA_VERSIONS:
+            raise ProjectFormatError(
+                f"unsupported project schema_version "
+                f"{self.schema_version!r}; this studio reads "
+                f"{SUPPORTED_SCHEMA_VERSIONS} and writes "
+                f"{SCHEMA_VERSION}")
+        # In-memory projects are always canonical v2; v1 input was
+        # migrated by from_dict/open before reaching here.
+        self.schema_version = SCHEMA_VERSION
+        self._init_subsystems()
         self.validate()
+
+    def _init_subsystems(self) -> None:
+        """Fill/coerce the schema-v2 subsystem fields.  Defaults are
+        sized from the project and deterministic (fixed bitmap
+        cel/layer ids) so two identical projects serialize
+        byte-identically."""
+        if self.node_graph is None:
+            self.node_graph = NodeGraph(name="node_graph")
+        elif isinstance(self.node_graph, dict):
+            self.node_graph = _parse_field(
+                "node_graph", NodeGraph.from_dict, self.node_graph)
+        elif not isinstance(self.node_graph, NodeGraph):
+            raise ValidationError(
+                "node_graph must be a NodeGraph or its dict form")
+        if self.timeline_pro is None:
+            self.timeline_pro = TimelinePro(
+                name="timeline_pro", fps=self.fps,
+                duration=self.duration)
+        elif isinstance(self.timeline_pro, dict):
+            self.timeline_pro = _parse_field(
+                "timeline_pro", TimelinePro.from_dict, self.timeline_pro)
+        elif not isinstance(self.timeline_pro, TimelinePro):
+            raise ValidationError(
+                "timeline_pro must be a TimelinePro or its dict form")
+        if self.bitmap is None:
+            if self.canvas is not None:
+                width, height = self.canvas.width, self.canvas.height
+            else:
+                width, height = 640, 360
+            bitmap = BitmapEditor(width, height, name="Bitmap",
+                                  fps=self.fps)
+            bitmap.cels[0].id = "cel-1"
+            bitmap.cels[0].layers[0].id = "layer-1"
+            self.bitmap = bitmap
+        elif isinstance(self.bitmap, dict):
+            self.bitmap = _parse_field(
+                "bitmap", BitmapEditor.from_dict, self.bitmap)
+        elif not isinstance(self.bitmap, BitmapEditor):
+            raise ValidationError(
+                "bitmap must be a BitmapEditor or its dict form")
+        if self.audio_workspace is None:
+            rate = self.audio.sample_rate
+            self.audio_workspace = AudioWorkspace(
+                sample_rate=rate, fps=self.fps,
+                duration_samples=int(round(self.duration * rate)))
+        elif isinstance(self.audio_workspace, dict):
+            self.audio_workspace = _parse_field(
+                "audio_workspace", AudioWorkspace.from_dict,
+                self.audio_workspace)
+        elif not isinstance(self.audio_workspace, AudioWorkspace):
+            raise ValidationError(
+                "audio_workspace must be an AudioWorkspace or its "
+                "dict form")
+        if self.comp_stack is None:
+            self.comp_stack = CompStack(
+                width=self.render_spec.width,
+                height=self.render_spec.height)
+        elif isinstance(self.comp_stack, dict):
+            self.comp_stack = _parse_field(
+                "comp_stack", CompStack.from_dict, self.comp_stack)
+        elif not isinstance(self.comp_stack, CompStack):
+            raise ValidationError(
+                "comp_stack must be a CompStack or its dict form")
+        self.asset_library = _parse_field(
+            "asset_library", _asset_library_from, self.asset_library)
+        templates = self.character_templates
+        if isinstance(templates, dict):
+            # {"templates": [...]} / {"items": [...]} section form.
+            templates = templates.get("templates",
+                                      templates.get("items", []))
+        self.character_templates = [
+            template if isinstance(template, CharacterTemplate)
+            else _parse_field("character_templates",
+                              CharacterTemplate.from_dict, template)
+            for template in _require_list("character_templates",
+                                          templates)]
+        if self.sim_vfx is None:
+            self.sim_vfx = SimVfxConfig()
+        elif isinstance(self.sim_vfx, (dict, list)):
+            self.sim_vfx = _parse_field(
+                "sim_vfx", SimVfxConfig.from_dict, self.sim_vfx)
+        elif not isinstance(self.sim_vfx, SimVfxConfig):
+            raise ValidationError(
+                "sim_vfx must be a SimVfxConfig or its dict form")
+
+    # Aliases other code historically used for these subsystems.
+    @property
+    def compositing(self) -> CompStack:
+        """Alias for ``comp_stack`` (the canonical field)."""
+        return self.comp_stack
+
+    @compositing.setter
+    def compositing(self, value: CompStack) -> None:
+        self.comp_stack = value
+
+    @property
+    def bitmap_editor(self) -> BitmapEditor:
+        """Alias for ``bitmap`` (the canonical field)."""
+        return self.bitmap
+
+    @bitmap_editor.setter
+    def bitmap_editor(self, value: BitmapEditor) -> None:
+        self.bitmap = value
 
     # ------------------------------------------------------------ lookup
     @property
@@ -164,7 +475,13 @@ class Project:
     # ---------------------------------------------------------- validate
     def validate(self) -> None:
         """Cross-reference validation.  Raises ValidationError
-        listing every problem found."""
+        listing every problem found.
+
+        Dict/list forms assigned directly to a subsystem field
+        (``project.node_graph = graph.to_dict()``) are coerced to
+        the canonical object first, so front ends can store either
+        form and always read back the typed field."""
+        self._init_subsystems()
         errors: list[str] = []
 
         def unique(items: list, label: str, key) -> set:
@@ -302,6 +619,69 @@ class Project:
                 errors.append(
                     f"vfx {effect.id!r} emitter node "
                     f"{effect.emitter_node_id!r} missing")
+        # --- schema v2 subsystems
+        for field_name, value, kind in (
+                ("node_graph", self.node_graph, NodeGraph),
+                ("timeline_pro", self.timeline_pro, TimelinePro),
+                ("bitmap", self.bitmap, BitmapEditor),
+                ("audio_workspace", self.audio_workspace, AudioWorkspace),
+                ("comp_stack", self.comp_stack, CompStack),
+                ("sim_vfx", self.sim_vfx, SimVfxConfig)):
+            if not isinstance(value, kind):
+                errors.append(
+                    f"{field_name} must be a {kind.__name__}, "
+                    f"got {type(value).__name__}")
+        if errors and any(not isinstance(getattr(self, name), kind)
+                          for name, kind in (
+                              ("node_graph", NodeGraph),
+                              ("bitmap", BitmapEditor),
+                              ("audio_workspace", AudioWorkspace),
+                              ("comp_stack", CompStack),
+                              ("sim_vfx", SimVfxConfig))):
+            raise ValidationError(
+                f"project {self.name!r} is invalid "
+                f"({len(errors)} problem(s)): " + "; ".join(errors))
+        unique(self.asset_library, "asset library id", lambda r: r.id)
+        library_ids = {r.id for r in self.asset_library}
+        for record in self.asset_library:
+            for dependency in record.dependencies:
+                if dependency == record.id:
+                    errors.append(
+                        f"asset library record {record.id!r} depends "
+                        "on itself")
+                elif dependency not in library_ids \
+                        and dependency not in asset_ids:
+                    errors.append(
+                        f"asset library record {record.id!r} dependency "
+                        f"{dependency!r} is not in the asset library "
+                        "or project assets")
+        unique(self.character_templates, "character template",
+               lambda t: t.name)
+        for issue in self.node_graph.validate():
+            if issue.severity == "error":
+                errors.append(f"node_graph: {issue.message}")
+        try:
+            self.bitmap.validate_state()
+        except ValueError as exc:
+            errors.append(f"bitmap: {exc}")
+        # Re-run subsystem invariants that direct mutation could
+        # have broken (duplicate ids etc.).
+        try:
+            AudioWorkspace.from_dict(self.audio_workspace.to_dict())
+        except Exception as exc:  # noqa: BLE001 - reported, not hidden
+            errors.append(f"audio_workspace: {exc}")
+        try:
+            CompStack.from_dict(self.comp_stack.to_dict())
+        except Exception as exc:  # noqa: BLE001
+            errors.append(f"comp_stack: {exc}")
+        graph_node_ids = set(self.node_graph.nodes)
+        for request in self.sim_vfx.requests:
+            if request.node_id and request.node_id not in node_ids \
+                    and request.node_id not in graph_node_ids:
+                errors.append(
+                    f"sim_vfx request {request.id!r} node "
+                    f"{request.node_id!r} is not a scene node or "
+                    "node_graph node")
         if self.dimension in ("2d", "hybrid") and self.canvas is None:
             errors.append(
                 f"dimension {self.dimension!r} project needs a 2D canvas")
@@ -311,8 +691,48 @@ class Project:
                 f"({len(errors)} problem(s)): " + "; ".join(errors))
 
     # ------------------------------------------------------- serialization
+    def _canonical_metadata_and_subsystems(self):
+        """(metadata, audio_workspace, comp_stack) for serialization.
+
+        A legacy v1 metadata stash (``metadata["audio_workspace"]`` /
+        ``metadata["compositing"]``, as templates used to write) is
+        migrated into the first-class field when that field is still
+        the empty default, and removed from serialized metadata so
+        the two can never diverge.  If both carry real data that is
+        a conflict and raises instead of silently dropping either.
+        """
+        metadata = dict(self.metadata)
+        audio_workspace = self.audio_workspace
+        comp_stack = self.comp_stack
+        if "audio_workspace" in metadata:
+            legacy = metadata.pop("audio_workspace")
+            if not _audio_workspace_is_empty(audio_workspace):
+                raise ValidationError(
+                    "both metadata['audio_workspace'] (legacy) and "
+                    "Project.audio_workspace carry data; keep only "
+                    "the first-class field")
+            if isinstance(legacy, dict) \
+                    and legacy.get("placeholder_sources"):
+                metadata["audio_workspace_placeholder_sources"] = True
+            audio_workspace = _parse_field(
+                "audio_workspace", AudioWorkspace.from_dict, legacy)
+        if "compositing" in metadata:
+            legacy = metadata.pop("compositing")
+            if not _comp_stack_is_empty(comp_stack):
+                raise ValidationError(
+                    "both metadata['compositing'] (legacy) and "
+                    "Project.comp_stack carry data; keep only the "
+                    "first-class field")
+            comp_stack = _parse_field(
+                "comp_stack", CompStack.from_dict, legacy)
+        return metadata, audio_workspace, comp_stack
+
     def to_dict(self) -> dict[str, Any]:
+        self._init_subsystems()  # coerce dict-form assignments
+        metadata, audio_workspace, comp_stack = \
+            self._canonical_metadata_and_subsystems()
         return jsonable({
+            "schema_version": SCHEMA_VERSION,
             "name": self.name, "idea": self.idea,
             "dimension": self.dimension,
             "project_types": list(self.project_types),
@@ -337,44 +757,180 @@ class Project:
             "canvas": self.canvas.to_dict() if self.canvas else None,
             "render_spec": self.render_spec.to_dict(),
             "export_spec": self.export_spec.to_dict(),
-            "backend": self.backend, "metadata": self.metadata})
+            "backend": self.backend, "metadata": metadata,
+            # schema v2 first-class subsystems
+            "node_graph": self.node_graph.to_dict(),
+            "timeline_pro": self.timeline_pro.to_dict(),
+            "bitmap": self.bitmap.to_dict(),
+            "audio_workspace": audio_workspace.to_dict(),
+            "comp_stack": comp_stack.to_dict(),
+            "asset_library": {
+                "records": [r.to_dict() for r in self.asset_library]},
+            "character_templates": [
+                t.to_dict() for t in self.character_templates],
+            "sim_vfx": self.sim_vfx.to_dict()})
+
+    # Keys a project dict may carry.  Anything else is rejected
+    # loudly (never silently dropped); "compositing" is the legacy
+    # v1 alias for comp_stack and "version" the legacy spelling of
+    # schema_version.
+    _KNOWN_KEYS = frozenset({
+        "schema_version", "version", "name", "idea", "dimension",
+        "project_types", "fps", "duration", "art_direction",
+        "environment", "assets", "scenes", "characters", "motions",
+        "timeline", "graph", "behaviours", "cameras", "director",
+        "materials", "lighting", "audio", "vfx", "physics",
+        "deformers", "canvas", "render_spec", "export_spec",
+        "backend", "metadata", "node_graph", "timeline_pro",
+        "bitmap", "audio_workspace", "comp_stack", "compositing",
+        "asset_library", "character_templates", "sim_vfx"})
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "Project":
+        """Build a project from its dict form, migrating v1 /
+        unversioned data (missing subsystem fields get safe
+        defaults; legacy metadata stashes move into the first-class
+        fields).  Unsupported versions, unknown keys and invalid
+        field data raise named errors -- nothing is silently
+        dropped or replaced with defaults."""
         if not isinstance(data, dict) or "name" not in data:
-            raise ProjectFormatError("project data must be an object with a name")
+            raise ProjectFormatError(
+                "project data must be an object with a name")
+        unknown = set(data) - cls._KNOWN_KEYS
+        if unknown:
+            raise ProjectFormatError(
+                f"project data has unknown key(s) {sorted(unknown)}; "
+                "refusing to silently drop them (known keys: "
+                f"{sorted(cls._KNOWN_KEYS)})")
+        version = data.get("schema_version", data.get("version"))
+        if version is not None and (
+                isinstance(version, bool)
+                or not isinstance(version, int)
+                or version not in SUPPORTED_SCHEMA_VERSIONS):
+            raise ProjectFormatError(
+                f"unsupported project schema_version {version!r}; "
+                f"this studio reads {SUPPORTED_SCHEMA_VERSIONS} "
+                f"(unversioned data is treated as v1) and writes "
+                f"{SCHEMA_VERSION}")
+        metadata = dict(_require_dict("metadata", data.get("metadata")))
+        # Legacy migration: metadata stashes -> first-class fields.
+        audio_workspace = data.get("audio_workspace")
+        if "audio_workspace" in metadata:
+            legacy = metadata.pop("audio_workspace")
+            if audio_workspace is not None:
+                raise ValidationError(
+                    "project carries both 'audio_workspace' and "
+                    "legacy metadata['audio_workspace']; keep only "
+                    "the first-class field")
+            if isinstance(legacy, dict) \
+                    and legacy.get("placeholder_sources"):
+                metadata["audio_workspace_placeholder_sources"] = True
+            audio_workspace = legacy
+        comp_stack = data.get("comp_stack", data.get("compositing"))
+        if "compositing" in metadata:
+            legacy = metadata.pop("compositing")
+            if comp_stack is not None:
+                raise ValidationError(
+                    "project carries both 'comp_stack' and legacy "
+                    "metadata['compositing']; keep only the "
+                    "first-class field")
+            comp_stack = legacy
+        if "comp_stack" in data and "compositing" in data:
+            raise ValidationError(
+                "project carries both 'comp_stack' and legacy "
+                "'compositing'; keep only 'comp_stack'")
+
+        def parse(field_name, factory, value):
+            return _parse_field(field_name, factory, value)
+
+        def parse_list(field_name, factory, value):
+            return [parse(field_name, factory, entry)
+                    for entry in _require_list(field_name, value)]
+
+        project_types = data.get("project_types", ())
+        if isinstance(project_types, str) \
+                or not isinstance(project_types, (list, tuple)):
+            raise ValidationError(
+                "project field 'project_types' must be a list")
         return cls(
             name=data["name"], idea=data.get("idea", ""),
             dimension=data.get("dimension", "3d"),
-            project_types=tuple(data.get("project_types", ())),
+            project_types=tuple(project_types),
             fps=data.get("fps", 24.0), duration=data.get("duration", 4.0),
-            art_direction=ArtDirection.from_dict(data.get("art_direction", {})),
-            environment=EnvironmentSpec.from_dict(data.get("environment", {})),
-            assets=[Asset.from_dict(a) for a in data.get("assets", [])],
-            scenes=[Scene.from_dict(s) for s in data.get("scenes", [])],
-            characters=[Character.from_dict(c)
-                        for c in data.get("characters", [])],
-            motions=[Motion.from_dict(m) for m in data.get("motions", [])],
-            timeline=Timeline.from_dict(data.get("timeline", {})),
-            graph=AnimationGraph.from_dict(data.get("graph", {})),
-            behaviours=[BehaviourSpec.from_dict(b)
-                        for b in data.get("behaviours", [])],
-            cameras=[Camera.from_dict(c) for c in data.get("cameras", [])],
-            director=Director.from_dict(data.get("director", {})),
-            materials=[MaterialSpec.from_dict(m)
-                       for m in data.get("materials", [])],
-            lighting=LightingRig.from_dict(data.get("lighting", {})),
-            audio=AudioSpec.from_dict(data.get("audio", {})),
-            vfx=[VFXSpec.from_dict(v) for v in data.get("vfx", [])],
-            physics=PhysicsSpec.from_dict(data.get("physics", {})),
-            deformers=[DeformerSpec.from_dict(d)
-                       for d in data.get("deformers", [])],
-            canvas=(Canvas2D.from_dict(data["canvas"])
+            art_direction=parse("art_direction", ArtDirection.from_dict,
+                                _require_dict("art_direction",
+                                              data.get("art_direction"))),
+            environment=parse("environment", EnvironmentSpec.from_dict,
+                              _require_dict("environment",
+                                            data.get("environment"))),
+            assets=parse_list("assets", Asset.from_dict,
+                              data.get("assets")),
+            scenes=parse_list("scenes", Scene.from_dict,
+                              data.get("scenes")),
+            characters=parse_list("characters", Character.from_dict,
+                                  data.get("characters")),
+            motions=parse_list("motions", Motion.from_dict,
+                               data.get("motions")),
+            timeline=parse("timeline", Timeline.from_dict,
+                           _require_dict("timeline",
+                                         data.get("timeline"))),
+            graph=parse("graph", AnimationGraph.from_dict,
+                        _require_dict("graph", data.get("graph"))),
+            behaviours=parse_list("behaviours", BehaviourSpec.from_dict,
+                                  data.get("behaviours")),
+            cameras=parse_list("cameras", Camera.from_dict,
+                               data.get("cameras")),
+            director=parse("director", Director.from_dict,
+                           _require_dict("director",
+                                         data.get("director"))),
+            materials=parse_list("materials", MaterialSpec.from_dict,
+                                 data.get("materials")),
+            lighting=parse("lighting", LightingRig.from_dict,
+                           _require_dict("lighting",
+                                         data.get("lighting"))),
+            audio=parse("audio", AudioSpec.from_dict,
+                        _require_dict("audio", data.get("audio"))),
+            vfx=parse_list("vfx", VFXSpec.from_dict, data.get("vfx")),
+            physics=parse("physics", PhysicsSpec.from_dict,
+                          _require_dict("physics", data.get("physics"))),
+            deformers=parse_list("deformers", DeformerSpec.from_dict,
+                                 data.get("deformers")),
+            canvas=(parse("canvas", Canvas2D.from_dict, data["canvas"])
                     if data.get("canvas") else None),
-            render_spec=RenderSpec.from_dict(data.get("render_spec", {})),
-            export_spec=ExportSpec.from_dict(data.get("export_spec", {})),
+            render_spec=parse("render_spec", RenderSpec.from_dict,
+                              _require_dict("render_spec",
+                                            data.get("render_spec"))),
+            export_spec=parse("export_spec", ExportSpec.from_dict,
+                              _require_dict("export_spec",
+                                            data.get("export_spec"))),
             backend=data.get("backend", "blender"),
-            metadata=dict(data.get("metadata", {})))
+            metadata=metadata,
+            schema_version=SCHEMA_VERSION,
+            node_graph=(parse("node_graph", NodeGraph.from_dict,
+                              data["node_graph"])
+                        if data.get("node_graph") is not None else None),
+            timeline_pro=(parse("timeline_pro", TimelinePro.from_dict,
+                                data["timeline_pro"])
+                          if data.get("timeline_pro") is not None
+                          else None),
+            bitmap=(parse("bitmap", BitmapEditor.from_dict,
+                          data["bitmap"])
+                    if data.get("bitmap") is not None else None),
+            audio_workspace=(parse("audio_workspace",
+                                   AudioWorkspace.from_dict,
+                                   audio_workspace)
+                             if audio_workspace is not None else None),
+            comp_stack=(parse("comp_stack", CompStack.from_dict,
+                              comp_stack)
+                        if comp_stack is not None else None),
+            asset_library=parse("asset_library", _asset_library_from,
+                                data.get("asset_library")),
+            character_templates=parse_list(
+                "character_templates", CharacterTemplate.from_dict,
+                data.get("character_templates")),
+            sim_vfx=(parse("sim_vfx", SimVfxConfig.from_dict,
+                           data["sim_vfx"])
+                     if data.get("sim_vfx") is not None else None))
 
     def content_hash(self) -> str:
         return content_hash(self.to_dict())
@@ -460,7 +1016,13 @@ class Project:
 
     @classmethod
     def open(cls, path: Union[str, Path]) -> "Project":
-        """Open a project directory or .xsx.json manifest."""
+        """Open a project directory or .xsx.json manifest.
+
+        Schema v2, v1 and unversioned manifests all open (v1 /
+        unversioned migrate to v2 defaults in memory; the next
+        ``save`` writes v2).  A bare project dict (no manifest
+        envelope) is also accepted as unversioned v1 data.  A
+        recorded content hash, when present, is always verified."""
         target = Path(path)
         manifest_path = target / MANIFEST_NAME if target.is_dir() else target
         if not manifest_path.exists():
@@ -471,25 +1033,44 @@ class Project:
             raise ProjectFormatError(
                 f"cannot read project manifest {manifest_path}: {exc}"
             ) from exc
-        if not isinstance(manifest, dict) \
-                or manifest.get("format") != FORMAT:
+        if not isinstance(manifest, dict):
+            raise ProjectFormatError(
+                f"{manifest_path} is not an {FORMAT} manifest")
+        if manifest.get("format") is None and "name" in manifest \
+                and "project" not in manifest:
+            # Bare (unversioned/v1) project dict, no envelope.
+            project = cls.from_dict(manifest)
+            project._path = target
+            return project
+        if manifest.get("format") != FORMAT:
             raise ProjectFormatError(
                 f"{manifest_path} is not an {FORMAT} manifest")
         version = manifest.get("version")
-        if version != FORMAT_VERSION:
+        if version is not None and (
+                isinstance(version, bool)
+                or not isinstance(version, int)
+                or version not in SUPPORTED_FORMAT_VERSIONS):
             raise ProjectFormatError(
                 f"unsupported project format version {version!r}; "
-                f"this studio reads version {FORMAT_VERSION}")
+                f"this studio reads {SUPPORTED_FORMAT_VERSIONS} "
+                f"(unversioned manifests are treated as v1) and "
+                f"writes {FORMAT_VERSION}")
         data = manifest.get("project")
         if not isinstance(data, dict):
             raise ProjectFormatError("manifest has no project object")
         recorded = manifest.get("content_hash")
-        actual = content_hash(data)
-        if recorded != actual:
+        if recorded is not None:
+            actual = content_hash(data)
+            if recorded != actual:
+                raise ProjectFormatError(
+                    "project manifest content hash mismatch "
+                    f"(recorded {recorded!r}, actual {actual!r}); "
+                    "the file was edited or corrupted outside the "
+                    "studio")
+        elif version == FORMAT_VERSION:
             raise ProjectFormatError(
-                "project manifest content hash mismatch "
-                f"(recorded {recorded!r}, actual {actual!r}); the file "
-                "was edited or corrupted outside the studio")
+                "v2 project manifest has no content_hash; refusing "
+                "to open an unverifiable manifest")
         project = cls.from_dict(data)
         project._path = target
         return project

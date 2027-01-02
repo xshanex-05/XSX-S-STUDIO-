@@ -8,6 +8,21 @@ graph editor with draggable keyframes and interpolation choices,
 undo/redo that persists across save/reopen, code editor, render
 queue, Blender bridge.
 
+Production panels (Nodes, Draw, Timeline Pro, Audio, Comp, Assets,
+QC, Character, Sim) edit the active project's canonical data
+through the controller (`xsx_desktop/integration.py`): node graph
+create/connect/params/evaluate, cel drawing with immediate real
+composite display, TimelinePro tracks/keys/clips (tracks named
+`<element_id>.x|y|opacity` drive the viewport), audio workspace
+synced to project audio with WAV mixdown, comp stack render/export,
+asset library import/search/tags/thumbnails/relink, DirectorQC on
+real project frames, character template add + rig validation, and
+sim requests with honest backend capability labels. Long operations
+run in background threads with progress and cancel. The status bar
+shows unsaved state, path, missing assets and project errors;
+shortcuts include Ctrl+S / Ctrl+Shift+S / Ctrl+O / Ctrl+Z / Ctrl+Y,
+Space play-pause, Left/Right frame step, Home/End.
+
 ## Install (Windows, no admin)
 
 Extract the zip fully, then run:

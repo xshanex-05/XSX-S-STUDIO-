@@ -50,12 +50,35 @@ class StudioApp(tk.Tk):
         self._timeline_geom = {}
         self._graph_geom = {}
         self._prop_widgets = {}
+        self.v1_panels = {}
         self._build()
         self.bind_all("<Control-z>", lambda _e: self.undo())
         self.bind_all("<Control-y>", lambda _e: self.redo())
         self.bind_all("<Control-s>", lambda _e: self.save())
+        self.bind_all("<Control-Shift-S>", lambda _e: self.save_as())
+        self.bind_all("<Control-o>", lambda _e: self.open())
         self.bind_all("<Delete>", self._on_delete_key)
+        self.bind_all("<space>", self._on_space)
+        self.bind_all("<Left>", lambda _e: self._step_frame(-1))
+        self.bind_all("<Right>", lambda _e: self._step_frame(1))
+        self.bind_all("<Home>", lambda _e: self.set_time(0))
+        self.bind_all("<End>", lambda _e: self.c.project
+                      and self.set_time(self.c.project.duration))
         self.show_home()
+
+    def _on_space(self, event):
+        if event.widget.winfo_class() in ("Entry", "Text",
+                                          "TCombobox", "Listbox"):
+            return
+        if self.c.project:
+            self.toggle()
+            return "break"
+
+    def _step_frame(self, frames):
+        if not self.c.project:
+            return
+        step = frames / max(self.c.project.fps, 1)
+        self.set_time(self.c.time + step)
 
     # ------------------------------------------------------------ build
     def _button(self, parent, text, command, **kwargs):
@@ -340,16 +363,33 @@ class StudioApp(tk.Tk):
         tabs.add(timeline_tab, text="Timeline")
         tabs.add(graph_tab, text="Graph")
         tabs.add(code_tab, text="Code")
-        try:
-            from .v1_panels import DrawFrame, NodeEditorFrame
-            nodes_tab = tk.Frame(tabs, bg=BG)
-            draw_tab = tk.Frame(tabs, bg=BG)
-            tabs.add(nodes_tab, text="Nodes")
-            tabs.add(draw_tab, text="Draw")
-            NodeEditorFrame(nodes_tab).pack(fill="both", expand=True)
-            DrawFrame(draw_tab).pack(fill="both", expand=True)
-        except Exception:
-            pass  # V1 panels optional; core editor still works
+        # V1 production panels, all bound to the active project
+        # through the controller.  A panel that fails to build is
+        # reported in its tab, never silently dropped.
+        from . import v1_panels as _v1
+        for label, frame_class in [
+                ("Nodes", _v1.NodeEditorFrame),
+                ("Draw", _v1.DrawFrame),
+                ("Timeline Pro", _v1.TimelineProFrame),
+                ("Audio", _v1.AudioFrame),
+                ("Comp", _v1.CompFrame),
+                ("Assets", _v1.AssetsFrame),
+                ("QC", _v1.QCFrame),
+                ("Character", _v1.CharacterFrame),
+                ("Sim", _v1.SimFrame)]:
+            tab = tk.Frame(tabs, bg=BG)
+            tabs.add(tab, text=label)
+            try:
+                panel = frame_class(tab, self.c,
+                                    on_change=self.refresh)
+                panel.pack(fill="both", expand=True)
+                self.v1_panels[label] = panel
+            except Exception as exc:
+                tk.Label(tab, text=f"{label} panel failed to "
+                         f"load: {exc}", fg="#ff9f9f",
+                         bg=BG).pack(anchor="w", padx=8)
+        tabs.bind("<<NotebookTabChanged>>",
+                  lambda _e: self._refresh_active_panel())
         self.timeline = tk.Canvas(timeline_tab, bg="#0d1019", height=170,
                                   highlightthickness=0)
         self.timeline.pack(fill="both", expand=True)
@@ -440,6 +480,19 @@ class StudioApp(tk.Tk):
         self.selected_key = None
         self.show_editor()
 
+    def _refresh_active_panel(self):
+        try:
+            label = self.tabs.tab(self.tabs.select(), "text")
+        except Exception:
+            return
+        panel = self.v1_panels.get(label)
+        if panel is not None and self.c.project:
+            try:
+                panel.refresh()
+            except Exception as exc:
+                panel.status.config(text=f"{label} refresh failed: "
+                                    f"{exc}", fg="#ff9f9f")
+
     # ---------------------------------------------------------- refresh
     def refresh(self):
         if not self.c.project:
@@ -463,9 +516,22 @@ class StudioApp(tk.Tk):
         self.draw_graph()
         deps = self.c.dependency_report()
         blender = "ready" if deps["blender"]["available"] else "not found"
+        status = self.c.project_status()
+        missing = status["missing_assets"] + \
+            status["missing_library_assets"]
+        self.title(f"XSX Studio — {self.c.project.name}"
+                   f"{' *' if status['dirty'] else ''}")
         self.status.config(
-            text=f"{self.c.project.name} · {self.c.project.dimension} "
-                 f"· Blender {blender}")
+            text=f"{self.c.project.name} · {self.c.project.dimension}"
+                 f" · {'● unsaved changes' if status['dirty'] else 'saved'}"
+                 f" · {status['path'] or 'no file yet'}"
+                 + (f" · ⚠ missing assets: {', '.join(missing)}"
+                    if missing else "")
+                 + (f" · ⚠ errors: {'; '.join(status['errors'])}"
+                    if status["errors"] else "")
+                 + f" · Blender {blender}",
+            fg="#ff9f9f" if (missing or status["errors"]) else MUTED)
+        self._refresh_active_panel()
         self.undo_btn.config(state="normal" if self.c.can_undo
                              else "disabled")
         self.redo_btn.config(state="normal" if self.c.can_redo
@@ -1672,7 +1738,8 @@ class StudioApp(tk.Tk):
     def import_asset(self):
         path = filedialog.askopenfilename()
         if path:
-            self._guard(lambda: self.c.import_asset(path))
+            # Library import also registers the project asset.
+            self._guard(lambda: self.c.asset_library_import(path))
 
     def set_time(self, t):
         if not self.c.project:

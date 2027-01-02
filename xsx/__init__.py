@@ -25,7 +25,20 @@ from .look import LightSpec, LightingRig, MaterialSpec, material_family_names
 from .motion import (AnimationGraph, EventSpec, GraphPlayer, GraphState,
                      Key, Motion, Placement, ProceduralNode, Timeline,
                      TimelineLayer, Transition)
-from .project import Asset, Project, preview, render
+from .project import (FORMAT_VERSION, PROJECT_SCHEMA_VERSION,
+                      SCHEMA_VERSION, Asset, Project, SimVfxConfig,
+                      preview, render)
+# Schema-v2 subsystem types held first-class on Project.
+from .asset_library import (INTERCHANGE_ADAPTERS, SvgDocument,
+                            detect_capabilities, read_svg,
+                            require_capability, write_svg)
+from .audio_workspace import AudioWorkspace
+from .bitmap_editor import BitmapEditor
+from .character_pipeline import CharacterTemplate
+from .compositing import CompStack
+from .node_graph import NodeGraph
+from .sim_vfx import SimRequest
+from .timeline_pro import TimelinePro
 from .render import (ExportSpec, FrameRange, JobPlan, ProbeResult,
                      RenderQueue, RenderSpec, ffmpeg_command,
                      ffmpeg_mux_command, ffprobe_command, parse_ffprobe)
@@ -71,6 +84,13 @@ __all__ = [
     # headline API
     "Project", "Scene", "Character", "Motion", "Rig", "Timeline",
     "Camera", "preview", "render",
+    # schema v2: version + first-class subsystem types on Project
+    "SCHEMA_VERSION", "PROJECT_SCHEMA_VERSION", "FORMAT_VERSION",
+    "NodeGraph", "TimelinePro", "BitmapEditor", "AudioWorkspace",
+    "CompStack", "CharacterTemplate", "SimVfxConfig", "SimRequest",
+    "AssetRecord", "SvgDocument", "INTERCHANGE_ADAPTERS",
+    "detect_capabilities", "require_capability", "read_svg",
+    "write_svg",
     # errors
     "XsxError", "ValidationError", "ProjectFormatError", "RenderError",
     # project / assets / specs
@@ -120,8 +140,10 @@ __all__ = [
     "project_type_report", "SAMPLE_BUILDERS", "build_sample_project",
     "sample_2d_motion_graphics", "sample_3d_character",
     "sample_3d_mechanical_product", "sample_3d_quadruped_creature",
-    "__version__",
+    "__version__", "project_assets",
 ]
+
+from . import project_assets  # external binary asset refs (sync)
 
 # Built-in backends are available through the registry from import.
 from .backends import register_builtin_backends as _register_builtins

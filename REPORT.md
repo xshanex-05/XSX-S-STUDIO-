@@ -973,3 +973,105 @@ run, Blender-side IPC execution, owner/GPTWeb GUI verdict, GitHub
 Actions permission (owner step). Token mode cannot be
 selected/guaranteed by agent; Additional-only scope, no Weekly
 video work. No merge/deploy/publish/approval.
+
+## 24. V1 full-integration hardening (2027-01-02)
+
+Branch `feat/xsx-v1-full-integration-hardening`, uncommitted at
+time of writing. Supersedes §23 counts (curated CI 48 modules,
+package hashes) where they conflict. No merge/publish/deploy/
+approval. Token mode cannot be selected/guaranteed by agent.
+
+Integrated + tested in named scopes:
+- Canonical Project schema v2 (`xsx/project.py`,
+  `FORMAT_VERSION=2`, migration from v1/unversioned, legacy
+  metadata stashes migrated not dropped, unknown keys /
+  unsupported versions / invalid subsystem data raise named
+  errors). First-class always-present fields: `node_graph`,
+  `timeline_pro`, `bitmap`, `audio_workspace`, `comp_stack`,
+  `asset_library`, `character_templates`, `sim_vfx`.
+  BitmapEditor canonical + onion fix; SVG escaping; honest
+  `detect_capabilities`. Format: project dir with
+  `project.xsx.json` or single `*.xsx.json`, content-hash
+  verified on open; bitmap pixels base64 PNG in manifest.
+- Sync binaries: `xsx/project_assets.py` externalize/rehydrate
+  large blobs to content-addressed `assets/<sha256>.bin`;
+  client push/pull_with_external_assets; server 422 on
+  missing/corrupt refs (nothing stored); >16 MiB manifest
+  test (JSON cap stays 16 MiB, blobs stream as assets).
+- Desktop: 9 wired panels (Nodes/Draw/Timeline Pro/Audio/
+  Comp/Assets/QC/Character/Sim) via `integration.py`, dirty
+  status, shortcuts.
+- Tests: `test_integration_project` 17 +
+  `test_integration_sync_large` 9 + `test_integration_desktop`
+  14 = 40. Curated local CI 52 -> 55 modules
+  (`scripts/ci_local.py`, guarded by `tests/test_ci_local.py`:
+  resolves, no duplicates, required modules, count floor).
+  Stale --full wording (62 modules/588 tests) replaced:
+  recount from the run; last full discovery 2027-01-02
+  (production-expansion) PASS, 0 failures, 67 expected
+  failures, 1 skipped. Commands:
+  `python3 scripts/ci_local.py`;
+  `python3 scripts/ci_local.py --full`;
+  `python3 -m unittest tests.test_integration_project
+  tests.test_integration_sync_large
+  tests.test_integration_desktop tests.test_ci_local`
+  (47 tests, OK, 1 skipped without DISPLAY, 2027-01-02).
+- Benchmark E2E `scripts/benchmark_integration.py`: real
+  StudioController + canonical Project workflow (create,
+  import PNG/WAV assets, bitmap stroke, node graph
+  create/evaluate, Timeline Pro edit, WAV clip + mixdown
+  48000 frames, comp stack, character template validate
+  52 bones, sim preview 12 frames, save/close/reopen exact
+  values, DirectorQC passed 1 frame, MP4 via desktop
+  RenderJob export). Export ffprobe: h264, 540x540, 12 fps,
+  12 frames, 1.0 s. Evidence (local only):
+  `~/workspace/your_files/xsx-studio-v1-integration/benchmark/`
+  with `evidence.json` (hashes/dims/fps/duration/warnings).
+  Manifest hash varies per run (asset timestamps, generated
+  bitmap ids); MP4 encoder bytes may vary; draw/comp/mix
+  hashes run-stable.
+- GUI evidence (local only):
+  `~/workspace/your_files/xsx-studio-v1-integration/gui/`
+  Linux Xvfb screenshots, main workspace + Draw/Nodes/
+  Timeline Pro (+ 2D/3D/code), visually inspected
+  2027-01-02: real content renders (red stroke, connected
+  e/k nodes, shape_1.x track/clip/marker); UI crowded,
+  toolbar/tab labels truncated and panel controls clip at
+  1280x800. Linux Xvfb, NOT Windows evidence.
+- Packages rebuilt 2027-01-02 from final code in this batch:
+  Windows `dist/XSX-Studio-0.4.0-windows.zip` 794,458 B,
+  sha256
+  `0c19b9745677c7fd5923bab148eb2397465844db373674bf41a785971264fe91`,
+  136 files + embedded PACKAGE-MANIFEST.json, `--verify` ok,
+  sidecar matches. (Installer VERSION is 0.4.0; the older
+  0.3.0 zip in dist/ is superseded.) Windows launch NOT
+  TESTED. Android debug APK rebuilt via
+  `platform/android/scripts/build-apk-manual.py` (manual
+  no-Gradle route, JDK/SDK from VM toolchain, not PATH):
+  `dist/XSX-Studio-0.1.0-android-debug.apk` 5,978,599 B,
+  sha256
+  `8cde3f5cac4910b67c670c58c9682cbee1195c4c2cf3c6af35ece5f300d6b8c4`,
+  package `com.xshanex.xsxstudio` versionCode 1 /
+  versionName 0.1.0, minSdk 26, targetSdk 34, apksigner
+  v2+v3 verified (debug cert), zipalign verified. Device
+  run NOT TESTED. Blender execution NOT TESTED.
+
+Partial: physics/VFX/audio preview-grade/WAV-only,
+compositing CPU, interchange fallbacks, character FBX via
+Blender/no full-body IK, bitmap base64 in manifest
+(externalized for sync only).
+
+Still NOT TESTED / BLOCKED: Windows install/launch, Android
+device/emulator run, Blender-side execution, GitHub Actions
+permission (owner step, docs/CI.md), owner/GPTWeb GUI
+verdict. A verified package hash/signature is not a launch
+or device test.
+
+Final verification (2027-01-02, this branch, Linux Xvfb):
+`xvfb-run -a python3 scripts/ci_local.py` PASS: compileall,
+curated suite 55 modules / 1006 tests OK (113.4 s), node check.
+`xvfb-run -a python3 -m unittest discover -s tests` PASS:
+1476 tests OK, 67 expected failures, 0 failures (918.4 s).
+Local CI only; GitHub Actions BLOCKED (workflow permission).
+Windows launch, Android device run, Blender execution:
+NOT TESTED (no such runtime in VM).

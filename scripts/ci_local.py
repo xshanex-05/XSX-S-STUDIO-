@@ -16,10 +16,11 @@ Gates (default mode, same as ci.yml):
 Modes:
   --quick   Skip compileall (faster pre-push check).
   --full    Replace the curated suite with full test discovery.
-            WARNING: slow (>10 min); 62 modules, 588 tests,
-            67 documented expected failures (superseded cycle
-            assertions, still run) and 0 failures as of
-            2026-12-31. See docs/FULL-TEST-TRIAGE-2026-12-30.md.
+            WARNING: slow (>10 min). Recount modules/tests from
+            the actual run; do not trust a count written here.
+            Last full discovery (2027-01-02, production-expansion
+            run): PASS, 0 failures, 67 expected failures,
+            1 skipped. See docs/FULL-TEST-TRIAGE-2026-12-30.md.
   --list    Print the gates for the selected mode and exit 0
             without running anything.
 
@@ -94,17 +95,21 @@ CURATED_TESTS = [
     "tests.test_production_3d_sim_assets",
     "tests.test_production_render_install",
     "tests.test_production_android",
+    "tests.test_integration_project",
+    "tests.test_integration_sync_large",
+    "tests.test_integration_desktop",
 ]
 
 NODE_SCRIPT = "part1/code/script.js"
 
 FULL_WARNING = (
     "WARNING: --full runs the entire discovered suite. It is slow "
-    "(>10 min); as of 2026-12-31 it is 62 modules / 588 tests with "
-    "67 documented expected failures (superseded cycle assertions, "
-    "still run) and 0 failures. See "
-    "docs/FULL-TEST-TRIAGE-2026-12-30.md. The curated default mode "
-    "is the green gate."
+    "(>10 min). Recount modules/tests from the actual run; do not "
+    "trust a count written here. Last full discovery (2027-01-02, "
+    "production-expansion run): PASS, 0 failures, 67 expected "
+    "failures (superseded cycle assertions, still run), 1 skipped. "
+    "See docs/FULL-TEST-TRIAGE-2026-12-30.md. The curated default "
+    "mode is the green gate."
 )
 
 
@@ -133,8 +138,8 @@ def build_gates(quick: bool = False, full: bool = False) -> List[Gate]:
 
     if full:
         gates.append(Gate(
-            "unittest discover (FULL suite, slow, 67 expected "
-            "failures, 0 failures; see triage doc)",
+            "unittest discover (FULL suite, slow; recount from "
+            "the run; see triage doc)",
             [python, "-m", "unittest", "discover", "-s", "tests"],
         ))
     else:

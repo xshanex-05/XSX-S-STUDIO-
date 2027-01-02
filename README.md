@@ -31,10 +31,14 @@ interchangeable.
 | `NOT TESTED` | Not run or not checked in the stated scope. |
 | `BLOCKED` | Cannot proceed without a named decision, asset, or fix. |
 
-Current summary (updated 31 Dec 2026, see `docs/STATUS.md` for detail):
+Current summary (updated 2027-01-02, branch
+`feat/xsx-v1-full-integration-hardening`, uncommitted at time of
+writing; see `docs/STATUS.md` and REPORT.md §24 for detail). The
+31 Dec 2026 rows below remain as dated history where not superseded:
 
 | Piece | Status |
 | --- | --- |
+| XSX Studio V1 full integration (2027-01-02) | `IMPLEMENTED`, `TESTED` in named scopes. Canonical Project schema v2 (`FORMAT_VERSION=2`, v1 migration) with first-class `node_graph`/`timeline_pro`/`bitmap`/`audio_workspace`/`comp_stack`/`asset_library`/`character_templates`/`sim_vfx`; desktop 9 wired V1 panels (Nodes/Draw/Timeline Pro/Audio/Comp/Assets/QC/Character/Sim) with dirty status + shortcuts; sync externalizes large binaries to content-addressed `assets/<sha256>.bin` (server 422 on missing/corrupt refs, >16 MiB manifest test). Integration tests 40 (project 17 + sync-large 9 + desktop 14); curated local CI 55 modules. Benchmark `scripts/benchmark_integration.py` PASS (MP4 540x540, 12fps, 1.0s, ffprobe-verified, QC passed). Linux Xvfb GUI screenshots inspected (crowded/truncated at 1280x800). Windows launch, Android device run, Blender execution, GitHub Actions, owner/GPTWeb GUI verdict: `NOT TESTED`/`BLOCKED`. Not `APPROVED`, not `PUBLISHED`, no merge/deploy. REPORT.md §24. |
 | Code engine v14 to v16 | `IMPLEMENTED`. v14 `VISUALLY VERIFIED` by GPTWeb with partial acceptance only. Not `APPROVED`, not `PUBLISHED`. Audio measured, not `AUDIO VERIFIED`. |
 | Multi-story Story B and Story C | `IMPLEMENTED`, `TESTED` (production tests, below). Not `APPROVED`, not `PUBLISHED`, not `AUDIO VERIFIED`. |
 | Blender shorts batches 1 to 7 | `IMPLEMENTED`, author-inspected. Not `APPROVED`, not `PUBLISHED`, not `AUDIO VERIFIED`. |
@@ -42,7 +46,7 @@ Current summary (updated 31 Dec 2026, see `docs/STATUS.md` for detail):
 | Part 1 web animation | `IMPLEMENTED` in `part1/`. Not integrated with the engine or Blender work. Not `APPROVED` or `PUBLISHED` per this repo. |
 | Clockwork Garden (branch `feature/cinematic-rebuild`) | `IMPLEMENTED`, `TESTED`. New robot-gardener cinematic, clip/IK/cloth/hair/lighting/camera via ShotSampler; 16s stop-on-twos native 480x854; not merged, not `APPROVED`. See REPORT.md §14. |
 | Lantern Keeper v3 (branch `feature/animation-engine-v3`) | `IMPLEMENTED`, `TESTED` (pure + real Blender headless integration). Clip-driven performance via ShotSampler + apply_shot_sample; not merged to main, not `APPROVED`, not `PUBLISHED`. See REPORT.md §13. |
-| Full test suite | Last full run 62 modules / 588 tests, 0 failures, 67 expected failures (31 Dec 2026); more modules added since, recount in REPORT.md §13. Curated gate: `scripts/ci_local.py` CURATED_TESTS. GitHub Actions `NOT TESTED` (zero runs; workflow local only, `docs/CI.md`). |
+| Full test suite | Superseded 2027-01-02: last full discovery (production-expansion run, 2027-01-02) PASS, 0 failures, 67 expected failures, 1 skipped; recount modules/tests from the actual run, do not trust a count written here (the 62 modules / 588 tests figure was 31 Dec 2026). Curated gate: `scripts/ci_local.py` CURATED_TESTS, 55 modules including the 3 integration suites. GitHub Actions `NOT TESTED`/`BLOCKED` (workflow permission; local only, `docs/CI.md`). |
 | Exact Laika / Wildwood level | `BLOCKED` on puppet fabrication, sculpt/retopo/rig/hair asset labour, and a GPU or render-farm decision for longer Cycles work. Not claimed. |
 
 ## Direction (owner, Dec 2026)
@@ -108,7 +112,7 @@ Full history: `DEVELOPMENT_LOG.md` (through 28 Dec),
 | `production/` | Multi-story production layer (cast, sets, kit, score, stories, render) |
 | `blender/` | Blender character versions, hero batches, Leap 1/2/3, `handmade_system.py`, `lighting_system.py`, `lighting_presets.py`, `grade_post.py`, plus `BLENDER_PIPELINE_REPORT.md` and `HERO_BENCH_REPORT.md` |
 | `shorts/` | Short-batch templates (`make_batch*.py`; no batch 5 script) and batch reports `REPORT*.md` |
-| `tests/` | 62 test files, 588 tests (67 expected failures). Curated gate: 9 modules / 120 tests; see Run / test. |
+| `tests/` | Recount from a run (historical: 62 files / 588 tests, 31 Dec 2026). Curated gate: 55 modules via `scripts/ci_local.py` CURATED_TESTS (2027-01-02); see Run / test. |
 | `scripts/ci_local.py`, `Makefile`, `.githooks/` | Local CI runner mirroring `.github/workflows/ci.yml`, make targets, opt-in pre-push hook. See `docs/CI.md`. |
 | `requirements.txt`, `requirements-dev.txt`, `requirements.lock` | Supported ranges, dev install (ranges), and exact lock (Pillow 10.2.0, numpy 1.26.4) that CI installs. |
 | `MEMORY.md`, `REPORT.md` | Shared project memory and GPTWeb review report. |
@@ -179,9 +183,15 @@ Full suite (slow, >10 min serial; sound/demo modules re-render):
 ```sh
 python3 scripts/ci_local.py --full
 # = python3 -m unittest discover -s tests
-# 62 modules, 588 tests, 0 failures, 67 expected failures
-# (superseded historical cycle assertions, kept and still run;
-# see docs/FULL-TEST-TRIAGE-2026-12-30.md)
+# Recount modules/tests from the actual run. Last full discovery
+# (2027-01-02, production-expansion run): PASS, 0 failures,
+# 67 expected failures, 1 skipped. The 62 modules / 588 tests
+# figure was 31 Dec 2026 and is superseded.
+# Integration suites only:
+python3 -m unittest tests.test_integration_project \
+  tests.test_integration_sync_large tests.test_integration_desktop
+# End-to-end benchmark (writes evidence.json + MP4):
+python3 scripts/benchmark_integration.py
 ```
 
 GitHub Actions is not enabled yet: `.github/workflows/ci.yml`
@@ -267,7 +277,7 @@ Not applied by this audit. For the owner to set on GitHub:
   pushes, and block force pushes and branch deletion.
 - Require status checks once GitHub Actions is enabled
   (`docs/CI.md`). Until then, require `python3 scripts/ci_local.py`
-  (curated 9 modules / 120 tests) to be reported in the pull request.
+  (curated 55 modules, 2027-01-02) to be reported in the pull request.
 - Restrict who can push directly to `main`. Keep an emergency bypass
   for the owner only, and log its use in `docs/STATUS.md`.
 - Enable secret scanning and push protection if the plan allows it.

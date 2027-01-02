@@ -4,6 +4,7 @@ The local runner mirrors .github/workflows/ci.yml; these tests pin the
 gate list so a curated module cannot silently drop out of local CI.
 """
 
+import importlib.util
 import subprocess
 import sys
 import unittest
@@ -24,6 +25,39 @@ CI_YML_MODULES = [
     "tests.test_ci_local",
     "tests.test_asset_scripts_portable",
 ]
+
+
+# Modules that must stay in the curated gate: platform/V1/production
+# coverage plus the full-integration hardening suites.  Dropping one
+# silently would let that subsystem regress unnoticed.
+REQUIRED_CURATED_MODULES = [
+    "tests.test_xsx_platform_core",
+    "tests.test_xsx_sync",
+    "tests.test_desktop_packaging",
+    "tests.test_v1_nodes_timeline_qc",
+    "tests.test_v1_bitmap_assets",
+    "tests.test_v1_audio_comp_templates",
+    "tests.test_v1_character_sim_benchmark",
+    "tests.test_production_2d",
+    "tests.test_production_3d_sim_assets",
+    "tests.test_production_render_install",
+    "tests.test_production_android",
+    "tests.test_integration_project",
+    "tests.test_integration_sync_large",
+    "tests.test_integration_desktop",
+]
+
+# Floor, not an exact count: adding curated modules must not break
+# this test, but a mass deletion should.  55 as of 2027-01-02.
+CURATED_COUNT_FLOOR = 55
+
+
+def load_curated_tests():
+    spec = importlib.util.spec_from_file_location(
+        "ci_local_under_test", CI_LOCAL)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return list(module.CURATED_TESTS)
 
 
 def run_list(*extra):
@@ -56,6 +90,29 @@ class TestCiLocalList(unittest.TestCase):
         self.assertIn("discover", proc.stdout)
         self.assertIn("WARNING", proc.stdout)
         self.assertNotIn("tests.test_production_engine", proc.stdout)
+
+    def test_curated_list_resolves_no_duplicates(self):
+        curated = load_curated_tests()
+        self.assertEqual(len(curated), len(set(curated)),
+                         "duplicate curated modules: %s" % curated)
+        for module in curated:
+            self.assertTrue(module.startswith("tests.test_"),
+                            module)
+            path = REPO_ROOT / (module.replace(".", "/") + ".py")
+            self.assertTrue(path.is_file(),
+                            "curated module has no file: %s (%s)"
+                            % (module, path))
+
+    def test_curated_list_contains_required_modules(self):
+        curated = load_curated_tests()
+        for module in REQUIRED_CURATED_MODULES:
+            self.assertIn(module, curated)
+        for module in CI_YML_MODULES:
+            self.assertIn(module, curated)
+
+    def test_curated_count_floor(self):
+        self.assertGreaterEqual(len(load_curated_tests()),
+                                CURATED_COUNT_FLOOR)
 
     def test_quick_and_full_are_mutually_exclusive(self):
         proc = subprocess.run(

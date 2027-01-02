@@ -1,5 +1,17 @@
 """Real PIL raster (bitmap) editor core for XSX Studio.
 
+CANONICAL CHOICE (schema v2 integration): this module's
+:class:`BitmapEditor` is THE bitmap/cel engine for XSX Studio.
+``xsx.project.Project.bitmap`` holds a ``BitmapEditor`` instance and
+serializes it through :meth:`BitmapEditor.to_dict` /
+:meth:`BitmapEditor.from_dict` (embedded PNG pixels, see below).
+There is no second bitmap state: strokes painted through this API
+are the same pixels :meth:`BitmapEditor.composite` displays and the
+same pixels a saved project reopens with.  Front ends must render
+``composite()`` / ``onion_skin()`` from the project's editor rather
+than keeping a parallel stroke list.  (``xsx.two_d.Canvas2D`` is the
+separate vector/element canvas; it is not a bitmap store.)
+
 This is the headless editing engine behind a bitmap / cel-animation
 workspace: it owns actual RGBA pixels (Pillow images), not just a data
 model.  A desktop or Android front end drives it through this API and
@@ -17,7 +29,10 @@ Capabilities
 * Cels with exposure (hold) counts and onion skinning (previous /
   next cel count, opacity and tint colour).
 * Undo / redo over every mutating operation.
-* Project persistence as JSON manifest + PNG layer assets.
+* Canonical serialization: ``to_dict`` / ``from_dict`` embed each
+  layer as base64 PNG (hash-verified) so a project manifest is
+  self-contained; ``save_project`` / ``load_project`` remain as the
+  JSON-manifest + PNG-asset-folder form.
 * Export as a PNG sequence and, when ``ffmpeg`` is on PATH, MP4.
 
 Only Pillow (and numpy, already a runtime dependency) are required.
@@ -26,6 +41,7 @@ MP4 export is honestly gated on ffmpeg being installed; see
 """
 from __future__ import annotations
 
+import base64
 import copy
 import hashlib
 import io
@@ -837,9 +853,13 @@ class BitmapEditor:
         skin is disabled this is exactly :meth:`composite`.
         """
         idx = self.active_cel_index if cel_index is None else int(cel_index)
-        current = self.composite(idx, background=background)
         if not self.onion.enabled:
-            return current
+            return self.composite(idx, background=background)
+        # Current cel over a TRANSPARENT base: compositing it over
+        # the (possibly opaque) background first would bury the
+        # ghosts under that background and onion skin would show
+        # nothing -- stored but not displayed.
+        current = self.composite(idx, background=(0, 0, 0, 0))
         bg = self.background if background is None else _rgba(background)
         out = Image.new("RGBA", self.size, bg)
         # Farthest ghosts first so nearer ones read stronger.
@@ -1201,6 +1221,194 @@ class BitmapEditor:
         return editor
 
     load = load_project
+
+    # -- canonical dict serialization (Project schema v2) --------------------
+    def validate_state(self) -> None:
+        """Raise ValueError if directly-mutated state is incoherent
+        (empty cels/layers, duplicate ids, wrong-sized layer pixels,
+        active indices out of range).  Called by ``to_dict`` so a
+        broken document is never serialized silently."""
+        if not self.cels:
+            raise ValueError("bitmap document has no cels")
+        cel_ids = [c.id for c in self.cels]
+        if len(set(cel_ids)) != len(cel_ids):
+            raise ValueError("duplicate bitmap cel ids")
+        for cel in self.cels:
+            if not cel.layers:
+                raise ValueError(f"bitmap cel {cel.name!r} has no layers")
+            layer_ids = [layer.id for layer in cel.layers]
+            if len(set(layer_ids)) != len(layer_ids):
+                raise ValueError(
+                    f"duplicate bitmap layer ids in cel {cel.name!r}")
+            for layer in cel.layers:
+                if layer.image.size != self.size:
+                    raise ValueError(
+                        f"bitmap layer {layer.name!r} is "
+                        f"{layer.image.size}, canvas is {self.size}; "
+                        "resize/crop through the editor API")
+        if not 0 <= self.active_cel_index < len(self.cels):
+            raise ValueError("bitmap active_cel_index out of range")
+        if not 0 <= self.active_layer_index < len(self.active_cel.layers):
+            raise ValueError("bitmap active_layer_index out of range")
+
+    def to_dict(self) -> dict:
+        """Self-contained dict form: every layer's real pixels as
+        base64 PNG plus its sha256.  This is what
+        ``Project.to_dict()[\"bitmap\"]`` stores, so strokes survive
+        a project save/reopen exactly (no sidecar files needed)."""
+        self.validate_state()
+        cels = []
+        for cel in self.cels:
+            layers = []
+            for layer in cel.layers:
+                buffer = io.BytesIO()
+                layer.image.convert("RGBA").save(buffer, "PNG")
+                data = buffer.getvalue()
+                layers.append({
+                    "id": layer.id, "name": layer.name,
+                    "visible": bool(layer.visible),
+                    "opacity": layer.opacity, "locked": bool(layer.locked),
+                    "blend_mode": layer.blend_mode,
+                    "png_base64": base64.b64encode(data).decode("ascii"),
+                    "sha256": hashlib.sha256(data).hexdigest()})
+            cels.append({"id": cel.id, "name": cel.name,
+                         "exposure": cel.exposure, "layers": layers})
+        return {
+            "format": "xsx-bitmap", "format_version": _FORMAT_VERSION,
+            "name": self.name, "width": self.width, "height": self.height,
+            "fps": self.fps, "background": list(self.background),
+            "active_cel_index": self.active_cel_index,
+            "active_layer_index": self.active_layer_index,
+            "selection": (None if self.selection is None else {
+                "x": self.selection.x, "y": self.selection.y,
+                "width": self.selection.width,
+                "height": self.selection.height}),
+            "view": {"zoom": self.view.zoom, "pan_x": self.view.pan_x,
+                     "pan_y": self.view.pan_y},
+            "onion": {
+                "enabled": self.onion.enabled,
+                "prev_count": self.onion.prev_count,
+                "next_count": self.onion.next_count,
+                "prev_opacity": self.onion.prev_opacity,
+                "next_opacity": self.onion.next_opacity,
+                "prev_color": list(self.onion.prev_color),
+                "next_color": list(self.onion.next_color)},
+            "cels": cels,
+        }
+
+    @classmethod
+    def from_dict(cls, data) -> "BitmapEditor":
+        """Rebuild from :meth:`to_dict`.  Invalid data (bad base64,
+        hash mismatch, wrong layer size, unknown version, missing
+        cels/layers) raises ValueError naming the problem; nothing
+        is silently replaced with blank pixels."""
+        if not isinstance(data, dict):
+            raise ValueError(
+                f"bitmap data must be an object, got {type(data).__name__}")
+        version = data.get("format_version", _FORMAT_VERSION)
+        if version != _FORMAT_VERSION:
+            raise ValueError(
+                f"unsupported bitmap format_version {version!r}; "
+                f"this build reads {_FORMAT_VERSION}")
+        try:
+            editor = cls(data["width"], data["height"],
+                         name=data.get("name", "Untitled"),
+                         fps=data.get("fps", 24.0),
+                         background=tuple(data.get("background",
+                                                   (0, 0, 0, 0))))
+        except KeyError as exc:
+            raise ValueError(f"bitmap data missing {exc}") from exc
+        raw_cels = data.get("cels")
+        if not isinstance(raw_cels, list) or not raw_cels:
+            raise ValueError("bitmap data must contain a non-empty "
+                             "'cels' list")
+        cels = []
+        for cel_meta in raw_cels:
+            if not isinstance(cel_meta, dict) \
+                    or not isinstance(cel_meta.get("layers"), list) \
+                    or not cel_meta["layers"]:
+                raise ValueError(
+                    "each bitmap cel must be an object with a "
+                    "non-empty 'layers' list")
+            layers = []
+            for layer_meta in cel_meta["layers"]:
+                if not isinstance(layer_meta, dict) \
+                        or "png_base64" not in layer_meta:
+                    raise ValueError(
+                        "each bitmap layer must carry 'png_base64' pixels")
+                try:
+                    raw = base64.b64decode(layer_meta["png_base64"],
+                                           validate=True)
+                except Exception as exc:
+                    raise ValueError(
+                        f"bitmap layer {layer_meta.get('name')!r} "
+                        f"png_base64 is not valid base64: {exc}") from exc
+                expected = layer_meta.get("sha256")
+                if expected and hashlib.sha256(raw).hexdigest() != expected:
+                    raise ValueError(
+                        f"bitmap layer {layer_meta.get('name')!r} "
+                        "pixel hash mismatch; data was edited or "
+                        "corrupted")
+                try:
+                    with Image.open(io.BytesIO(raw)) as img:
+                        img.load()
+                        image = img.convert("RGBA")
+                except Exception as exc:
+                    raise ValueError(
+                        f"bitmap layer {layer_meta.get('name')!r} "
+                        f"pixels are not a readable PNG: {exc}") from exc
+                if image.size != editor.size:
+                    raise ValueError(
+                        f"bitmap layer {layer_meta.get('name')!r} is "
+                        f"{image.size}, canvas is {editor.size}")
+                layers.append(Layer(
+                    layer_meta.get("name", "Layer"), image,
+                    layer_meta.get("id") or uuid.uuid4().hex[:12],
+                    bool(layer_meta.get("visible", True)),
+                    layer_meta.get("opacity", 1.0),
+                    bool(layer_meta.get("locked", False)),
+                    layer_meta.get("blend_mode", "normal")))
+            cels.append(Cel(cel_meta.get("name", "Cel"), layers,
+                            cel_meta.get("id") or uuid.uuid4().hex[:12],
+                            cel_meta.get("exposure", 1)))
+        editor.cels = cels
+        active_cel = data.get("active_cel_index", 0)
+        active_layer = data.get("active_layer_index", 0)
+        if isinstance(active_cel, bool) or not isinstance(active_cel, int) \
+                or not 0 <= active_cel < len(cels):
+            raise ValueError(
+                f"bitmap active_cel_index {active_cel!r} out of range")
+        if isinstance(active_layer, bool) \
+                or not isinstance(active_layer, int) \
+                or not 0 <= active_layer < len(cels[active_cel].layers):
+            raise ValueError(
+                f"bitmap active_layer_index {active_layer!r} out of range")
+        editor.active_cel_index = active_cel
+        editor.active_layer_index = active_layer
+        sel = data.get("selection")
+        editor.selection = (None if not sel else Selection(
+            sel["x"], sel["y"], sel["width"], sel["height"]))
+        view = data.get("view") or {}
+        editor.view = ViewTransform(view.get("zoom", 1.0),
+                                    view.get("pan_x", 0.0),
+                                    view.get("pan_y", 0.0))
+        onion = data.get("onion") or {}
+        if onion:
+            editor.onion = OnionSkinSettings(
+                bool(onion.get("enabled", True)),
+                onion.get("prev_count", 1), onion.get("next_count", 1),
+                onion.get("prev_opacity", 0.4),
+                onion.get("next_opacity", 0.4),
+                tuple(onion.get("prev_color", (255, 0, 0, 255))),
+                tuple(onion.get("next_color", (0, 200, 0, 255))))
+        editor._undo.clear()
+        editor._redo.clear()
+        editor.validate_state()
+        return editor
+
+    def content_hash(self) -> str:
+        return hashlib.sha256(json.dumps(
+            self.to_dict(), sort_keys=True).encode("utf-8")).hexdigest()
 
     # -- export -----------------------------------------------------------------
     def export_png_sequence(self, directory, prefix: str = "frame_",

@@ -41,6 +41,8 @@ from typing import Any, Optional, Union
 
 import base64, importlib.util, math, struct, uuid
 import xml.etree.ElementTree as ET
+from xml.sax.saxutils import escape as _xml_escape
+from xml.sax.saxutils import quoteattr as _xml_quoteattr
 from typing import Iterable, Sequence
 from .errors import ValidationError, content_hash, require_name
 
@@ -1249,26 +1251,89 @@ def read_svg(path) -> SvgDocument:
     return doc
 
 
+_SVG_ATTR_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_.:-]*$")
+
+
+def _xml_safe_text(value: Any, field_name: str) -> str:
+    """String form of an SVG text/attribute value, rejecting the
+    control characters XML 1.0 cannot represent (they would produce
+    a document no parser can read back)."""
+    text = str(value)
+    for char in text:
+        code = ord(char)
+        if code < 0x20 and char not in "\t\n\r":
+            raise ValueError(
+                f"SVG {field_name} contains control character "
+                f"U+{code:04X}, which XML cannot represent")
+        if code in (0xFFFE, 0xFFFF):
+            raise ValueError(
+                f"SVG {field_name} contains U+{code:04X}, "
+                "which XML cannot represent")
+    return text
+
+
 def write_svg(doc: SvgDocument, path) -> Path:
+    """Write ``doc`` as SVG with every attribute value and text node
+    XML-escaped (``xml.sax.saxutils.quoteattr`` / ``escape``), so
+    values containing ``& < > " '`` or markup like
+    ``</text><script>...`` round-trip as inert data, never as
+    injected elements.  Tag names are restricted to the shapes
+    ``read_svg`` understands and attribute names must be valid XML
+    names (no event-handler attributes); anything else raises
+    ValueError instead of writing an unsafe document."""
     def render(element, indent="  "):
-        attrs = "".join(f' {k}="{v}"' for k, v in element["attrs"].items())
+        if not isinstance(element, dict):
+            raise ValueError(f"SVG element must be a dict, got {element!r}")
+        tag = element.get("tag")
+        if tag not in _SVG_SHAPES:
+            raise ValueError(
+                f"unsupported SVG element {tag!r}; "
+                f"write_svg writes only {_SVG_SHAPES}")
+        attrs = element.get("attrs") or {}
+        if not isinstance(attrs, dict):
+            raise ValueError(f"SVG <{tag}> attrs must be a dict")
+        rendered_attrs = []
+        for key, value in attrs.items():
+            name = str(key)
+            if not _SVG_ATTR_NAME.match(name):
+                raise ValueError(f"invalid SVG attribute name {name!r}")
+            if name.lower().startswith("on"):
+                raise ValueError(
+                    f"SVG event-handler attribute {name!r} is not "
+                    "written; it would execute when the file is opened")
+            if name.lower().endswith("href") and str(value).strip() \
+                    .lower().startswith(("javascript:", "vbscript:",
+                                         "data:text/html")):
+                raise ValueError(
+                    f"SVG {name} value {value!r} is a script URL; "
+                    "it is not written")
+            rendered_attrs.append(
+                f" {name}="
+                f"{_xml_quoteattr(_xml_safe_text(value, f'attribute {name}'))}")
+        attrs_text = "".join(rendered_attrs)
         children = element.get("children") or []
-        text = element.get("text", "")
+        text = _xml_safe_text(element.get("text", ""), "text")
         if not children and not text:
-            return [f"{indent}<{element['tag']}{attrs}/>"]
-        lines = [f"{indent}<{element['tag']}{attrs}>"]
+            return [f"{indent}<{tag}{attrs_text}/>"]
+        lines = [f"{indent}<{tag}{attrs_text}>"]
         if text:
-            lines.append(f"{indent}  {text}")
+            lines.append(f"{indent}  {_xml_escape(text)}")
         for child in children:
             lines.extend(render(child, indent + "  "))
-        lines.append(f"{indent}</{element['tag']}>")
+        lines.append(f"{indent}</{tag}>")
         return lines
 
+    for label, value in (("width", doc.width), ("height", doc.height)):
+        if isinstance(value, bool) \
+                or not isinstance(value, (int, float)) \
+                or not math.isfinite(value) or value < 0:
+            raise ValueError(
+                f"SVG {label} must be a finite number >= 0, got {value!r}")
     view_box = doc.view_box or f"0 0 {doc.width:g} {doc.height:g}"
     lines = ['<?xml version="1.0" encoding="UTF-8"?>',
              f'<svg xmlns="http://www.w3.org/2000/svg" '
              f'width="{doc.width:g}" height="{doc.height:g}" '
-             f'viewBox="{view_box}">']
+             f'viewBox={_xml_quoteattr(_xml_safe_text(view_box, "viewBox"))}>']
     for element in doc.elements:
         lines.extend(render(element))
     lines.append("</svg>")
@@ -1385,14 +1450,63 @@ _CAPABILITY_PROBES = {
 }
 
 
-def detect_capabilities() -> dict:
-    """Probe USD/Alembic/OTIO/OCIO/EXR support in this environment.
+# Formats XSX itself implements and tests, derived from the real
+# adapter registry above plus the Pillow raster conversion in
+# convert_asset().  ``tested`` means a test in tests/ exercises the
+# read/write or conversion path; it is not claimed for anything else.
+_IMPLEMENTED_FORMATS = {
+    "OBJ": (".obj",), "glTF": (".gltf",), "SVG": (".svg",),
+    "WAV": (".wav",), "PNG": (".png",), "JPEG": (".jpg", ".jpeg"),
+    "WebP": (".webp",),
+}
 
-    Each entry reports ``available`` truthfully, what was found
-    (``via``), and the fallback XSX offers when it is missing.
-    Nothing here claims support that was not detected.
+
+def detect_capabilities() -> dict:
+    """Honest interchange capability report.
+
+    Three distinct states, never conflated:
+
+    * ``implemented`` -- XSX ships a working adapter (an entry in
+      :data:`INTERCHANGE_ADAPTERS`, or the Pillow raster conversion
+      in :func:`convert_asset`) and tests exercise it.
+      ``available`` / ``import_supported`` / ``export_supported``
+      are True only here.
+    * ``detected_not_integrated`` -- a Python module or CLI tool for
+      the format exists on this machine, but XSX has NO adapter
+      wired to it.  Presence of ``pxr``/``usdcat`` etc. is reported
+      in ``detected``/``via`` and is explicitly NOT support:
+      ``available`` stays False.  (The previous report claimed
+      import/export support from mere module/CLI presence; that
+      false positive is what this state exists to prevent.)
+    * ``unsupported`` -- not implemented and not even detected.
+
+    Every entry carries ``status``, ``available``, ``detected``,
+    ``tested``, ``via``, ``fallback``, ``extensions`` and
+    ``import_supported`` / ``export_supported``.
     """
-    report = {}
+    report: dict[str, dict[str, Any]] = {}
+    for name, extensions in _IMPLEMENTED_FORMATS.items():
+        adapter = INTERCHANGE_ADAPTERS.get(extensions[0])
+        if adapter is not None:
+            via = (f"xsx.asset_library INTERCHANGE_ADAPTERS"
+                   f"[{extensions[0]!r}] "
+                   f"({adapter['read'].__name__}/{adapter['write'].__name__})")
+            kind = adapter["kind"]
+        else:  # raster images: Pillow conversion in convert_asset
+            via = "Pillow raster conversion in convert_asset()"
+            kind = "image"
+        report[name] = {
+            "status": "implemented",
+            "available": True,
+            "detected": True,
+            "tested": True,
+            "via": via,
+            "fallback": None,
+            "extensions": list(extensions),
+            "kind": kind,
+            "import_supported": True,
+            "export_supported": True,
+        }
     for name, (modules, tools, fallback) in _CAPABILITY_PROBES.items():
         found = None
         for module in modules:
@@ -1407,13 +1521,35 @@ def detect_capabilities() -> dict:
                 if shutil.which(tool):
                     found = f"CLI tool {tool}"
                     break
-        report[name] = {
-            "available": found is not None,
-            "via": found,
-            "fallback": None if found else fallback,
-            "import_supported": found is not None,
-            "export_supported": found is not None,
-        }
+        extensions = sorted(ext for ext, cap in _SUFFIX_CAPABILITY.items()
+                            if cap == name)
+        if found is not None:
+            report[name] = {
+                "status": "detected_not_integrated",
+                "available": False,
+                "detected": True,
+                "tested": False,
+                "via": found,
+                "fallback": (f"{found} is present but XSX has no "
+                             f"{name} adapter wired to it; {fallback}"),
+                "extensions": extensions,
+                "kind": None,
+                "import_supported": False,
+                "export_supported": False,
+            }
+        else:
+            report[name] = {
+                "status": "unsupported",
+                "available": False,
+                "detected": False,
+                "tested": False,
+                "via": None,
+                "fallback": fallback,
+                "extensions": extensions,
+                "kind": None,
+                "import_supported": False,
+                "export_supported": False,
+            }
     return report
 
 
@@ -1421,14 +1557,26 @@ capability_report = detect_capabilities
 
 
 def require_capability(name: str) -> dict:
-    """Return the capability entry or raise with its fallback."""
+    """Return the capability entry if XSX actually implements it.
+
+    Raises :class:`CapabilityUnavailable` for both ``unsupported``
+    and ``detected_not_integrated`` formats -- a detected module or
+    CLI tool is not an XSX adapter, so it must not satisfy a
+    requirement."""
     report = detect_capabilities()
     key = next((k for k in report if k.lower() == str(name).lower()), None)
+    if key is None:
+        # Also accept an extension spelling (".obj", "obj", ".usd").
+        ext = str(name).lower()
+        if not ext.startswith("."):
+            ext = "." + ext
+        key = next((k for k, entry in report.items()
+                    if ext in entry["extensions"]), None)
     if key is None:
         raise ValueError(f"unknown capability {name!r}; "
                          f"known: {sorted(report)}")
     entry = report[key]
-    if not entry["available"]:
+    if entry["status"] != "implemented":
         raise CapabilityUnavailable(key, entry["fallback"])
     return entry
 
@@ -1476,11 +1624,11 @@ def convert_asset(src, dst) -> Path:
     for suffix in (src.suffix.lower(), dst.suffix.lower()):
         capability = _SUFFIX_CAPABILITY.get(suffix)
         if capability:
+            # USD/Alembic/OTIO/EXR have no XSX adapter; this raises
+            # CapabilityUnavailable whether or not a module/CLI for
+            # the format happens to be installed (detected is not
+            # integrated), with the honest fallback in the message.
             require_capability(capability)
-            raise CapabilityUnavailable(
-                capability,
-                detect_capabilities()[capability]["fallback"]
-                or "detected, but no XSX adapter is implemented yet")
     src_ext, dst_ext = src.suffix.lower(), dst.suffix.lower()
     if src_ext in (".obj", ".gltf") and dst_ext in (".obj", ".gltf"):
         mesh = INTERCHANGE_ADAPTERS[src_ext]["read"](src)

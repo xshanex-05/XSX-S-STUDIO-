@@ -643,15 +643,17 @@ class TestTemplates(unittest.TestCase):
                 with self.subTest(template=entry["id"]):
                     manifest = create_template(entry["id"])
                     self.assertEqual(manifest["format"], "xsx-project")
-                    self.assertEqual(manifest["version"], 1)
+                    self.assertEqual(manifest["version"], 2)  # schema v2 (2027-01-02 integration)
                     project = project_from_template_dict(manifest)
                     self.assertEqual(project.dimension, entry["dimension"])
                     self.assertEqual(
                         project.metadata["template"]["id"], entry["id"])
                     self.assertTrue(
                         project.metadata["template"]["journey"])
-                    self.assertIn("audio_workspace", project.metadata)
-                    self.assertIn("compositing", project.metadata)
+                    # Schema v2: first-class fields, not metadata stashes.
+                    self.assertIsNotNone(project.audio_workspace)
+                    self.assertIsNotNone(project.comp_stack)
+                    self.assertNotIn("audio_workspace", project.metadata)
                     self.assertTrue(project.audio.tracks)
                     self.assertTrue(project.motions)
                     # Editable: rename, save, reopen through the
