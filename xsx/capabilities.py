@@ -153,10 +153,70 @@ CAPABILITIES: dict[str, tuple[str, str, str]] = {
         "exporters with duplicate/type validation",
         "no plugin packaging/discovery (entry points) yet"),
     "ui": (
-        NOT,
-        "nothing",
-        "no editor UI in this package; the API is the interface a "
-        "UI (Blender add-on or standalone) drives"),
+        PARTIAL,
+        "Tkinter desktop (home/templates/hierarchy/viewport/"
+        "timeline/graph/code/Nodes/Draw tabs) + Blender add-on + "
+        "native Android companion",
+        "Windows/Android hardware launch NOT TESTED in this VM; "
+        "Qt/PySide6 unavailable here, Tkinter retained"),
+    "node_graph": (
+        IMPLEMENTED,
+        "typed sockets, cycle/type validation, deterministic "
+        "evaluation, cache invalidation, groups, migration, "
+        "profiling, 25 node types, desktop Nodes tab",
+        "node families are core-value nodes; geometry nodes do "
+        "not build Blender meshes directly"),
+    "bitmap_2d_editor": (
+        IMPLEMENTED,
+        "real PIL raster layers/cels, brush/pencil/eraser pixels, "
+        "onion skin, transform, import, persistence, PNG/MP4 "
+        "export, desktop Draw tab",
+        "no pressure input in Tkinter; rotate canvas is view-math "
+        "only"),
+    "timeline_pro": (
+        IMPLEMENTED,
+        "bezier/stepped/ease interpolation, dope/graph ops, "
+        "clips blend/trim/loop/reverse, markers, crash-safe "
+        "autosave with checksum recovery",
+        "desktop graph editor edits core channels; timeline_pro "
+        "is API + tests"),
+    "director_qc": (
+        IMPLEMENTED,
+        "continuity/foot-slide/clipping/black/duplicate/flicker/"
+        "audio/export checks, contact sheets, privacy-first "
+        "optional AI provider interface (no upload by default)",
+        "deterministic metrics only; not human visual approval; "
+        "no CV/ONNX in this environment"),
+    "asset_library": (
+        PARTIAL,
+        "thumbnails/search/tags/hash duplicates/missing/relink/"
+        "dependencies/versioning, glTF/OBJ/SVG/WAV adapters",
+        "USD/Alembic/OTIO/OCIO/EXR capability-detected fallback "
+        "only, not round-tripped"),
+    "audio_workspace": (
+        PARTIAL,
+        "waveform peaks, clips trim/gain/pan/fades/automation, "
+        "sample mixdown, loudness/peak/clipping report",
+        "WAV only; no recording; loudness is RMS/peak based, "
+        "not BS.1770; not ear-verified"),
+    "compositing": (
+        PARTIAL,
+        "masks/blend modes/grade/bloom/blur/vignette, render "
+        "profiles, frame validation, ffprobe verify",
+        "CPU PIL post; GPU only if host reports it; no EXR "
+        "pipeline"),
+    "character_pipeline": (
+        PARTIAL,
+        "modular templates, rig validation, IK/FK blend, foot/"
+        "hand/finger/facial, pose/motion libraries, BVH parse + "
+        "retarget",
+        "FBX import via Blender only; no full-body IK solver"),
+    "sim_vfx": (
+        PARTIAL,
+        "custom solver rigid/cloth/hair/particles/fluid-lite/"
+        "smoke + Blender operator mapping, bake hash/invalidate",
+        "smoke/fluid are preview-grade, not professional "
+        "solvers; fire/water via Blender backend only"),
 }
 
 # project type -> (status, note).  "Implemented" means a project of

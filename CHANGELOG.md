@@ -206,6 +206,8 @@ v5 single-file stable reference. Preserved untouched.
 - Authenticated Blender IPC, render cache fingerprint/cancel/progress.
 - Android HTTPS-default security, timeline/workflow, APK rebuilt.
 
+## V1 Production Studio — 2027-01-02
+Node graph, bitmap 2D editor, pro timeline, director QC, asset library, audio workspace, compositing, templates, character pipeline, sim/VFX abstraction, Signal Garden benchmark, desktop Nodes/Draw tabs.
 ## Production studio expansion (2027-01-02)
 See REPORT §23. Desktop 0.4.0 package; Android debug APK rebuilt.
 IMPLEMENTED/TESTED as listed there; Windows launch and Android

@@ -480,7 +480,7 @@ class BackendAndSampleTests(unittest.TestCase):
         report = capability_report()
         statuses = {entry["status"] for entry in report.values()}
         self.assertTrue(statuses <= {"Implemented", "Partial", "Not"})
-        self.assertEqual(report["ui"]["status"], "Not")
+        self.assertEqual(report["ui"]["status"], "Partial")  # desktop+addon+Android exist; hardware NOT TESTED
         types = project_type_report()
         for expected in ("2d_vector", "3d_realistic", "creature",
                          "mechanical", "motion_graphics", "vfx"):

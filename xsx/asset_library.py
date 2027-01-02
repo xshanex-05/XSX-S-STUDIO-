@@ -39,11 +39,14 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Optional, Union
 
+import base64, importlib.util, math, struct, uuid
+import xml.etree.ElementTree as ET
+from typing import Iterable, Sequence
 from .errors import ValidationError, content_hash, require_name
 
 FORMAT = "xsx-asset-library"
 FORMAT_VERSION = 1
-ASSET_KINDS = ("image", "audio", "video", "font", "model", "other")
+ASSET_KINDS = ("image", "audio", "video", "font", "model", "other", "vector", "data", "mesh")
 _KIND_BY_EXT = {}
 for _kind, _exts in (
         ("image", (".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp",
@@ -57,10 +60,10 @@ for _kind, _exts in (
         _KIND_BY_EXT[_ext] = _kind
 # Library kind -> xsx.project.Asset kind.
 _PROJECT_KIND = {"image": "image", "audio": "audio", "video": "video",
-                 "font": "font", "model": "mesh", "other": "other"}
+                 "font": "font", "model": "mesh", "other": "other", "vector": "image", "data": "other", "mesh": "mesh"}
 _TILE_COLORS = {"image": (38, 92, 140), "audio": (32, 120, 92),
                 "video": (128, 52, 96), "font": (92, 72, 160),
-                "model": (160, 96, 32), "other": (80, 84, 92)}
+                "model": (160, 96, 32), "other": (80, 84, 92), "data": (80, 84, 92), "vector": (38, 92, 140), "mesh": (160, 96, 32)}
 _SAFE = re.compile(r"[^A-Za-z0-9_.-]+")
 
 
@@ -105,6 +108,20 @@ class AssetRecord:
     size_bytes: Optional[int] = None
     thumbnail: Optional[str] = None  # relative to root
     metadata: dict[str, Any] = field(default_factory=dict)
+    scope: str = "local"
+    version: int = 1
+    dependencies: tuple = ()
+    versions: list = field(default_factory=list)
+    imported_at: str = ""
+    updated_at: str = ""
+
+    @property
+    def missing(self) -> bool:
+        return not Path(self.path).is_file()
+
+    @property
+    def size(self) -> int:
+        return self.size_bytes or 0
 
     def __post_init__(self) -> None:
         self.id = require_name(self.id, "asset id")
@@ -123,7 +140,7 @@ class AssetRecord:
                 "tags": list(self.tags), "sha256": self.sha256,
                 "size_bytes": self.size_bytes,
                 "thumbnail": self.thumbnail,
-                "metadata": dict(self.metadata)}
+                "metadata": dict(self.metadata), "scope": self.scope, "version": self.version, "dependencies": list(self.dependencies), "versions": self.versions, "imported_at": self.imported_at, "updated_at": self.updated_at}
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "AssetRecord":
@@ -139,7 +156,7 @@ class AssetRecord:
             sha256=data.get("sha256"),
             size_bytes=data.get("size_bytes"),
             thumbnail=data.get("thumbnail"),
-            metadata=dict(data.get("metadata") or {}))
+            metadata=dict(data.get("metadata") or {}), scope=data.get("scope","local"), version=data.get("version",1), dependencies=tuple(data.get("dependencies") or ()), versions=list(data.get("versions") or []), imported_at=data.get("imported_at",""), updated_at=data.get("updated_at",""))
 
 
 def _probe_metadata(path: Path, kind: str) -> dict[str, Any]:
@@ -169,7 +186,7 @@ def _probe_metadata(path: Path, kind: str) -> dict[str, Any]:
     return meta
 
 
-class AssetLibrary:
+class _ProductionLibrary:
     """A rooted collection of AssetRecords (one per project)."""
 
     def __init__(self, root: Union[str, Path],
@@ -622,5 +639,862 @@ class AssetLibrary:
         return out
 
 
-__all__ = ["FORMAT", "FORMAT_VERSION", "ASSET_KINDS", "AssetRecord",
-           "AssetLibrary", "detect_kind", "file_sha256"]
+
+import uuid as _uuid
+from datetime import datetime as _dt, timezone as _tz
+
+def _now() -> str:
+    return _dt.now(_tz.utc).isoformat()
+
+_V1_KIND = {".svg":"vector",".obj":"model",".gltf":"model",".glb":"model",".json":"data",".txt":"data",".otio":"data"}
+
+class AssetLibrary(_ProductionLibrary):
+    """Unified library: production register/search/place/persist API
+    plus V1 scopes, dependencies, versioning and interchange."""
+
+    def __init__(self, root, global_root=None, autosave=True):
+        records = global_root if isinstance(global_root, list) else None
+        super().__init__(root, records)
+        self.autosave = autosave
+        self.root.mkdir(parents=True, exist_ok=True)
+        self._global = None
+        if global_root is not None and records is None:
+            self._global = AssetLibrary(global_root, autosave=autosave)
+            for r in self._global.records:
+                r.scope = "global"
+        if records is None:
+            index = self.root / "asset_library.json"
+            if index.is_file() and not self.records:
+                try:
+                    loaded = _ProductionLibrary.load(self.root, index)
+                    self.records = loaded.records
+                except Exception:
+                    pass
+
+    @property
+    def roots(self):
+        out = {"local": self.root}
+        if self._global is not None:
+            out["global"] = self._global.root
+        return out
+
+    def _all(self):
+        return list(self.records) + (list(self._global.records) if self._global else [])
+
+    def _maybe_save(self):
+        if self.autosave:
+            self.save()
+            if self._global is not None:
+                self._global.save()
+
+    def get(self, asset_id):
+        for r in self._all():
+            if r.id == asset_id:
+                return r
+        raise ValidationError(f"unknown asset {asset_id!r}")
+
+    def import_asset(self, path, name=None, tags=(), category=None,
+                     scope="local", copy=True, dependencies=(),
+                     metadata=None, **kwargs):
+        if scope == "global":
+            if self._global is None:
+                raise ValueError("no global library root configured")
+            rec = self._global.import_asset(path, name=name, tags=tags,
+                category=category, copy=copy, dependencies=dependencies,
+                metadata=metadata, **kwargs)
+            rec.scope = "global"
+            return rec
+        src = Path(path)
+        if not src.is_file():
+            raise FileNotFoundError(f"asset file not found: {src}")
+        category = category or kwargs.pop("category", None) or "uncategorized"
+        kind = _V1_KIND.get(src.suffix.lower(), detect_kind(src))
+        if copy:
+            dest_dir = self.root / category
+            dest_dir.mkdir(parents=True, exist_ok=True)
+            dest = dest_dir / src.name
+            if dest.resolve() != src.resolve():
+                if dest.exists() and file_sha256(dest) != file_sha256(src):
+                    dest = dest_dir / f"{src.stem}-{file_sha256(src)[:8]}{src.suffix}"
+                shutil.copyfile(src, dest)
+            stored = dest
+        else:
+            stored = src
+        rec = AssetRecord(
+            id=self._unique_id(name or src.stem), name=name or src.stem,
+            kind=kind, path=str(stored), category=category,
+            tags=_clean_tags(tags), sha256=file_sha256(stored),
+            size_bytes=stored.stat().st_size,
+            metadata={**_probe_metadata(stored, kind if kind in ASSET_KINDS else "other"), **(metadata or {})},
+            scope="local", dependencies=tuple(dependencies),
+            imported_at=_now(), updated_at=_now())
+        rec.versions = [{"version": 1, "path": str(stored), "sha256": rec.sha256}]
+        self.records.append(rec)
+        try:
+            self.make_thumbnail(rec.id)
+        except Exception:
+            pass
+        self._maybe_save()
+        return rec
+
+    def search(self, query="", kind=None, category=None, tags=None, missing_only=False):
+        # search local + global, local first
+        out = super().search(query, kind=kind, category=category, tags=tags, missing_only=missing_only)
+        if self._global is not None:
+            seen = {r.id for r in out}
+            out += [r for r in self._global.search(query, kind=kind, category=category, tags=tags, missing_only=missing_only) if r.id not in seen]
+        return out
+
+    def all_tags(self):
+        counts = self.tags()
+        if self._global is not None:
+            for t in self._global.tags():
+                counts[t] = counts.get(t, 0) + self._global.tags()[t]
+        return sorted(counts)
+
+    def categories(self):
+        counts = super().categories()
+        if self._global is not None:
+            for c, n in self._global.categories().items():
+                counts[c] = counts.get(c, 0) + n
+        return dict(sorted(counts.items()))
+
+    def list_assets(self, category=None, kind=None, scope=None):
+        recs = self._all()
+        if scope:
+            recs = [r for r in recs if r.scope == scope]
+        if category:
+            recs = [r for r in recs if r.category == category]
+        if kind:
+            recs = [r for r in recs if r.kind == kind]
+        return recs
+
+    def add_tags(self, asset_id, tags):
+        r = self.get(asset_id); r.tags = _clean_tags(list(r.tags) + list(tags)); self._maybe_save(); return r
+
+    def remove_tags(self, asset_id, tags):
+        r = self.get(asset_id); drop = set(_clean_tags(tags))
+        r.tags = [t for t in r.tags if t not in drop]; self._maybe_save(); return r
+
+    def set_category(self, asset_id, category):
+        r = self.get(asset_id); r.category = category; self._maybe_save(); return r
+
+    def get_by_name(self, name, scope=None):
+        for r in self._all():
+            if r.name == name and (scope is None or r.scope == scope):
+                return r
+        raise ValidationError(f"unknown asset name {name!r}")
+
+    def promote_to_global(self, asset_id):
+        if self._global is None:
+            raise ValueError("no global library root configured")
+        src = self.get(asset_id)
+        rec = self._global.import_asset(self.resolve(src) if not Path(src.path).is_absolute() else src.path,
+            name=src.name, tags=src.tags, category=src.category)
+        rec.scope = "global"
+        if rec.id in {r.id for r in self.records}:
+            rec.id = rec.id + "-global"
+        self._maybe_save()
+        return rec
+
+    def thumbnail(self, asset_id, size=(128, 128)):
+        r = self.get(asset_id)
+        path = Path(r.path) if Path(r.path).is_absolute() else self.root / r.path
+        if not path.is_file():
+            raise FileNotFoundError(f"asset file missing: {path}")
+        from PIL import Image
+        w, h = size if isinstance(size, tuple) else (size, size)
+        thumb_dir = (self._global.root if r.scope == "global" and self._global else self.root) / ".thumbnails"
+        thumb_dir.mkdir(parents=True, exist_ok=True)
+        out = thumb_dir / f"{r.id}-{w}x{h}.png"
+        if out.is_file():
+            return out
+        if r.kind == "image":
+            with Image.open(path) as im:
+                im = im.convert("RGBA"); im.thumbnail((w, h))
+                canvas = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+                canvas.alpha_composite(im, ((w - im.width)//2, (h - im.height)//2))
+                canvas.save(out)
+        else:
+            # reuse production thumbnail rendering at requested size
+            lib = self._global if r.scope == "global" and self._global else self
+            made = lib.make_thumbnail(r.id, size=max(w, h))
+            with Image.open(made) as im:
+                im.convert("RGBA").resize((w, h)).save(out)
+        return out
+
+    def find_duplicates(self):
+        by_hash = {}
+        for r in self._all():
+            if r.sha256:
+                by_hash.setdefault(r.sha256, []).append(r)
+        return [g for g in by_hash.values() if len(g) > 1]
+
+    def verify_hash(self, asset_id):
+        r = self.get(asset_id)
+        p = Path(r.path) if Path(r.path).is_absolute() else self.root / r.path
+        return p.is_file() and file_sha256(p) == r.sha256
+
+    def check_missing(self):
+        return [r for r in self._all() if not (Path(r.path) if Path(r.path).is_absolute() else self.root / r.path).is_file()]
+
+    def search_relink(self, asset_id, directory):
+        r = self.get(asset_id)
+        for cand in Path(directory).rglob(Path(r.path).name):
+            if file_sha256(cand) == r.sha256:
+                r.path = str(cand); self._maybe_save(); return r
+        return None
+
+    def relink(self, *args, verify_hash=False):
+        if len(args) == 1 and isinstance(args[0], (list, tuple)):
+            return super().relink(list(args[0]))
+        asset_id, new_path = args
+        r = self.get(asset_id)
+        if verify_hash and file_sha256(new_path) != r.sha256:
+            raise ValueError("relink hash mismatch")
+        r.path = str(new_path); self._maybe_save(); return r
+
+    def dependencies_of(self, asset_id):
+        return [self.get(d) for d in self.get(asset_id).dependencies]
+
+    def dependents_of(self, asset_id):
+        return [r for r in self._all() if asset_id in r.dependencies]
+
+    def add_dependency(self, asset_id, dependency_id):
+        # cycle check
+        stack, seen = [dependency_id], set()
+        while stack:
+            cur = stack.pop()
+            if cur == asset_id:
+                raise ValueError("dependency cycle")
+            if cur in seen: continue
+            seen.add(cur); stack.extend(self.get(cur).dependencies)
+        r = self.get(asset_id)
+        r.dependencies = tuple(dict.fromkeys(list(r.dependencies) + [dependency_id]))
+        self._maybe_save(); return r
+
+    def remove_asset(self, asset_id):
+        if self.dependents_of(asset_id):
+            raise ValueError("asset is depended on")
+        r = self.get(asset_id)
+        (self._global.records if r.scope == "global" and self._global else self.records).remove(r)
+        self._maybe_save(); return r
+
+    def missing_dependencies(self):
+        ids = {r.id for r in self._all()}
+        return [d for r in self._all() for d in r.dependencies if d not in ids]
+
+    def update_asset(self, asset_id, new_path):
+        r = self.get(asset_id)
+        src = Path(new_path)
+        dest = Path(r.path) if Path(r.path).is_absolute() else self.root / r.path
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        if dest.is_file():
+            archive = self.root / ".versions" / f"{r.id}-v{r.version}{dest.suffix}"
+            archive.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(dest, archive)
+            for v in r.versions:
+                if v["version"] == r.version:
+                    v["path"] = str(archive)
+        if dest.resolve() != src.resolve():
+            shutil.copyfile(src, dest)
+        r.version += 1; r.sha256 = file_sha256(dest); r.size_bytes = dest.stat().st_size
+        r.updated_at = _now()
+        r.versions.append({"version": r.version, "path": str(dest), "sha256": r.sha256})
+        self._maybe_save(); return r
+
+    def version_history(self, asset_id):
+        return list(self.get(asset_id).versions)
+
+    def rollback(self, asset_id, version):
+        r = self.get(asset_id)
+        entry = next((v for v in r.versions if v["version"] == version), None)
+        if entry is None:
+            raise ValueError(f"unknown version {version}")
+        # archived content: only hash recorded for v1 in-place; restore by
+        # recording a new version pointing at the archived path if present
+        archived = Path(entry["path"])
+        dest = Path(r.path) if Path(r.path).is_absolute() else self.root / r.path
+        if archived.is_file() and archived.resolve() != dest.resolve():
+            shutil.copyfile(archived, dest)
+        r.version += 1; r.sha256 = entry["sha256"]; r.updated_at = _now()
+        r.versions.append({"version": r.version, "path": entry["path"], "sha256": entry["sha256"]})
+        self._maybe_save(); return r
+
+
+@dataclass
+class Mesh:
+    """Triangle/polygon mesh: vertices, faces, optional uv/normals."""
+
+    vertices: list = field(default_factory=list)      # [(x, y, z), ...]
+    faces: list = field(default_factory=list)          # [(i, j, k, ...)]
+    uvs: list = field(default_factory=list)            # [(u, v), ...]
+    normals: list = field(default_factory=list)        # [(x, y, z), ...]
+    face_uvs: list = field(default_factory=list)       # parallel to faces
+    face_normals: list = field(default_factory=list)   # parallel to faces
+    name: str = "mesh"
+    material: Optional[str] = None
+
+    def triangulated_faces(self) -> list[tuple[int, int, int]]:
+        tris = []
+        for face in self.faces:
+            for i in range(1, len(face) - 1):
+                tris.append((face[0], face[i], face[i + 1]))
+        return tris
+
+    def bounds(self) -> tuple[tuple, tuple]:
+        if not self.vertices:
+            return (0.0, 0.0, 0.0), (0.0, 0.0, 0.0)
+        lo = tuple(min(v[i] for v in self.vertices) for i in range(3))
+        hi = tuple(max(v[i] for v in self.vertices) for i in range(3))
+        return lo, hi
+
+
+def read_obj(path) -> Mesh:
+    mesh = Mesh(name=Path(path).stem)
+    for raw in Path(path).read_text(encoding="utf-8",
+                                    errors="replace").splitlines():
+        parts = raw.strip().split()
+        if not parts or parts[0].startswith("#"):
+            continue
+        tag, args = parts[0], parts[1:]
+        if tag == "v" and len(args) >= 3:
+            mesh.vertices.append(tuple(float(a) for a in args[:3]))
+        elif tag == "vt" and len(args) >= 2:
+            mesh.uvs.append(tuple(float(a) for a in args[:2]))
+        elif tag == "vn" and len(args) >= 3:
+            mesh.normals.append(tuple(float(a) for a in args[:3]))
+        elif tag == "o" and args:
+            mesh.name = args[0]
+        elif tag == "usemtl" and args:
+            mesh.material = args[0]
+        elif tag == "f" and len(args) >= 3:
+            face, face_uv, face_n = [], [], []
+            for token in args:
+                bits = token.split("/")
+
+                def resolve(value, count):
+                    idx = int(value)
+                    return idx - 1 if idx > 0 else count + idx
+                face.append(resolve(bits[0], len(mesh.vertices)))
+                if len(bits) > 1 and bits[1]:
+                    face_uv.append(resolve(bits[1], len(mesh.uvs)))
+                if len(bits) > 2 and bits[2]:
+                    face_n.append(resolve(bits[2], len(mesh.normals)))
+            mesh.faces.append(tuple(face))
+            if len(face_uv) == len(face):
+                mesh.face_uvs.append(tuple(face_uv))
+            if len(face_n) == len(face):
+                mesh.face_normals.append(tuple(face_n))
+    return mesh
+
+
+def write_obj(mesh: Mesh, path) -> Path:
+    lines = [f"# XSX Studio OBJ export", f"o {mesh.name}"]
+    if mesh.material:
+        lines.append(f"usemtl {mesh.material}")
+    lines += [f"v {x!r} {y!r} {z!r}" for x, y, z in mesh.vertices]
+    lines += [f"vt {u!r} {v!r}" for u, v in mesh.uvs]
+    lines += [f"vn {x!r} {y!r} {z!r}" for x, y, z in mesh.normals]
+    for i, face in enumerate(mesh.faces):
+        tokens = []
+        for j, vertex in enumerate(face):
+            token = str(vertex + 1)
+            uv = mesh.face_uvs[i][j] if i < len(mesh.face_uvs) else None
+            normal = (mesh.face_normals[i][j]
+                      if i < len(mesh.face_normals) else None)
+            if uv is not None or normal is not None:
+                token += "/" + ("" if uv is None else str(uv + 1))
+                if normal is not None:
+                    token += "/" + str(normal + 1)
+            tokens.append(token)
+        lines.append("f " + " ".join(tokens))
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return path
+
+
+_GLTF_COMPONENT = {5120: ("b", 1), 5121: ("B", 1), 5122: ("h", 2),
+                   5123: ("H", 2), 5125: ("I", 4), 5126: ("f", 4)}
+_GLTF_ARITY = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
+
+
+def write_gltf(mesh: Mesh, path) -> Path:
+    """Write a self-contained .gltf (embedded base64 buffer).
+
+    Per-vertex attributes: positions always; normals/uvs when the
+    mesh carries matching per-vertex data (face-indexed OBJ data is
+    expanded so indices stay valid).
+    """
+    triangles = mesh.triangulated_faces()
+    # Expand to per-corner vertices when uv/normal indexing differs
+    # from position indexing, so nothing is silently dropped.
+    expand = bool(mesh.face_uvs or mesh.face_normals)
+    positions, normals, uvs, indices = [], [], [], []
+    if expand:
+        corner = 0
+        # Rebuild triangles with their face_uv/normal corners.
+        tri_faces = []
+        for fi, face in enumerate(mesh.faces):
+            for i in range(1, len(face) - 1):
+                tri_faces.append((fi, (0, i, i + 1)))
+        for fi, corners in tri_faces:
+            for corner_idx in corners:
+                vertex = mesh.faces[fi][corner_idx]
+                positions.append(mesh.vertices[vertex])
+                if fi < len(mesh.face_normals):
+                    normals.append(
+                        mesh.normals[mesh.face_normals[fi][corner_idx]])
+                if fi < len(mesh.face_uvs):
+                    uvs.append(mesh.uvs[mesh.face_uvs[fi][corner_idx]])
+                indices.append(corner)
+                corner += 1
+    else:
+        positions = list(mesh.vertices)
+        if len(mesh.normals) == len(mesh.vertices):
+            normals = list(mesh.normals)
+        if len(mesh.uvs) == len(mesh.vertices):
+            uvs = list(mesh.uvs)
+        indices = [i for tri in triangles for i in tri]
+
+    blob = bytearray()
+    views, accessors = [], []
+
+    def add_accessor(data: bytes, component: int, kind: str,
+                     count: int, min_max=None) -> int:
+        offset = len(blob)
+        blob.extend(data)
+        while len(blob) % 4:
+            blob.append(0)
+        views.append({"buffer": 0, "byteOffset": offset,
+                      "byteLength": len(data)})
+        accessor = {"bufferView": len(views) - 1,
+                    "componentType": component, "count": count,
+                    "type": kind}
+        if min_max:
+            accessor["min"], accessor["max"] = min_max
+        accessors.append(accessor)
+        return len(accessors) - 1
+
+    flat = [c for v in positions for c in v]
+    lo, hi = mesh.bounds()
+    pos_acc = add_accessor(struct.pack(f"<{len(flat)}f", *flat), 5126,
+                           "VEC3", len(positions),
+                           ([float(c) for c in lo], [float(c) for c in hi]))
+    attributes = {"POSITION": pos_acc}
+    if normals and len(normals) == len(positions):
+        flat_n = [c for v in normals for c in v]
+        attributes["NORMAL"] = add_accessor(
+            struct.pack(f"<{len(flat_n)}f", *flat_n), 5126, "VEC3",
+            len(normals))
+    if uvs and len(uvs) == len(positions):
+        flat_uv = [c for v in uvs for c in v]
+        attributes["TEXCOORD_0"] = add_accessor(
+            struct.pack(f"<{len(flat_uv)}f", *flat_uv), 5126, "VEC2",
+            len(uvs))
+    index_acc = add_accessor(
+        struct.pack(f"<{len(indices)}I", *indices), 5125, "SCALAR",
+        len(indices))
+    document = {
+        "asset": {"version": "2.0", "generator": "XSX Studio"},
+        "scene": 0,
+        "scenes": [{"nodes": [0]}],
+        "nodes": [{"mesh": 0, "name": mesh.name}],
+        "meshes": [{"name": mesh.name, "primitives": [{
+            "attributes": attributes, "indices": index_acc, "mode": 4}]}],
+        "buffers": [{
+            "byteLength": len(blob),
+            "uri": "data:application/octet-stream;base64,"
+                   + base64.b64encode(bytes(blob)).decode("ascii")}],
+        "bufferViews": views,
+        "accessors": accessors,
+    }
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(document, indent=2) + "\n", encoding="utf-8")
+    return path
+
+
+def read_gltf(path) -> Mesh:
+    """Read the first mesh primitive of a .gltf (embedded or external
+    buffer).  Sparse accessors and .glb containers are not supported
+    and raise honestly."""
+    path = Path(path)
+    if path.suffix.lower() == ".glb":
+        raise ValueError("binary .glb reading is not supported; "
+                         "use .gltf JSON")
+    document = json.loads(path.read_text(encoding="utf-8"))
+    buffers = []
+    for buffer in document.get("buffers", []):
+        uri = buffer.get("uri", "")
+        if uri.startswith("data:"):
+            buffers.append(base64.b64decode(uri.split(",", 1)[1]))
+        elif uri:
+            buffers.append((path.parent / uri).read_bytes())
+        else:
+            raise ValueError("glTF buffer without uri is unsupported")
+
+    def read_accessor(index: int) -> list:
+        accessor = document["accessors"][index]
+        if "sparse" in accessor:
+            raise ValueError("sparse glTF accessors are not supported")
+        view = document["bufferViews"][accessor["bufferView"]]
+        fmt, size = _GLTF_COMPONENT[accessor["componentType"]]
+        arity = _GLTF_ARITY[accessor["type"]]
+        stride = view.get("byteStride", size * arity)
+        start = view.get("byteOffset", 0) + accessor.get("byteOffset", 0)
+        data = buffers[view.get("buffer", 0)]
+        out = []
+        for i in range(accessor["count"]):
+            offset = start + i * stride
+            values = struct.unpack_from(f"<{arity}{fmt}", data, offset)
+            out.append(values[0] if arity == 1 else tuple(values))
+        return out
+
+    meshes = document.get("meshes") or []
+    if not meshes or not meshes[0].get("primitives"):
+        raise ValueError("glTF contains no mesh primitives")
+    primitive = meshes[0]["primitives"][0]
+    attributes = primitive.get("attributes", {})
+    if "POSITION" not in attributes:
+        raise ValueError("glTF primitive has no POSITION attribute")
+    mesh = Mesh(name=meshes[0].get("name", path.stem))
+    mesh.vertices = [tuple(v) for v in read_accessor(attributes["POSITION"])]
+    if "NORMAL" in attributes:
+        mesh.normals = [tuple(v) for v in read_accessor(attributes["NORMAL"])]
+    if "TEXCOORD_0" in attributes:
+        mesh.uvs = [tuple(v) for v in read_accessor(attributes["TEXCOORD_0"])]
+    if "indices" in primitive:
+        flat = read_accessor(primitive["indices"])
+    else:
+        flat = list(range(len(mesh.vertices)))
+    mesh.faces = [tuple(flat[i:i + 3]) for i in range(0, len(flat) - 2, 3)]
+    # glTF attributes are per-vertex; expose matching face indices.
+    if mesh.uvs:
+        mesh.face_uvs = list(mesh.faces)
+    if mesh.normals:
+        mesh.face_normals = list(mesh.faces)
+    return mesh
+
+
+# ----------------------------------------------------------------------
+# Interchange: SVG
+# ----------------------------------------------------------------------
+
+_SVG_SHAPES = ("rect", "circle", "ellipse", "line", "polyline",
+               "polygon", "path", "text", "image", "g")
+
+
+@dataclass
+class SvgDocument:
+    """Parsed SVG: canvas size plus shape elements as dicts.
+
+    Each element is ``{"tag": "rect", "attrs": {...}, "text": ...}``
+    with attribute values kept as strings, so a read/write round-trip
+    preserves geometry exactly.  Nested ``<g>`` children are kept in
+    ``children``.
+    """
+
+    width: float = 0.0
+    height: float = 0.0
+    view_box: Optional[str] = None
+    elements: list = field(default_factory=list)
+
+
+def _svg_number(value, default=0.0) -> float:
+    if value is None:
+        return default
+    text = str(value).strip()
+    for unit in ("px", "pt", "mm", "cm", "in", "%"):
+        if text.endswith(unit):
+            text = text[:-len(unit)]
+            break
+    try:
+        return float(text)
+    except ValueError:
+        return default
+
+
+def _parse_svg_element(node) -> Optional[dict]:
+    tag = node.tag.rsplit("}", 1)[-1]
+    if tag not in _SVG_SHAPES:
+        return None
+    element = {"tag": tag, "attrs": dict(node.attrib)}
+    if node.text and node.text.strip():
+        element["text"] = node.text.strip()
+    children = [c for c in (_parse_svg_element(child) for child in node)
+                if c is not None]
+    if children:
+        element["children"] = children
+    return element
+
+
+def read_svg(path) -> SvgDocument:
+    tree = ET.parse(path)
+    root = tree.getroot()
+    if root.tag.rsplit("}", 1)[-1] != "svg":
+        raise ValueError(f"not an SVG document: {path}")
+    doc = SvgDocument(
+        width=_svg_number(root.get("width")),
+        height=_svg_number(root.get("height")),
+        view_box=root.get("viewBox"))
+    if (doc.width == 0 or doc.height == 0) and doc.view_box:
+        parts = doc.view_box.replace(",", " ").split()
+        if len(parts) == 4:
+            doc.width = doc.width or float(parts[2])
+            doc.height = doc.height or float(parts[3])
+    doc.elements = [e for e in (_parse_svg_element(child) for child in root)
+                    if e is not None]
+    return doc
+
+
+def write_svg(doc: SvgDocument, path) -> Path:
+    def render(element, indent="  "):
+        attrs = "".join(f' {k}="{v}"' for k, v in element["attrs"].items())
+        children = element.get("children") or []
+        text = element.get("text", "")
+        if not children and not text:
+            return [f"{indent}<{element['tag']}{attrs}/>"]
+        lines = [f"{indent}<{element['tag']}{attrs}>"]
+        if text:
+            lines.append(f"{indent}  {text}")
+        for child in children:
+            lines.extend(render(child, indent + "  "))
+        lines.append(f"{indent}</{element['tag']}>")
+        return lines
+
+    view_box = doc.view_box or f"0 0 {doc.width:g} {doc.height:g}"
+    lines = ['<?xml version="1.0" encoding="UTF-8"?>',
+             f'<svg xmlns="http://www.w3.org/2000/svg" '
+             f'width="{doc.width:g}" height="{doc.height:g}" '
+             f'viewBox="{view_box}">']
+    for element in doc.elements:
+        lines.extend(render(element))
+    lines.append("</svg>")
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return path
+
+
+# ----------------------------------------------------------------------
+# Interchange: WAV
+# ----------------------------------------------------------------------
+
+@dataclass
+class WavData:
+    """Uncompressed PCM WAV: exact frames plus format parameters."""
+
+    sample_rate: int
+    channels: int
+    sample_width: int  # bytes per sample
+    frames: bytes = b""
+
+    @property
+    def frame_count(self) -> int:
+        denom = max(1, self.channels * self.sample_width)
+        return len(self.frames) // denom
+
+    @property
+    def duration_seconds(self) -> float:
+        return self.frame_count / self.sample_rate if self.sample_rate else 0.0
+
+    def samples(self, channel: int = 0) -> list[int]:
+        """Signed integer samples for one channel."""
+        if not 0 <= channel < self.channels:
+            raise IndexError(f"channel out of range: {channel}")
+        fmt = {1: "B", 2: "h", 4: "i"}.get(self.sample_width)
+        if fmt is None:
+            raise ValueError(
+                f"unsupported sample width {self.sample_width} bytes")
+        total = self.frame_count * self.channels
+        values = struct.unpack(f"<{total}{fmt}",
+                               self.frames[:total * self.sample_width])
+        if self.sample_width == 1:  # WAV 8-bit is unsigned
+            values = tuple(v - 128 for v in values)
+        return list(values[channel::self.channels])
+
+    @classmethod
+    def from_samples(cls, samples: Sequence[int], sample_rate: int = 44100,
+                     channels: int = 1, sample_width: int = 2) -> "WavData":
+        fmt = {1: "B", 2: "h", 4: "i"}[sample_width]
+        if sample_width == 1:
+            samples = [max(0, min(255, int(s) + 128)) for s in samples]
+        frames = struct.pack(f"<{len(samples)}{fmt}",
+                             *(int(s) for s in samples))
+        return cls(sample_rate, channels, sample_width, frames)
+
+
+def read_wav(path) -> WavData:
+    with wave.open(str(path), "rb") as handle:
+        if handle.getcomptype() != "NONE":
+            raise ValueError("compressed WAV is not supported")
+        return WavData(sample_rate=handle.getframerate(),
+                       channels=handle.getnchannels(),
+                       sample_width=handle.getsampwidth(),
+                       frames=handle.readframes(handle.getnframes()))
+
+
+def write_wav(wav: WavData, path) -> Path:
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with wave.open(str(path), "wb") as handle:
+        handle.setnchannels(wav.channels)
+        handle.setsampwidth(wav.sample_width)
+        handle.setframerate(wav.sample_rate)
+        handle.writeframes(wav.frames)
+    return path
+
+
+# ----------------------------------------------------------------------
+# Generic conversion + capability detection (honest fallbacks)
+# ----------------------------------------------------------------------
+
+INTERCHANGE_ADAPTERS = {
+    ".obj": {"read": read_obj, "write": write_obj, "kind": "mesh"},
+    ".gltf": {"read": read_gltf, "write": write_gltf, "kind": "mesh"},
+    ".svg": {"read": read_svg, "write": write_svg, "kind": "vector"},
+    ".wav": {"read": read_wav, "write": write_wav, "kind": "audio"},
+}
+
+
+class CapabilityUnavailable(RuntimeError):
+    """A format needs a library/tool that is not installed."""
+
+    def __init__(self, name: str, fallback: str):
+        super().__init__(
+            f"{name} support is unavailable in this environment; "
+            f"fallback: {fallback}")
+        self.capability = name
+        self.fallback = fallback
+
+
+# capability -> (python modules, CLI tools, honest fallback)
+_CAPABILITY_PROBES = {
+    "USD": (("pxr",), ("usdcat", "usdchecker"),
+            "export glTF (.gltf) via write_gltf instead"),
+    "Alembic": (("alembic",), ("abcinfo", "abcecho"),
+                "export an OBJ sequence or glTF instead"),
+    "OTIO": (("opentimelineio",), ("otioconvert",),
+             "export_timeline_json() writes a JSON timeline instead"),
+    "OCIO": (("PyOpenColorIO",), ("ociocheck",),
+             "treat pixels as sRGB and record the assumption"),
+    "EXR": (("OpenEXR", "Imath"), ("exrheader",),
+            "export 16-bit PNG via Pillow instead"),
+}
+
+
+def detect_capabilities() -> dict:
+    """Probe USD/Alembic/OTIO/OCIO/EXR support in this environment.
+
+    Each entry reports ``available`` truthfully, what was found
+    (``via``), and the fallback XSX offers when it is missing.
+    Nothing here claims support that was not detected.
+    """
+    report = {}
+    for name, (modules, tools, fallback) in _CAPABILITY_PROBES.items():
+        found = None
+        for module in modules:
+            try:
+                if importlib.util.find_spec(module) is not None:
+                    found = f"python module {module}"
+                    break
+            except (ImportError, ValueError):
+                continue
+        if found is None:
+            for tool in tools:
+                if shutil.which(tool):
+                    found = f"CLI tool {tool}"
+                    break
+        report[name] = {
+            "available": found is not None,
+            "via": found,
+            "fallback": None if found else fallback,
+            "import_supported": found is not None,
+            "export_supported": found is not None,
+        }
+    return report
+
+
+capability_report = detect_capabilities
+
+
+def require_capability(name: str) -> dict:
+    """Return the capability entry or raise with its fallback."""
+    report = detect_capabilities()
+    key = next((k for k in report if k.lower() == str(name).lower()), None)
+    if key is None:
+        raise ValueError(f"unknown capability {name!r}; "
+                         f"known: {sorted(report)}")
+    entry = report[key]
+    if not entry["available"]:
+        raise CapabilityUnavailable(key, entry["fallback"])
+    return entry
+
+
+def export_timeline_json(clips: Sequence[dict], path,
+                         fps: float = 24.0) -> Path:
+    """OTIO fallback: write a plain JSON timeline.
+
+    ``clips`` are dicts with at least ``name`` and ``duration``
+    (frames); ``start`` defaults to the running cursor.
+    """
+    cursor = 0
+    entries = []
+    for clip in clips:
+        duration = int(clip["duration"])
+        start = int(clip.get("start", cursor))
+        entries.append({"name": clip["name"], "start": start,
+                        "duration": duration,
+                        "source": clip.get("source")})
+        cursor = max(cursor, start + duration)
+    payload = {"format": "xsx-timeline-json", "fps": float(fps),
+               "note": "OTIO fallback; install opentimelineio for .otio",
+               "clips": entries}
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    return path
+
+
+_SUFFIX_CAPABILITY = {".usd": "USD", ".usda": "USD", ".usdc": "USD",
+                      ".abc": "Alembic", ".otio": "OTIO", ".exr": "EXR"}
+
+
+def convert_asset(src, dst) -> Path:
+    """Convert between supported interchange formats.
+
+    Mesh OBJ <-> glTF, SVG -> SVG, WAV -> WAV, and raster images
+    between PNG/JPEG/WebP via Pillow.  USD/Alembic/OTIO/EXR targets
+    or sources raise :class:`CapabilityUnavailable` with the honest
+    fallback when the supporting library is absent.
+    """
+    src, dst = Path(src), Path(dst)
+    if not src.is_file():
+        raise FileNotFoundError(f"source not found: {src}")
+    for suffix in (src.suffix.lower(), dst.suffix.lower()):
+        capability = _SUFFIX_CAPABILITY.get(suffix)
+        if capability:
+            require_capability(capability)
+            raise CapabilityUnavailable(
+                capability,
+                detect_capabilities()[capability]["fallback"]
+                or "detected, but no XSX adapter is implemented yet")
+    src_ext, dst_ext = src.suffix.lower(), dst.suffix.lower()
+    if src_ext in (".obj", ".gltf") and dst_ext in (".obj", ".gltf"):
+        mesh = INTERCHANGE_ADAPTERS[src_ext]["read"](src)
+        return INTERCHANGE_ADAPTERS[dst_ext]["write"](mesh, dst)
+    if src_ext == ".svg" and dst_ext == ".svg":
+        return write_svg(read_svg(src), dst)
+    if src_ext == ".wav" and dst_ext == ".wav":
+        return write_wav(read_wav(src), dst)
+    image_exts = {".png", ".jpg", ".jpeg", ".webp"}
+    if src_ext in image_exts and dst_ext in image_exts:
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        with Image.open(src) as img:
+            converted = img.convert(
+                "RGB" if dst_ext in (".jpg", ".jpeg") else "RGBA")
+            converted.save(dst)
+        return dst
+    raise ValueError(f"unsupported conversion: {src_ext} -> {dst_ext}")

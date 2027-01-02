@@ -340,6 +340,16 @@ class StudioApp(tk.Tk):
         tabs.add(timeline_tab, text="Timeline")
         tabs.add(graph_tab, text="Graph")
         tabs.add(code_tab, text="Code")
+        try:
+            from .v1_panels import DrawFrame, NodeEditorFrame
+            nodes_tab = tk.Frame(tabs, bg=BG)
+            draw_tab = tk.Frame(tabs, bg=BG)
+            tabs.add(nodes_tab, text="Nodes")
+            tabs.add(draw_tab, text="Draw")
+            NodeEditorFrame(nodes_tab).pack(fill="both", expand=True)
+            DrawFrame(draw_tab).pack(fill="both", expand=True)
+        except Exception:
+            pass  # V1 panels optional; core editor still works
         self.timeline = tk.Canvas(timeline_tab, bg="#0d1019", height=170,
                                   highlightthickness=0)
         self.timeline.pack(fill="both", expand=True)

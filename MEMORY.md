@@ -240,6 +240,7 @@ path-escape, frame-time, cleartext-bypass, symlink, redirect-auth,
 manifest-poisoning, keep-alive bugs fixed; 31 new tests, curated CI
 PASS 42 modules; Windows 0.3.0 + APK rebuilt; hardware NOT TESTED.
 
+- V1 (2027-01-02): feat/xsx-v1-production-studio adds node_graph/bitmap_editor/timeline_pro/director_qc/asset_library/audio_workspace/compositing/templates/character_pipeline/sim_vfx + benchmark; hardware NOT TESTED; main untouched.
 ## Production expansion (2027-01-02)
 REPORT §23. 2D cel editor, timeline/audio, Blender IPC commands,
 simulation bake/preview, asset library, render/export hardening,

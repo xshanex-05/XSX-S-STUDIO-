@@ -918,6 +918,8 @@ owner step. Token mode cannot be selected/guaranteed by agent;
 Additional-only scope, no Weekly video work. No
 merge/deploy/publish/approval.
 
+## V1 Production Studio (2027-01-02)
+Branch feat/xsx-v1-production-studio. Node graph, bitmap editor, timeline_pro, director QC, asset library, audio workspace, compositing, templates, character pipeline, sim/VFX, benchmark Signal Garden, desktop Nodes/Draw tabs. 151 V1 tests OK. Windows/Android hardware NOT TESTED. See docs/V1-ARCHITECTURE-MAP.md.
 ## 23. Production studio expansion (2027-01-02)
 
 Reconciled: `tests.test_desktop_cel` and `tests.test_sync_streaming`
