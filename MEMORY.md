@@ -239,3 +239,11 @@ Entry point for reviewers: `REPORT.md`
 path-escape, frame-time, cleartext-bypass, symlink, redirect-auth,
 manifest-poisoning, keep-alive bugs fixed; 31 new tests, curated CI
 PASS 42 modules; Windows 0.3.0 + APK rebuilt; hardware NOT TESTED.
+
+## Production expansion (2027-01-02)
+REPORT §23. 2D cel editor, timeline/audio, Blender IPC commands,
+simulation bake/preview, asset library, render/export hardening,
+clean-install verification, Android landscape/diagnostics/streamed
+import. Curated local CI 48 modules PASS. Windows 0.4.0 package +
+debug APK built/verified; Windows launch, Android device run,
+Blender-side IPC, GUI verdict NOT TESTED. Branch only, no merge.

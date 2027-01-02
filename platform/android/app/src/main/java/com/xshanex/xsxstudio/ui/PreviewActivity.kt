@@ -28,10 +28,15 @@ class PreviewActivity : AppCompatActivity() {
     private var currentBitmap: Bitmap? = null
     private var index = 0
     private var playing = false
+    private var loop = true
+    private var speed = 1.0
     private val handler = Handler(Looper.getMainLooper())
     private val tick = object : Runnable {
         override fun run() {
             if (!playing || frames.isEmpty()) return
+            if (index >= frames.size - 1 && !loop) {
+                setPlaying(false); return
+            }
             show((index + 1) % frames.size)
             handler.postDelayed(this, frameDelayMs())
         }
@@ -48,7 +53,26 @@ class PreviewActivity : AppCompatActivity() {
             intent.getStringExtra(EXTRA_TITLE) ?: "Preview"
         label.text = "Loading frames from workstation…"
 
-        playButton.setOnClickListener { setPlaying(!playing) }
+        playButton.setOnClickListener {
+            // Replay from the start when parked on the last frame
+            // with loop off, instead of appearing stuck.
+            if (!playing && !loop && frames.isNotEmpty() &&
+                index >= frames.size - 1) show(0)
+            setPlaying(!playing)
+        }
+        val loopButton = findViewById<MaterialButton>(R.id.loopButton)
+        loopButton.setOnClickListener {
+            loop = !loop
+            loopButton.text = if (loop) "Loop on" else "Loop off"
+        }
+        val speedButton = findViewById<MaterialButton>(R.id.speedButton)
+        speedButton.setOnClickListener {
+            speed = when (speed) { 1.0 -> 2.0; 2.0 -> 0.5; else -> 1.0 }
+            speedButton.text = when (speed) {
+                2.0 -> "2× speed"; 0.5 -> "0.5× speed"; else -> "1× speed"
+            }
+            if (playing) setPlaying(true) // re-arm tick at new rate
+        }
         findViewById<MaterialButton>(R.id.prevButton).setOnClickListener {
             setPlaying(false); if (frames.isNotEmpty()) show((index - 1 + frames.size) % frames.size)
         }
@@ -81,7 +105,8 @@ class PreviewActivity : AppCompatActivity() {
         value?.takeIf { it.isFinite() && it in 1.0..60.0 } ?: 24.0
 
     private fun frameDelayMs(): Long =
-        (1000.0 / sanitizedFps(fps)).toLong().coerceAtLeast(1L)
+        (1000.0 / (sanitizedFps(fps) * speed)).toLong()
+            .coerceAtLeast(1L)
 
     /** Decode bounds first, then downsample: a full-size render
      * frame (e.g. 3840x2160) decoded raw per tick can OOM the

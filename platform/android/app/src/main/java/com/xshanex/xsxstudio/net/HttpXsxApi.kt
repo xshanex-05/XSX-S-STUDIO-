@@ -214,11 +214,33 @@ class HttpXsxApi(
         return json
     }
 
+    override fun uploadAssetFile(projectId: String, path: String,
+                                 assetId: String?, kind: String,
+                                 file: File, sha256: String): JSONObject {
+        var url = projectPath(projectId) + "/assets/" + encPath(path) +
+            "?kind=" + enc(kind)
+        if (!assetId.isNullOrBlank()) url += "&asset_id=" + enc(assetId)
+        val c = conn(url, "PUT")
+        c.doOutput = true
+        // Large media must not hit the 60s default read timeout
+        // while the server streams + hashes up to 2 GiB.
+        c.readTimeout = 600_000
+        c.setRequestProperty("Content-Type", "application/octet-stream")
+        c.setRequestProperty("X-Sha256", sha256)
+        c.setFixedLengthStreamingMode(file.length())
+        c.outputStream.use { out ->
+            file.inputStream().use { it.copyTo(out, 64 * 1024) }
+        }
+        val (code, json) = readJson(c)
+        if (code !in 200..299) throw errorOf(code, json, "Asset upload")
+        return json
+    }
+
     override fun downloadAsset(projectId: String, path: String,
                                dest: File): String {
         val expected = downloadWithSha(
             projectPath(projectId) + "/assets/" + encPath(path), dest)
-        val actual = sha256Hex(dest.readBytes())
+        val actual = sha256Hex(dest)
         if (expected != null && !actual.equals(expected, ignoreCase = true)) {
             dest.delete()
             throw ApiException(0, "Downloaded asset failed sha256 check")
@@ -296,7 +318,7 @@ class HttpXsxApi(
         val expected = expectedSha256?.takeIf { it.isNotBlank() }
             ?: headerSha
         if (expected != null) {
-            val actual = sha256Hex(dest.readBytes())
+            val actual = sha256Hex(dest)
             if (!actual.equals(expected, ignoreCase = true)) {
                 dest.delete()
                 throw ApiException(0,
@@ -334,5 +356,21 @@ class HttpXsxApi(
         fun sha256Hex(bytes: ByteArray): String =
             MessageDigest.getInstance("SHA-256").digest(bytes)
                 .joinToString("") { "%02x".format(it) }
+
+        /** Streamed digest: large exports/assets are never loaded
+         *  whole into memory just to verify them. */
+        fun sha256Hex(file: File): String {
+            val digest = MessageDigest.getInstance("SHA-256")
+            file.inputStream().use { input ->
+                val buffer = ByteArray(64 * 1024)
+                while (true) {
+                    val read = input.read(buffer)
+                    if (read < 0) break
+                    digest.update(buffer, 0, read)
+                }
+            }
+            return digest.digest()
+                .joinToString("") { "%02x".format(it) }
+        }
     }
 }

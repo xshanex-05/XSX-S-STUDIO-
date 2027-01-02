@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Landscape: header compacts to one row, list keeps the height,
+     bottom navigation stays a full-width 56dp touch strip. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:orientation="vertical" android:layout_width="match_parent"
+    android:layout_height="match_parent" android:background="@color/bg">
+  <LinearLayout android:orientation="horizontal" android:layout_width="match_parent"
+      android:layout_height="wrap_content" android:paddingHorizontal="20dp"
+      android:paddingVertical="10dp" android:gravity="center_vertical">
+    <TextView android:id="@+id/titleText" style="@style/XsxTitle"
+        android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:minHeight="48dp" android:gravity="center_vertical"
+        android:text="@string/projects"/>
+    <TextView android:id="@+id/statusText" style="@style/XsxSub"
+        android:layout_width="0dp" android:layout_weight="1"
+        android:layout_height="wrap_content" android:layout_marginStart="16dp"/>
+  </LinearLayout>
+  <androidx.recyclerview.widget.RecyclerView android:id="@+id/list"
+      android:layout_width="match_parent" android:layout_height="0dp"
+      android:layout_weight="1" android:paddingHorizontal="16dp"
+      android:clipToPadding="false"/>
+  <com.google.android.material.bottomnavigation.BottomNavigationView
+      android:id="@+id/bottomNav" android:layout_width="match_parent"
+      android:layout_height="56dp" android:minHeight="56dp"
+      android:background="@color/surface" app:menu="@menu/bottom_nav"/>
+</LinearLayout>

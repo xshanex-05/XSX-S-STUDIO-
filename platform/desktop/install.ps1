@@ -42,6 +42,18 @@ foreach ($tree in @("xsx", "studio_addon", "animation", "platform\sync", "platfo
     }
 }
 
+# --- path guards, before any side effect (pip install included) ---
+# Data must stay separate from program files so repair/uninstall can
+# preserve projects; neither may contain the package source.
+$destFull = [System.IO.Path]::GetFullPath($Dest).TrimEnd("\")
+$dataFull = [System.IO.Path]::GetFullPath($DataDir).TrimEnd("\")
+foreach ($pair in @(@($destFull, $dataFull), @($dataFull, $destFull),
+                    @($destFull, $root), @($root, $destFull))) {
+    if ($pair[0] -eq $pair[1] -or $pair[0].StartsWith($pair[1] + "\")) {
+        throw "Install, data and package folders must not contain each other (Dest=$Dest, DataDir=$DataDir, package=$root)."
+    }
+}
+
 # --- detect Python 3.10+ ---
 function Resolve-Python {
     param([string]$Explicit)
@@ -83,9 +95,19 @@ if ($LASTEXITCODE -ne 0) {
     throw "Tkinter is missing from $pythonExe. Reinstall Python with the 'Tcl/Tk and IDLE' component enabled."
 }
 
-# --- Pillow (PNG render/export) ---
-& $pythonExe -c "import PIL" 2>$null
-if ($LASTEXITCODE -ne 0) {
+# --- Pillow (PNG render/export): tested range, not just present ---
+$pillowVersion = (& $pythonExe -c "import PIL; print(PIL.__version__)" 2>$null | Select-Object -Last 1)
+$pillowOk = $false
+if ($pillowVersion) {
+    try {
+        $v = [version]$pillowVersion.Trim()
+        $pillowOk = ($v -ge [version]"10.1") -and ($v -lt [version]"11.0")
+        if (-not $pillowOk) {
+            Write-Warning "Pillow $pillowVersion is outside the tested range Pillow>=10.1,<11; render output is unverified on this version."
+        }
+    } catch { $pillowOk = $false }
+}
+if (-not $pillowVersion) {
     if ($SkipDeps) {
         Write-Warning "Pillow missing and -SkipDeps given: PNG render/export will fail until you run: `"$pythonExe`" -m pip install --user `"Pillow>=10.1,<11`""
     } else {
@@ -113,6 +135,28 @@ if ($blender -and (Test-Path $blender)) {
     Write-Host "Blender: $blender"
 } else {
     Write-Warning "Blender not found (optional 3D backend). Install Blender 5.2 or set XSX_BLENDER; the 2D editor works without it."
+}
+
+# --- ffmpeg + ffprobe (MP4 export + validation): detect only ---
+$ffmpeg = $env:XSX_FFMPEG
+if (-not $ffmpeg) {
+    $cmd = Get-Command ffmpeg -ErrorAction SilentlyContinue
+    if ($cmd) { $ffmpeg = $cmd.Source }
+}
+$ffprobe = $null
+if ($ffmpeg) {
+    $sibling = Join-Path (Split-Path $ffmpeg) "ffprobe.exe"
+    if (Test-Path $sibling) { $ffprobe = $sibling }
+}
+if (-not $ffprobe) {
+    $cmd = Get-Command ffprobe -ErrorAction SilentlyContinue
+    if ($cmd) { $ffprobe = $cmd.Source }
+}
+if ($ffmpeg -and $ffprobe) {
+    Write-Host "ffmpeg: $ffmpeg"
+    Write-Host "ffprobe: $ffprobe"
+} else {
+    Write-Warning "ffmpeg/ffprobe not found: MP4 export and export validation will fail until ffmpeg is installed and on PATH (or XSX_FFMPEG is set). The editor and PNG sequence render work without it."
 }
 
 # --- copy + verify via the stdlib-only installer core ---

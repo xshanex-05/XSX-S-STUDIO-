@@ -29,9 +29,14 @@ from .project import Asset, Project, preview, render
 from .render import (ExportSpec, FrameRange, JobPlan, ProbeResult,
                      RenderQueue, RenderSpec, ffmpeg_command,
                      ffmpeg_mux_command, ffprobe_command, parse_ffprobe)
-from .simulation import (bake_status, build_bake_manifest,
+from .asset_library import AssetLibrary, AssetRecord
+from .simulation import (bake_entry, bake_status, build_bake_manifest,
+                         build_preview, cache_status,
                          diff_bake_manifests, load_bake_manifest,
-                         record_bake, validate_physics_parameters,
+                         rebake_entry, record_bake, run_preview,
+                         simulation_capabilities,
+                         validate_physics_parameters,
+                         validate_simulation_settings,
                          validate_vfx_parameters, write_bake_manifest)
 from .rig import (Bone, Character, FacialChannel, FingerSpec,
                   FootControl, HandControl, IKChain, JointLimit, Rig,

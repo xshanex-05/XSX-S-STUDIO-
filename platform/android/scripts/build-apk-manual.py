@@ -38,9 +38,18 @@ Environment:
   KOTLIN_COMPILER_JAR               kotlin-compiler-embeddable jar to use
                                     instead of downloading 2.0.20
   XSX_MANUAL_JVM_XMX                heap cap per JVM step (default 384m)
+  XSX_DEBUG_KEYSTORE                debug keystore to reuse (byte-
+                                    comparable rebuilds); generated
+                                    under .manual-cache if unset
+
+Downloads are HTTPS-only and verified against the repositories'
+published .sha1 checksums; a .sha256 sidecar is written beside the
+APK. Gradle (gradlew assembleDebug) remains the normal-machine path.
 """
 
 import argparse
+import atexit
+import hashlib
 import json
 import os
 import re
@@ -87,11 +96,17 @@ def run(cmd, env_extra=None, check=True):
 
 
 def curl(url, dest):
-    """Download url to dest with curl. Returns True on HTTP success."""
+    """Download url to dest with curl. Returns True on HTTP success.
+
+    HTTPS only, including redirects: dependency artifacts must never
+    arrive over a downgraded connection."""
+    if not url.startswith("https://"):
+        return False
     dest.parent.mkdir(parents=True, exist_ok=True)
     tmp = dest.with_suffix(dest.suffix + ".part")
     rc = subprocess.run(
-        ["curl", "-fsSL", "--retry", "2", "--max-time", "300",
+        ["curl", "-fsSL", "--proto", "=https", "--proto-redir",
+         "=https", "--tlsv1.2", "--retry", "2", "--max-time", "300",
          "-o", str(tmp), url],
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
     ).returncode
@@ -102,16 +117,128 @@ def curl(url, dest):
     return True
 
 
+def _sha1_of(path):
+    digest = hashlib.sha1()
+    with open(path, "rb") as handle:
+        for chunk in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def verify_artifact_sha1(group, artifact, version, filename, dest):
+    """Check dest against the repository's published .sha1.
+
+    A mismatch is fatal (corrupt or tampered artifact).  A missing
+    checksum file only warns: some Google Maven artifacts publish
+    none, and refusing those would break the build for no gain."""
+    checksum = dest.with_suffix(dest.suffix + ".sha1")
+    if not checksum.exists():
+        rel = artifact_path(group, artifact, version, filename)
+        for repo in REPOS:
+            if curl(f"{repo}/{rel}.sha1", checksum):
+                break
+    if not checksum.exists():
+        log(f"WARN no published sha1 for {filename}; skipping check")
+        return
+    expected = checksum.read_text().split()[0].strip().lower()
+    actual = _sha1_of(dest)
+    if actual != expected:
+        raise SystemExit(
+            f"sha1 mismatch for {group}:{artifact}:{version} "
+            f"{filename}: expected {expected}, got {actual}. "
+            "Delete .manual-cache and rebuild; do not use this "
+            "artifact.")
+
+
+# Fixed zip timestamp for entries this script adds to the APK, so
+# rebuilding the same inputs yields the same entry bytes/metadata
+# instead of embedding the wall clock. (The debug signature still
+# differs unless XSX_DEBUG_KEYSTORE points at a reused keystore.)
+FIXED_ZIP_DATE = (2024, 1, 1, 0, 0, 0)
+
+
+def deterministic_zip_info(arcname):
+    info = zipfile.ZipInfo(arcname, date_time=FIXED_ZIP_DATE)
+    info.compress_type = zipfile.ZIP_DEFLATED
+    info.create_system = 3
+    info.external_attr = 0o644 << 16
+    return info
+
+
+_SECRET_ENTRY_SUFFIXES = (".keystore", ".jks", ".pem", ".key",
+                          ".p12", ".pfx")
+
+
+def acquire_build_lock():
+    """Exclusive lock for the shared .manual-cache work directory.
+
+    Two concurrent manual builds corrupt each other's work/ tree
+    (observed: FileExistsError on work/dex, and worse, silently
+    mixed classes).  Fail fast with the holder's pid instead; a
+    lock left by a dead process is reclaimed."""
+    CACHE.mkdir(parents=True, exist_ok=True)
+    lock = CACHE / ".build-lock"
+    for _attempt in range(2):
+        try:
+            fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        except FileExistsError:
+            try:
+                holder = int(lock.read_text().strip())
+                os.kill(holder, 0)
+            except (ValueError, OSError):
+                lock.unlink(missing_ok=True)  # stale lock
+                continue
+            raise SystemExit(
+                f"another manual APK build is already running "
+                f"(pid {holder}, lock {lock}); wait for it or "
+                "remove the lock if that process is gone")
+        with os.fdopen(fd, "w") as handle:
+            handle.write(str(os.getpid()))
+        return lock
+    raise SystemExit(f"could not acquire build lock {lock}")
+
+
+def release_build_lock(lock):
+    try:
+        if lock and lock.read_text().strip() == str(os.getpid()):
+            lock.unlink(missing_ok=True)
+    except OSError:
+        pass
+
+
+def secret_entries(names):
+    """APK entries that look like credential material."""
+    out = []
+    for name in names:
+        base = Path(name).name.lower()
+        if base.startswith(".env") or base == "local.properties" \
+                or base.startswith("credentials") \
+                or base.endswith(_SECRET_ENTRY_SUFFIXES):
+            out.append(name)
+    return out
+
+
 def artifact_path(group, artifact, version, filename):
     return f"{group.replace('.', '/')}/{artifact}/{version}/{filename}"
 
 
 def fetch_artifact_file(group, artifact, version, filename, dest):
     if dest.exists() and dest.stat().st_size > 0:
-        return True
+        # A truncated/corrupt cached jar/aar must be re-fetched, not
+        # trusted forever and then fail obscurely at dex time.
+        if dest.suffix in (".jar", ".aar") and \
+                not zipfile.is_zipfile(dest):
+            log(f"WARN cached {dest.name} is not a valid zip; "
+                "re-downloading")
+            dest.unlink()
+        else:
+            return True
     rel = artifact_path(group, artifact, version, filename)
     for repo in REPOS:
         if curl(f"{repo}/{rel}", dest):
+            if dest.suffix in (".jar", ".aar", ".pom", ".module"):
+                verify_artifact_sha1(group, artifact, version,
+                                     filename, dest)
             return True
     return False
 
@@ -461,7 +588,10 @@ def find_sdk():
     if props.exists():
         for line in props.read_text().splitlines():
             if line.startswith("sdk.dir="):
-                return Path(line.split("=", 1)[1].strip())
+                # Java properties escaping: C\:\\Users\\... on Windows.
+                value = line.split("=", 1)[1].strip()
+                return Path(value.replace("\\:", ":")
+                            .replace("\\\\", "\\"))
     for cand in (Path.home() / "Android" / "Sdk",
                  Path.home() / "workspace/.tools/android-toolchain/sdk"):
         if cand.exists():
@@ -702,6 +832,7 @@ def main():
     if args.clean and CACHE.exists():
         shutil.rmtree(CACHE)
     CACHE.mkdir(parents=True, exist_ok=True)
+    atexit.register(release_build_lock, acquire_build_lock())
 
     log("resolving dependency graph via curl (Google Maven + Central)...")
     graph, order = resolve_graph()
@@ -713,18 +844,23 @@ def main():
 
     sdk = find_sdk()
     java_home = find_java_home()
+    if not (sdk / "build-tools").is_dir():
+        raise SystemExit(
+            f"no build-tools under {sdk}; install Android SDK "
+            "build-tools 34 via SDK Manager or set ANDROID_SDK_ROOT")
     build_tools = sorted((sdk / "build-tools").glob("*"))[-1]
     android_jar = sdk / f"platforms/android-{TARGET_SDK}/android.jar"
-    aapt2 = build_tools / "aapt2"
-    aapt = build_tools / "aapt"
-    zipalign = build_tools / "zipalign"
+    exe = ".exe" if os.name == "nt" else ""
+    aapt2 = build_tools / f"aapt2{exe}"
+    aapt = build_tools / f"aapt{exe}"
+    zipalign = build_tools / f"zipalign{exe}"
     for tool in (aapt2, android_jar):
         if not tool.exists():
             raise SystemExit(f"missing {tool}")
     xmx = os.environ.get("XSX_MANUAL_JVM_XMX", "384m")
-    java = java_home / "bin/java"
-    javac = java_home / "bin/javac"
-    keytool = java_home / "bin/keytool"
+    java = java_home / f"bin/java{exe}"
+    javac = java_home / f"bin/javac{exe}"
+    keytool = java_home / f"bin/keytool{exe}"
     log(f"SDK={sdk} build-tools={build_tools.name} JAVA_HOME={java_home} "
         f"jvm heap cap={xmx}")
 
@@ -771,7 +907,7 @@ def main():
 
     kotlin_sources = sorted(
         str(p) for p in (ANDROID_DIR / "app/src/main/java").rglob("*.kt"))
-    classpath = ":".join([str(android_jar), str(classes)] +
+    classpath = os.pathsep.join([str(android_jar), str(classes)] +
                          [str(j) for j in jars])
     log(f"compiling {len(kotlin_sources)} Kotlin sources")
     # The embeddable compiler also needs its own runtime deps
@@ -795,7 +931,7 @@ def main():
                               "kotlinx-coroutines-core-jvm-",
                               "annotations-"))]
     run([java, f"-Xmx{xmx}", "-XX:+UseSerialGC",
-         "-cp", ":".join(compiler_cp),
+         "-cp", os.pathsep.join(compiler_cp),
          "org.jetbrains.kotlin.cli.jvm.K2JVMCompiler",
          "-no-stdlib", "-no-reflect",
          "-jvm-target", "17",
@@ -803,7 +939,7 @@ def main():
          "-d", classes] + kotlin_sources)
 
     app_jar = work / "app-classes.jar"
-    run([java_home / "bin/jar", "cf", app_jar, "-C", classes, "."])
+    run([java_home / f"bin/jar{exe}", "cf", app_jar, "-C", classes, "."])
 
     dex_dir = work / "dex"
     dex_dir.mkdir()
@@ -833,18 +969,35 @@ def main():
                         not name.endswith("/"):
                     services.setdefault(name, set()).update(
                         zf.read(name).decode("utf-8", "ignore").split())
-    with zipfile.ZipFile(assembled, "a", zipfile.ZIP_DEFLATED) as zf:
+    with zipfile.ZipFile(assembled, "a", zipfile.ZIP_DEFLATED,
+                         compresslevel=9) as zf:
+        # Deterministic entry metadata (fixed date/permissions):
+        # ZipFile.write would embed each file's mtime.
         for dex in sorted(dex_dir.glob("*.dex")):
-            zf.write(dex, dex.name)
+            zf.writestr(deterministic_zip_info(dex.name),
+                        dex.read_bytes())
         for arcname, src in sorted(extras.items()):
-            zf.write(src, arcname)
+            zf.writestr(deterministic_zip_info(arcname),
+                        src.read_bytes())
         for arcname, providers in sorted(services.items()):
-            zf.writestr(arcname, "\n".join(sorted(providers)) + "\n")
+            zf.writestr(deterministic_zip_info(arcname),
+                        "\n".join(sorted(providers)) + "\n")
+    with zipfile.ZipFile(assembled) as zf:
+        leaked = secret_entries(zf.namelist())
+    if leaked:
+        raise SystemExit(
+            f"refusing to sign APK containing credential-looking "
+            f"entries: {leaked}")
 
     aligned = work / "aligned.apk"
     run([zipalign, "-f", "-p", "4", assembled, aligned])
 
-    keystore = CACHE / "debug.keystore"
+    # Reusing one debug keystore (XSX_DEBUG_KEYSTORE) makes rebuilds
+    # byte-comparable; a fresh keystore changes the signature every
+    # clean build. This is the standard Android *debug* key
+    # (password "android"), never a release credential.
+    keystore = Path(os.environ.get("XSX_DEBUG_KEYSTORE")
+                    or CACHE / "debug.keystore")
     if not keystore.exists():
         run([keytool, "-genkeypair", "-keystore", keystore,
              "-storepass", "android", "-keypass", "android",
@@ -868,7 +1021,12 @@ def main():
     if badging.returncode != 0 or APP_ID not in badging.stdout:
         raise SystemExit("aapt dump badging verification failed")
     size = args.output.stat().st_size
+    digest = hashlib.sha256(args.output.read_bytes()).hexdigest()
+    sidecar = args.output.with_name(args.output.name + ".sha256")
+    sidecar.write_text(f"{digest}  {args.output.name}\n",
+                       encoding="utf-8")
     log(f"APK built: {args.output} ({size} bytes)")
+    log(f"sha256: {digest} (sidecar {sidecar})")
 
 
 if __name__ == "__main__":

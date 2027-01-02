@@ -7,6 +7,22 @@
         <item name="android:windowBackground">@color/bg</item>
         <item name="android:statusBarColor">@color/bg</item>
         <item name="android:navigationBarColor">@color/bg</item>
+        <!-- Every touch target at least 48dp, including dialog
+             inputs/buttons and alert list rows created in code. -->
+        <item name="android:editTextStyle">@style/XsxEditText</item>
+        <item name="android:buttonStyle">@style/XsxButton</item>
+        <item name="android:listPreferredItemHeight">56dp</item>
+        <item name="android:listPreferredItemHeightSmall">56dp</item>
+    </style>
+    <style name="XsxEditText" parent="@android:style/Widget.EditText">
+        <item name="android:minHeight">48dp</item>
+        <item name="android:minWidth">48dp</item>
+        <item name="android:textColor">@color/text</item>
+        <item name="android:textColorHint">@color/muted</item>
+    </style>
+    <style name="XsxButton" parent="@android:style/Widget.Button">
+        <item name="android:minHeight">48dp</item>
+        <item name="android:minWidth">48dp</item>
     </style>
     <style name="XsxTitle"><item name="android:textSize">26sp</item><item name="android:textStyle">bold</item><item name="android:textColor">@color/text</item></style>
     <style name="XsxSub"><item name="android:textSize">14sp</item><item name="android:textColor">@color/muted</item></style>

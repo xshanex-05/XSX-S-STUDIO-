@@ -35,5 +35,6 @@
         <activity android:name=".ui.TimelineActivity" android:exported="false" />
         <activity android:name=".ui.StoryboardActivity" android:exported="false" />
         <activity android:name=".ui.LimitsActivity" android:exported="false" />
+        <activity android:name=".ui.DiagnosticsActivity" android:exported="false" />
     </application>
 </manifest>

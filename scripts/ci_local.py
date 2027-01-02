@@ -86,6 +86,10 @@ CURATED_TESTS = [
     "tests.test_xsx_hardening_sync",
     "tests.test_desktop_cel",
     "tests.test_sync_streaming",
+    "tests.test_production_2d",
+    "tests.test_production_3d_sim_assets",
+    "tests.test_production_render_install",
+    "tests.test_production_android",
 ]
 
 NODE_SCRIPT = "part1/code/script.js"

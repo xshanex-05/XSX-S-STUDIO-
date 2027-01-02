@@ -78,6 +78,13 @@ interface XsxApi {
     fun assets(projectId: String): List<JSONObject>
     fun uploadAsset(projectId: String, path: String, assetId: String?,
                     kind: String, bytes: ByteArray): JSONObject
+    /** Streamed variant for media import: [file] is uploaded in
+     *  chunks with fixed-length streaming, never loaded whole into
+     *  memory. [sha256] must be the hex digest of [file] (the
+     *  server rejects a mismatch with 422 and stores nothing). */
+    fun uploadAssetFile(projectId: String, path: String,
+                        assetId: String?, kind: String,
+                        file: File, sha256: String): JSONObject
     fun downloadAsset(projectId: String, path: String, dest: File): String
     fun startRender(projectId: String, kind: String,
                     frameStart: Int, frameEnd: Int): RenderJob

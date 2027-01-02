@@ -24,13 +24,17 @@ frames into the entry cache directory and records the marker, so
 ``bake_status`` reports ``fresh`` because a simulation ran here,
 not because a backend claimed it did.
 
+Also here: ``FluidParticles`` (SPH-lite water) and
+``SmokeParticles`` (buoyant particle smoke), both preview grade.
 Honest limits (capability matrix stays Partial): collision shapes
-are spheres and planes only, there is no angular dynamics, no
-mesh/convex collision, no self-collision, no fluid/smoke/fire
-solver, and cloth/hair are constraint chains, not a full
-finite-element / strand solver.  Blender remains the high-end
-backend; this is the portable preview/bake solver every platform
-(Windows, Android companion, CI) can run identically.
+are spheres/planes/boxes only, no mesh/convex collision, no
+self-collision, no fire/combustion solver at all, water has no
+surface reconstruction and smoke is not volumetric, and cloth/hair
+are constraint chains, not a full finite-element / strand solver.
+Blender remains the high-end backend; this is the portable
+preview/bake solver every platform (Windows, Android companion,
+CI) can run identically.  ``xsx.simulation.simulation_capabilities``
+is the per-kind table UIs should show.
 """
 from __future__ import annotations
 
@@ -252,7 +256,8 @@ class RigidWorld:
     def __init__(self, bodies: list[RigidBody],
                  colliders: Optional[list[Collider]] = None,
                  gravity: Vec3 = (0.0, 0.0, -9.81),
-                 substeps: int = 4, sleep_speed: float = 0.05) -> None:
+                 substeps: int = 4, sleep_speed: float = 0.05,
+                 wind: Vec3 = (0.0, 0.0, 0.0)) -> None:
         ids = [b.id for b in bodies]
         if len(set(ids)) != len(ids):
             raise ValidationError("duplicate rigid body ids")
@@ -262,6 +267,9 @@ class RigidWorld:
         self.bodies = list(bodies)
         self.colliders = list(colliders or [])
         self.gravity = vec3(gravity, "gravity")
+        # Wind is a uniform acceleration (m/s^2) on dynamic bodies,
+        # matching cloth/hair wind semantics in this module.
+        self.wind = vec3(wind, "wind")
         self.substeps = substeps
         self.sleep_speed = non_negative(sleep_speed, "sleep_speed")
         self.time = 0.0
@@ -283,6 +291,9 @@ class RigidWorld:
                 if body.use_gravity:
                     velocity = _add(velocity,
                                     _scale(self.gravity, step_dt))
+                if self.wind != (0.0, 0.0, 0.0):
+                    velocity = _add(velocity,
+                                    _scale(self.wind, step_dt))
                 damp = max(0.0, 1.0 - body.linear_damping * step_dt)
                 body.velocity = _scale(velocity, damp)
                 body.position = _add(body.position,
@@ -1032,7 +1043,9 @@ def execute_bake(manifest: dict[str, Any], entry_id: str,
 
 __all__ = [
     "BAKE_FORMAT", "BAKE_VERSION", "FRAMES_FILE",
-    "PlaneCollider", "SphereCollider", "RigidBody", "RigidWorld",
+    "PlaneCollider", "SphereCollider", "BoxCollider",
+    "RigidBody", "RigidWorld",
     "ClothGrid", "HairStrand", "HairSystem", "ParticleEmitter",
+    "FluidParticles", "SmokeParticles",
     "run_bake", "write_bake_file", "load_bake_file", "execute_bake",
 ]

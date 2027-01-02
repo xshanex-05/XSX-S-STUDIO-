@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Landscape pairing: explanation left, form right, scrollable.
+     Same IDs as layout/activity_connect.xml. -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@color/bg" android:fillViewport="true">
+  <LinearLayout android:orientation="horizontal" android:layout_width="match_parent"
+      android:layout_height="wrap_content" android:padding="24dp">
+    <LinearLayout android:orientation="vertical" android:layout_width="0dp"
+        android:layout_weight="1" android:layout_height="wrap_content">
+      <TextView style="@style/XsxSection" android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:text="XSX STUDIO · ANDROID COMPANION"/>
+      <TextView style="@style/XsxTitle" android:layout_width="match_parent"
+          android:layout_height="wrap_content" android:layout_marginTop="10dp"
+          android:text="@string/connect_title"/>
+      <TextView style="@style/XsxSub" android:layout_width="match_parent"
+          android:layout_height="wrap_content" android:layout_marginTop="8dp"
+          android:text="Your Windows workstation does the heavy rendering. This phone reviews, tweaks timing, imports media and starts renders."/>
+      <TextView style="@style/XsxSub" android:layout_width="match_parent"
+          android:layout_height="wrap_content" android:layout_marginTop="16dp"
+          android:text="HTTPS by default. Cleartext http works only on your own LAN after an explicit warning opt-in, and never to a public host. Token is encrypted with an Android Keystore key, expires, can be revoked, and is never backed up."/>
+      <com.google.android.material.button.MaterialButton android:id="@+id/limitsButton"
+          style="@style/Widget.MaterialComponents.Button.TextButton"
+          android:layout_width="match_parent" android:layout_height="52dp"
+          android:minWidth="48dp" android:layout_marginTop="8dp"
+          android:text="@string/limits"/>
+    </LinearLayout>
+    <LinearLayout android:orientation="vertical" android:layout_width="0dp"
+        android:layout_weight="1" android:layout_height="wrap_content"
+        android:layout_marginStart="32dp">
+      <com.google.android.material.textfield.TextInputLayout
+          android:id="@+id/serverLayout" android:layout_width="match_parent"
+          android:layout_height="wrap_content" android:hint="@string/server_hint">
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/serverInput" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:inputType="textUri"
+            android:autofillHints="url" android:minHeight="56dp"/>
+      </com.google.android.material.textfield.TextInputLayout>
+      <com.google.android.material.textfield.TextInputLayout
+          android:layout_width="match_parent" android:layout_height="wrap_content"
+          android:layout_marginTop="12dp" android:hint="@string/pairing_hint">
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/codeInput" android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:inputType="textCapCharacters" android:minHeight="56dp"/>
+      </com.google.android.material.textfield.TextInputLayout>
+      <com.google.android.material.textfield.TextInputLayout
+          android:layout_width="match_parent" android:layout_height="wrap_content"
+          android:layout_marginTop="12dp" android:hint="@string/device_hint">
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/deviceInput" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:minHeight="56dp"/>
+      </com.google.android.material.textfield.TextInputLayout>
+      <com.google.android.material.button.MaterialButton android:id="@+id/pairButton"
+          android:layout_width="match_parent" android:layout_height="56dp"
+          android:minWidth="48dp" android:layout_marginTop="20dp"
+          android:text="@string/pair" android:textSize="16sp"/>
+      <TextView android:id="@+id/statusText" style="@style/XsxSub"
+          android:layout_width="match_parent" android:layout_height="wrap_content"
+          android:layout_marginTop="14dp"/>
+      <com.google.android.material.textfield.TextInputLayout
+          android:layout_width="match_parent" android:layout_height="wrap_content"
+          android:layout_marginTop="24dp" android:hint="@string/token_hint">
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/tokenInput" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:inputType="textPassword"
+            android:minHeight="56dp" android:importantForAutofill="no"/>
+      </com.google.android.material.textfield.TextInputLayout>
+      <com.google.android.material.button.MaterialButton android:id="@+id/tokenButton"
+          style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+          android:layout_width="match_parent" android:layout_height="52dp"
+          android:minWidth="48dp" android:layout_marginTop="10dp"
+          android:text="@string/use_token"/>
+    </LinearLayout>
+  </LinearLayout>
+</ScrollView>

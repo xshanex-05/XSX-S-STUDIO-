@@ -23,9 +23,14 @@ Security model -- there is no unauthenticated socket:
   per-user temp directory.  It is never stored in a .blend, a project
   manifest, or an environment variable by this module.
 * Commands are a fixed allowlist (``COMMANDS``) with per-command
-  parameter validation.  There is deliberately no eval/exec/operator
-  passthrough: a stolen token can drive the studio workflow, not run
-  arbitrary Python in Blender.
+  parameter validation; unknown commands and smuggled parameter keys
+  are rejected before any handler runs.  One command, ``code.execute``,
+  runs user Python on the live scene (the studio code runner) -- it
+  exists because the desktop is the user's own tool, it is reachable
+  only after HMAC authentication, and it additionally requires an
+  explicit ``confirm=true`` and a size-capped source.  Treat the
+  session token accordingly: whoever holds it controls Blender,
+  which is why it never leaves the owner-only session file.
 * Frames are length-prefixed JSON with a hard size cap, and every
   socket operation has a timeout, so a stalled peer cannot wedge the
   server or the client.
@@ -73,7 +78,87 @@ COMMANDS = frozenset({
     "render.cancel",
     "recovery.status",
     "recovery.restore",
+    # scene objects: inspect / add / transform / organize
+    "object.list",
+    "object.inspect",
+    "object.add",
+    "object.transform",
+    "object.organize",
+    "object.delete",
+    # character + rig workflow
+    "character.create",
+    "rig.create",
+    "rig.ik_fk",
+    "rig.attach_prop",
+    "shapekey.list",
+    "shapekey.add",
+    "shapekey.set",
+    # camera / shots / look
+    "camera.create",
+    "shot.list",
+    "shot.create",
+    "shot.activate",
+    "material.apply",
+    "lighting.apply",
+    "light.add",
+    # timeline + code + simulation + assets
+    "timeline.get",
+    "timeline.set",
+    "code.execute",
+    "simulation.apply",
+    "simulation.bake",
+    "asset.import",
 })
+
+# Enum vocabularies shared by validation (desktop) and the add-on
+# handlers; keep in sync with studio_addon/xsx_studio modules.
+OBJECT_KINDS = ("CUBE", "SPHERE", "CYLINDER", "CONE", "TORUS", "PLANE",
+                "EMPTY", "CAMERA", "LIGHT")
+RIG_KINDS = ("HUMANOID", "QUADRUPED", "BIRD", "MECHANICAL", "CUSTOM")
+MATERIAL_PRESETS = ("REALISTIC_PBR", "SKIN", "ANIME_TOON", "FLAT_MOTION",
+                    "PRODUCT_GLOSS", "SCIFI_EMISSIVE", "CLAY", "FELT",
+                    "METAL", "GLASS", "WOOD", "FOLIAGE")
+LIGHTING_PRESETS = ("THREE_POINT", "PRODUCT_STUDIO", "DAYLIGHT",
+                    "NIGHT_NEON", "FLAT_MOTION", "DRAMATIC")
+LIGHT_KINDS = ("AREA", "POINT", "SUN", "SPOT")
+SIM_KINDS = ("rigid", "cloth", "hair", "particles", "wind",
+             "collision", "soft")
+# simulation.apply settings allowlist per kind (operator property
+# names in studio_addon/xsx_studio/simulation_ops.py; wind is a
+# force-field empty created by the handler).
+SIM_SETTING_KEYS = {
+    "rigid": frozenset({
+        "body_type", "mass", "friction", "restitution",
+        "collision_shape", "linear_damping", "angular_damping",
+        "collision_margin", "kinematic", "start_deactivated"}),
+    "cloth": frozenset({
+        "quality", "mass", "tension_stiffness", "compression_stiffness",
+        "shear_stiffness", "bending_stiffness", "air_damping",
+        "pin_group", "self_collision", "collision_quality"}),
+    "hair": frozenset({
+        "count", "length", "segments", "children", "child_length",
+        "clump", "roughness", "dynamics", "seed"}),
+    "particles": frozenset({
+        "count", "lifetime", "velocity", "velocity_random", "size",
+        "gravity_factor", "damping", "drag", "brownian",
+        "frame_start", "frame_end", "seed"}),
+    "collision": frozenset({
+        "thickness_outer", "thickness_inner", "cloth_friction",
+        "damping", "use_particle_kill"}),
+    "soft": frozenset({
+        "mass", "goal_stiffness", "pull", "push", "bend", "damping",
+        "speed", "self_collision", "pin_group"}),
+    "wind": frozenset({"strength", "noise", "flow", "seed",
+                       "direction", "location"}),
+}
+ASSET_IMPORT_EXTENSIONS = (
+    ".obj", ".fbx", ".gltf", ".glb", ".blend",          # model
+    ".png", ".jpg", ".jpeg", ".webp", ".exr", ".tif", ".tiff",  # image
+    ".wav", ".mp3", ".ogg", ".flac", ".m4a",            # audio
+    ".mp4", ".mov", ".mkv", ".webm",                    # video
+    ".ttf", ".otf",                                     # font
+)
+MAX_CODE_BYTES = 65536
 
 # Keys sync.apply_state may touch.  Everything else is rejected, so a
 # sync payload can never smuggle code, paths or operator calls.
@@ -233,6 +318,87 @@ def _require_names(params, key):
     return value
 
 
+def _require_float(params, key, lo=None, hi=None, default=None):
+    value = params.get(key)
+    if value is None:
+        return default
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise IPCValidationError("%s must be a number" % key)
+    value = float(value)
+    if value != value or value in (float("inf"), float("-inf")):
+        raise IPCValidationError("%s must be finite" % key)
+    if lo is not None and value < lo:
+        raise IPCValidationError("%s must be >= %s" % (key, lo))
+    if hi is not None and value > hi:
+        raise IPCValidationError("%s must be <= %s" % (key, hi))
+    return value
+
+
+def _require_vec(params, key, size=3, lo=None, hi=None):
+    value = params.get(key)
+    if value is None:
+        return None
+    if (not isinstance(value, (list, tuple)) or len(value) != size
+            or any(isinstance(v, bool)
+                   or not isinstance(v, (int, float)) for v in value)):
+        raise IPCValidationError(
+            "%s must be %d numbers" % (key, size))
+    out = [float(v) for v in value]
+    if any(v != v or v in (float("inf"), float("-inf")) for v in out):
+        raise IPCValidationError("%s must be finite" % key)
+    if lo is not None and any(v < lo for v in out):
+        raise IPCValidationError("%s components must be >= %s" % (key, lo))
+    if hi is not None and any(v > hi for v in out):
+        raise IPCValidationError("%s components must be <= %s" % (key, hi))
+    return out
+
+
+def _require_enum(params, key, allowed, default=None, required=False):
+    value = params.get(key)
+    if value is None:
+        if required:
+            raise IPCValidationError("%s is required" % key)
+        return default
+    if value not in allowed:
+        raise IPCValidationError(
+            "%s must be one of %s" % (key, ", ".join(allowed)))
+    return value
+
+
+def _require_settings(params, allowed_keys):
+    """Flat simulation settings: known keys only, scalar/vec values."""
+    value = params.get("settings")
+    if value is None:
+        return {}
+    if not isinstance(value, dict) or len(value) > 32:
+        raise IPCValidationError("settings must be an object")
+    unknown = sorted(set(value) - set(allowed_keys))
+    if unknown:
+        raise IPCValidationError(
+            "unknown simulation setting(s): %s" % ", ".join(unknown))
+    clean = {}
+    for key, item in value.items():
+        if isinstance(item, bool) or isinstance(item, str):
+            if isinstance(item, str) and len(item) > 256:
+                raise IPCValidationError("setting %s is too long" % key)
+            clean[key] = item
+        elif isinstance(item, (int, float)):
+            clean[key] = _require_float({"v": item}, "v")
+            if isinstance(item, int):
+                clean[key] = item
+        elif isinstance(item, (list, tuple)):
+            clean[key] = _require_vec({"v": item}, "v")
+        else:
+            raise IPCValidationError(
+                "setting %s must be a number, string, bool or vec3" % key)
+    return clean
+
+
+def _put(clean, params, key, value):
+    if value is not None:
+        clean[key] = value
+
+
 def validate_params(command, params):
     """Validate (command, params) against the allowlist schema.
 
@@ -248,7 +414,8 @@ def validate_params(command, params):
         raise IPCValidationError("params must be an object")
     clean = {}
     if command in ("ping", "status", "selection.get", "sync.get_state",
-                   "render.status", "render.cancel", "recovery.status"):
+                   "render.status", "render.cancel", "recovery.status",
+                   "shot.list", "timeline.get"):
         return clean
     if command == "project.open":
         path = _require_str(params, "path", required=True)
@@ -337,6 +504,284 @@ def validate_params(command, params):
             clean["kind"] = kind
         clean["resume"] = bool(_require_bool(params, "resume", True))
         clean["wait"] = bool(_require_bool(params, "wait", False))
+    elif command == "object.list":
+        _put(clean, params, "type",
+             _require_str(params, "type", max_len=32))
+        if clean.get("type"):
+            clean["type"] = clean["type"].upper()
+        _put(clean, params, "collection",
+             _require_str(params, "collection", max_len=256))
+        clean["limit"] = _require_int(params, "limit", lo=1, hi=5000) \
+            or 1000
+        clean["selected_only"] = bool(
+            _require_bool(params, "selected_only", False))
+    elif command == "object.inspect":
+        clean["name"] = _require_str(params, "name", required=True,
+                                     max_len=256)
+    elif command == "object.add":
+        clean["kind"] = _require_enum(params, "kind", OBJECT_KINDS,
+                                      default="CUBE")
+        _put(clean, params, "name",
+             _require_str(params, "name", max_len=256))
+        clean["location"] = _require_vec(params, "location") or [0, 0, 0]
+        _put(clean, params, "rotation_euler",
+             _require_vec(params, "rotation_euler"))
+        _put(clean, params, "scale", _require_vec(params, "scale"))
+        _put(clean, params, "collection",
+             _require_str(params, "collection", max_len=256))
+        _put(clean, params, "size",
+             _require_float(params, "size", lo=0.001, hi=1000.0))
+    elif command == "object.transform":
+        clean["name"] = _require_str(params, "name", required=True,
+                                     max_len=256)
+        for key in ("location", "rotation_euler", "scale"):
+            _put(clean, params, key, _require_vec(params, key))
+        if not any(k in clean for k in
+                   ("location", "rotation_euler", "scale")):
+            raise IPCValidationError(
+                "object.transform needs location, rotation_euler "
+                "and/or scale")
+        clean["keyframe"] = bool(_require_bool(params, "keyframe", False))
+        _put(clean, params, "frame",
+             _require_int(params, "frame", lo=0, hi=1000000))
+    elif command == "object.organize":
+        names = _require_names(params, "names")
+        if not names:
+            raise IPCValidationError("names is required")
+        clean["names"] = names
+        _put(clean, params, "collection",
+             _require_str(params, "collection", max_len=256))
+        # parent: name to parent under, "" to unparent, absent = keep.
+        if "parent" in params:
+            parent = params["parent"]
+            if parent is not None and (
+                    not isinstance(parent, str) or len(parent) > 256):
+                raise IPCValidationError("parent must be a name or null")
+            clean["parent"] = parent or None
+            clean["unparent"] = not parent
+        for key in ("hide_viewport", "hide_render", "select"):
+            value = _require_bool(params, key)
+            if value is not None:
+                clean[key] = value
+        if len(clean) == 1:
+            raise IPCValidationError(
+                "object.organize needs collection, parent, hide_* "
+                "and/or select")
+    elif command == "object.delete":
+        names = _require_names(params, "names")
+        if not names:
+            raise IPCValidationError("names is required")
+        if _require_bool(params, "confirm", False) is not True:
+            raise IPCValidationError(
+                "object.delete requires confirm=true")
+        clean["names"] = names
+        clean["confirm"] = True
+    elif command == "character.create":
+        _put(clean, params, "name",
+             _require_str(params, "name", max_len=256))
+        clean["kind"] = _require_enum(
+            params, "kind",
+            ("HUMANOID", "QUADRUPED", "BIRD", "MECHANICAL"),
+            default="HUMANOID")
+        clean["with_rig"] = bool(_require_bool(params, "with_rig", True))
+        clean["with_mesh"] = bool(
+            _require_bool(params, "with_mesh", True))
+        clean["location"] = _require_vec(params, "location") or [0, 0, 0]
+    elif command == "rig.create":
+        _put(clean, params, "name",
+             _require_str(params, "name", max_len=256))
+        clean["kind"] = _require_enum(params, "kind", RIG_KINDS,
+                                      default="HUMANOID")
+        _put(clean, params, "custom_spec",
+             _require_str(params, "custom_spec", max_len=16384))
+        if clean["kind"] == "CUSTOM" and not clean.get("custom_spec"):
+            raise IPCValidationError(
+                "CUSTOM rig needs custom_spec "
+                "(name,parent,hx,hy,hz,tx,ty,tz;...)")
+    elif command == "rig.ik_fk":
+        _put(clean, params, "rig",
+             _require_str(params, "rig", max_len=256))
+        _put(clean, params, "limb", _require_enum(
+            params, "limb", ("ARM_L", "ARM_R", "LEG_L", "LEG_R")))
+        _put(clean, params, "bone",
+             _require_str(params, "bone", max_len=256))
+        if not clean.get("limb") and not clean.get("bone"):
+            raise IPCValidationError("rig.ik_fk needs limb or bone")
+        amount = _require_float(params, "ik_amount", lo=0.0, hi=1.0)
+        if amount is None:
+            raise IPCValidationError("ik_amount is required (0=FK, 1=IK)")
+        clean["ik_amount"] = amount
+    elif command == "rig.attach_prop":
+        clean["prop"] = _require_str(params, "prop", required=True,
+                                     max_len=256)
+        _put(clean, params, "rig",
+             _require_str(params, "rig", max_len=256))
+        clean["side"] = _require_enum(params, "side", ("L", "R"),
+                                      default="R")
+        _put(clean, params, "bone",
+             _require_str(params, "bone", max_len=256))
+        clean["detach"] = bool(_require_bool(params, "detach", False))
+    elif command in ("shapekey.list", "shapekey.add", "shapekey.set"):
+        _put(clean, params, "mesh",
+             _require_str(params, "mesh", max_len=256))
+        if command != "shapekey.list":
+            clean["key"] = _require_str(params, "key", required=True,
+                                        max_len=256)
+        if command == "shapekey.set":
+            value = _require_float(params, "value", lo=-2.0, hi=2.0)
+            if value is None:
+                raise IPCValidationError("value is required")
+            clean["value"] = value
+            clean["keyframe"] = bool(
+                _require_bool(params, "keyframe", False))
+            _put(clean, params, "frame",
+                 _require_int(params, "frame", lo=0, hi=1000000))
+    elif command == "camera.create":
+        _put(clean, params, "name",
+             _require_str(params, "name", max_len=256))
+        clean["location"] = _require_vec(params, "location") \
+            or [0, -4.2, 1.6]
+        clean["target"] = _require_vec(params, "target") or [0, 0, 1.0]
+        clean["lens"] = _require_float(params, "lens", lo=8.0, hi=300.0) \
+            or 50.0
+        clean["set_active"] = bool(
+            _require_bool(params, "set_active", True))
+    elif command == "shot.create":
+        clean["name"] = _require_str(params, "name", required=True,
+                                     max_len=128)
+        clean["frame_start"] = _require_int(
+            params, "frame_start", lo=0, hi=1000000) or 1
+        clean["frame_end"] = _require_int(
+            params, "frame_end", lo=0, hi=1000000) or 24
+        if clean["frame_end"] < clean["frame_start"]:
+            raise IPCValidationError("frame_end is before frame_start")
+        clean["lens"] = _require_float(params, "lens", lo=8.0, hi=300.0) \
+            or 50.0
+        clean["distance"] = _require_float(
+            params, "distance", lo=0.2, hi=1000.0) or 4.2
+        clean["height"] = _require_float(params, "height")
+        if clean["height"] is None:
+            clean["height"] = 1.6
+        clean["angle_deg"] = _require_float(params, "angle_deg") or 0.0
+        clean["target_z"] = _require_float(params, "target_z")
+        if clean["target_z"] is None:
+            clean["target_z"] = 1.0
+    elif command == "shot.activate":
+        clean["name"] = _require_str(params, "name", required=True,
+                                     max_len=128)
+    elif command == "material.apply":
+        names = _require_names(params, "names")
+        if names:
+            clean["names"] = names
+        clean["preset"] = _require_enum(params, "preset",
+                                        MATERIAL_PRESETS,
+                                        default="REALISTIC_PBR")
+        _put(clean, params, "name",
+             _require_str(params, "name", max_len=256))
+        color = params.get("base_color")
+        if color is not None:
+            if isinstance(color, (list, tuple)) and len(color) == 3:
+                color = list(color) + [1.0]
+            clean["base_color"] = _require_vec(
+                {"base_color": color}, "base_color", size=4,
+                lo=0.0, hi=1.0)
+    elif command == "lighting.apply":
+        clean["preset"] = _require_enum(params, "preset",
+                                        LIGHTING_PRESETS,
+                                        default="THREE_POINT")
+        clean["replace"] = bool(_require_bool(params, "replace", True))
+    elif command == "light.add":
+        clean["kind"] = _require_enum(params, "kind", LIGHT_KINDS,
+                                      default="AREA")
+        _put(clean, params, "name",
+             _require_str(params, "name", max_len=256))
+        clean["location"] = _require_vec(params, "location") \
+            or [2.5, -3.0, 3.0]
+        clean["target"] = _require_vec(params, "target") or [0, 0, 1.0]
+        clean["energy"] = _require_float(params, "energy", lo=0.0,
+                                         hi=1000000.0)
+        if clean["energy"] is None:
+            clean["energy"] = 600.0
+        _put(clean, params, "color",
+             _require_vec(params, "color", lo=0.0, hi=1.0))
+        clean["size"] = _require_float(params, "size", lo=0.01,
+                                       hi=100.0) or 2.0
+    elif command == "timeline.set":
+        for key in ("frame_current", "frame_start", "frame_end"):
+            _put(clean, params, key,
+                 _require_int(params, key, lo=0, hi=1000000))
+        fps = _require_float(params, "fps", lo=1.0, hi=240.0)
+        _put(clean, params, "fps", fps)
+        if ("frame_start" in clean and "frame_end" in clean
+                and clean["frame_end"] < clean["frame_start"]):
+            raise IPCValidationError("frame_end is before frame_start")
+        if not clean:
+            raise IPCValidationError(
+                "timeline.set needs frame_current/start/end and/or fps")
+    elif command == "code.execute":
+        if _require_bool(params, "confirm", False) is not True:
+            raise IPCValidationError(
+                "code.execute runs Python in Blender and requires "
+                "confirm=true")
+        source = params.get("source")
+        if not isinstance(source, str) or not source.strip():
+            raise IPCValidationError("source must be non-empty Python")
+        if len(source.encode("utf-8")) > MAX_CODE_BYTES:
+            raise IPCValidationError(
+                "source exceeds %d bytes" % MAX_CODE_BYTES)
+        clean["source"] = source
+        clean["confirm"] = True
+        _put(clean, params, "name",
+             _require_str(params, "name", max_len=128))
+    elif command == "simulation.apply":
+        clean["kind"] = _require_enum(params, "kind", SIM_KINDS,
+                                      required=True)
+        if clean["kind"] != "wind":
+            clean["object"] = _require_str(params, "object",
+                                           required=True, max_len=256)
+        else:
+            _put(clean, params, "object",
+                 _require_str(params, "object", max_len=256))
+            _put(clean, params, "name",
+                 _require_str(params, "name", max_len=256))
+        clean["settings"] = _require_settings(
+            params, SIM_SETTING_KEYS[clean["kind"]])
+        for key, allowed in (
+                ("body_type", ("ACTIVE", "PASSIVE")),
+                ("collision_shape", ("BOX", "SPHERE", "CAPSULE",
+                                     "CYLINDER", "CONE", "CONVEX_HULL",
+                                     "MESH"))):
+            if key in clean["settings"] \
+                    and clean["settings"][key] not in allowed:
+                raise IPCValidationError(
+                    "%s must be one of %s" % (key, ", ".join(allowed)))
+    elif command == "simulation.bake":
+        clean["action"] = _require_enum(
+            params, "action",
+            ("status", "bake", "invalidate", "rebake"),
+            default="status")
+        _put(clean, params, "object",
+             _require_str(params, "object", max_len=256))
+    elif command == "asset.import":
+        path = _require_str(params, "path", required=True)
+        if not path.lower().endswith(ASSET_IMPORT_EXTENSIONS):
+            raise IPCValidationError(
+                "asset.import supports model/image/audio/video/font "
+                "files, not %r" % path.rsplit(".", 1)[-1])
+        clean["path"] = path
+        _put(clean, params, "name",
+             _require_str(params, "name", max_len=256))
+        clean["location"] = _require_vec(params, "location") or [0, 0, 0]
+        _put(clean, params, "collection",
+             _require_str(params, "collection", max_len=256))
+        _put(clean, params, "category",
+             _require_str(params, "category", max_len=128))
+        clean["frame_start"] = _require_int(
+            params, "frame_start", lo=0, hi=1000000) or 1
+        clean["channel"] = _require_int(params, "channel", lo=1,
+                                        hi=128) or 1
+        _put(clean, params, "text",
+             _require_str(params, "text", max_len=4096))
     elif command == "recovery.restore":
         path = _require_str(params, "path")
         if path is not None:
@@ -828,6 +1273,211 @@ class BlenderIPCClient:
             params["path"] = path
         return self.call("recovery.restore", params)
 
+    # -- scene / rig / camera / look / timeline / code / sim / assets
+    def list_objects(self, type=None, collection=None, limit=1000,
+                     selected_only=False):
+        params = {"limit": limit, "selected_only": selected_only}
+        if type:
+            params["type"] = type
+        if collection:
+            params["collection"] = collection
+        return self.call("object.list", params)
+
+    def inspect_object(self, name):
+        return self.call("object.inspect", {"name": name})
+
+    def add_object(self, kind="CUBE", name=None, location=(0, 0, 0),
+                   rotation_euler=None, scale=None, collection=None,
+                   size=None):
+        params = {"kind": kind, "location": list(location)}
+        for key, value in (("name", name),
+                           ("rotation_euler", rotation_euler),
+                           ("scale", scale), ("collection", collection),
+                           ("size", size)):
+            if value is not None:
+                params[key] = list(value) if isinstance(
+                    value, (list, tuple)) else value
+        return self.call("object.add", params)
+
+    def transform_object(self, name, location=None, rotation_euler=None,
+                         scale=None, keyframe=False, frame=None):
+        params = {"name": name, "keyframe": keyframe}
+        for key, value in (("location", location),
+                           ("rotation_euler", rotation_euler),
+                           ("scale", scale), ("frame", frame)):
+            if value is not None:
+                params[key] = list(value) if isinstance(
+                    value, (list, tuple)) else value
+        return self.call("object.transform", params)
+
+    def organize_objects(self, names, collection=None, parent=...,
+                         hide_viewport=None, hide_render=None,
+                         select=None):
+        params = {"names": list(names)}
+        if collection:
+            params["collection"] = collection
+        if parent is not ...:
+            params["parent"] = parent  # None/"" unparents
+        for key, value in (("hide_viewport", hide_viewport),
+                           ("hide_render", hide_render),
+                           ("select", select)):
+            if value is not None:
+                params[key] = value
+        return self.call("object.organize", params)
+
+    def delete_objects(self, names, confirm=False):
+        return self.call("object.delete",
+                         {"names": list(names), "confirm": confirm})
+
+    def create_character(self, name=None, kind="HUMANOID",
+                         with_rig=True, with_mesh=True,
+                         location=(0, 0, 0)):
+        params = {"kind": kind, "with_rig": with_rig,
+                  "with_mesh": with_mesh, "location": list(location)}
+        if name:
+            params["name"] = name
+        return self.call("character.create", params)
+
+    def create_rig(self, name=None, kind="HUMANOID", custom_spec=None):
+        params = {"kind": kind}
+        if name:
+            params["name"] = name
+        if custom_spec:
+            params["custom_spec"] = custom_spec
+        return self.call("rig.create", params)
+
+    def set_ik_fk(self, ik_amount, limb=None, bone=None, rig=None):
+        params = {"ik_amount": ik_amount}
+        for key, value in (("limb", limb), ("bone", bone), ("rig", rig)):
+            if value:
+                params[key] = value
+        return self.call("rig.ik_fk", params)
+
+    def attach_prop(self, prop, side="R", bone=None, rig=None,
+                    detach=False):
+        params = {"prop": prop, "side": side, "detach": detach}
+        if bone:
+            params["bone"] = bone
+        if rig:
+            params["rig"] = rig
+        return self.call("rig.attach_prop", params)
+
+    def list_shape_keys(self, mesh=None):
+        return self.call("shapekey.list",
+                         {"mesh": mesh} if mesh else {})
+
+    def add_shape_key(self, key, mesh=None):
+        params = {"key": key}
+        if mesh:
+            params["mesh"] = mesh
+        return self.call("shapekey.add", params)
+
+    def set_shape_key(self, key, value, mesh=None, keyframe=False,
+                      frame=None):
+        params = {"key": key, "value": value, "keyframe": keyframe}
+        if mesh:
+            params["mesh"] = mesh
+        if frame is not None:
+            params["frame"] = frame
+        return self.call("shapekey.set", params)
+
+    def create_camera(self, name=None, location=(0, -4.2, 1.6),
+                      target=(0, 0, 1.0), lens=50.0, set_active=True):
+        params = {"location": list(location), "target": list(target),
+                  "lens": lens, "set_active": set_active}
+        if name:
+            params["name"] = name
+        return self.call("camera.create", params)
+
+    def list_shots(self):
+        return self.call("shot.list")
+
+    def create_shot(self, name, frame_start=1, frame_end=24, lens=50.0,
+                    distance=4.2, height=1.6, angle_deg=0.0,
+                    target_z=1.0):
+        return self.call("shot.create", {
+            "name": name, "frame_start": frame_start,
+            "frame_end": frame_end, "lens": lens, "distance": distance,
+            "height": height, "angle_deg": angle_deg,
+            "target_z": target_z})
+
+    def activate_shot(self, name):
+        return self.call("shot.activate", {"name": name})
+
+    def apply_material(self, preset="REALISTIC_PBR", names=None,
+                       name=None, base_color=None):
+        params = {"preset": preset}
+        if names:
+            params["names"] = list(names)
+        if name:
+            params["name"] = name
+        if base_color is not None:
+            params["base_color"] = list(base_color)
+        return self.call("material.apply", params)
+
+    def apply_lighting(self, preset="THREE_POINT", replace=True):
+        return self.call("lighting.apply",
+                         {"preset": preset, "replace": replace})
+
+    def add_light(self, kind="AREA", name=None, location=(2.5, -3, 3),
+                  target=(0, 0, 1), energy=600.0, color=None, size=2.0):
+        params = {"kind": kind, "location": list(location),
+                  "target": list(target), "energy": energy, "size": size}
+        if name:
+            params["name"] = name
+        if color is not None:
+            params["color"] = list(color)
+        return self.call("light.add", params)
+
+    def get_timeline(self):
+        return self.call("timeline.get")
+
+    def set_timeline(self, frame_current=None, frame_start=None,
+                     frame_end=None, fps=None):
+        params = {}
+        for key, value in (("frame_current", frame_current),
+                           ("frame_start", frame_start),
+                           ("frame_end", frame_end), ("fps", fps)):
+            if value is not None:
+                params[key] = value
+        return self.call("timeline.set", params)
+
+    def execute_code(self, source, name=None, confirm=False,
+                     timeout=None):
+        """Run Python on the live Blender scene (authenticated only;
+        confirm=True is required so a stray call cannot do it)."""
+        params = {"source": source, "confirm": confirm}
+        if name:
+            params["name"] = name
+        return self.call("code.execute", params, timeout=timeout)
+
+    def apply_simulation(self, kind, object=None, settings=None,
+                         name=None):
+        params = {"kind": kind, "settings": dict(settings or {})}
+        if object:
+            params["object"] = object
+        if name:
+            params["name"] = name
+        return self.call("simulation.apply", params)
+
+    def simulation_bake(self, action="status", object=None,
+                        timeout=None):
+        params = {"action": action}
+        if object:
+            params["object"] = object
+        return self.call("simulation.bake", params, timeout=timeout)
+
+    def import_asset(self, path, name=None, location=(0, 0, 0),
+                     collection=None, category=None, frame_start=1,
+                     channel=1, text=None):
+        params = {"path": path, "location": list(location),
+                  "frame_start": frame_start, "channel": channel}
+        for key, value in (("name", name), ("collection", collection),
+                           ("category", category), ("text", text)):
+            if value:
+                params[key] = value
+        return self.call("asset.import", params)
+
 
 def build_blender_launch_command(blender_executable, addon_parent,
                                  session_path=None, project_path=None,
@@ -868,6 +1518,9 @@ def build_blender_launch_command(blender_executable, addon_parent,
 
 __all__ = [
     "PROTOCOL_VERSION", "MAX_FRAME_BYTES", "COMMANDS", "SYNC_APPLY_KEYS",
+    "OBJECT_KINDS", "RIG_KINDS", "MATERIAL_PRESETS", "LIGHTING_PRESETS",
+    "LIGHT_KINDS", "SIM_KINDS", "SIM_SETTING_KEYS",
+    "ASSET_IMPORT_EXTENSIONS", "MAX_CODE_BYTES",
     "IPCError", "IPCAuthError", "IPCValidationError", "IPCRemoteError",
     "IPCTimeoutError", "generate_session_token", "encode_frame",
     "read_frame", "write_frame", "validate_params", "state_hash",

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Landscape list (storyboard/timeline): compact header row. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:orientation="vertical" android:layout_width="match_parent"
+    android:layout_height="match_parent" android:background="@color/bg">
+  <LinearLayout android:orientation="horizontal" android:layout_width="match_parent"
+      android:layout_height="wrap_content" android:paddingHorizontal="20dp"
+      android:paddingVertical="10dp" android:gravity="center_vertical">
+    <LinearLayout android:orientation="vertical" android:layout_width="0dp"
+        android:layout_weight="1" android:layout_height="wrap_content">
+      <TextView android:id="@+id/screenTitle" style="@style/XsxTitle"
+          android:layout_width="match_parent" android:layout_height="wrap_content"/>
+      <TextView android:id="@+id/screenSub" style="@style/XsxSub"
+          android:layout_width="match_parent" android:layout_height="wrap_content"
+          android:layout_marginTop="2dp"/>
+    </LinearLayout>
+    <HorizontalScrollView android:layout_width="wrap_content"
+        android:layout_height="wrap_content" android:layout_marginStart="16dp"
+        android:scrollbars="none">
+      <LinearLayout android:id="@+id/actionRow" android:orientation="horizontal"
+          android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+    </HorizontalScrollView>
+  </LinearLayout>
+  <androidx.recyclerview.widget.RecyclerView android:id="@+id/list"
+      android:layout_width="match_parent" android:layout_height="0dp"
+      android:layout_weight="1" android:paddingHorizontal="16dp"
+      android:clipToPadding="false"/>
+</LinearLayout>

@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Landscape player: frame fills the left, transport controls in a
+     right-hand column so the image keeps maximum height. Same IDs
+     as layout/activity_preview.xml. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:orientation="horizontal" android:layout_width="match_parent"
+    android:layout_height="match_parent" android:background="#000000">
+  <ImageView android:id="@+id/frameImage" android:layout_width="0dp"
+      android:layout_weight="1" android:layout_height="match_parent"
+      android:scaleType="fitCenter" android:contentDescription="Preview frame"/>
+  <LinearLayout android:orientation="vertical" android:layout_width="280dp"
+      android:layout_height="match_parent" android:padding="16dp">
+    <TextView android:id="@+id/previewTitle" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:textColor="@color/text"
+        android:textSize="17sp" android:textStyle="bold"/>
+    <TextView android:id="@+id/frameLabel" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:layout_marginTop="8dp"
+        android:textColor="@color/muted" android:textSize="13sp"/>
+    <SeekBar android:id="@+id/scrub" android:layout_width="match_parent"
+        android:layout_height="48dp" android:layout_marginTop="8dp"/>
+    <com.google.android.material.button.MaterialButton android:id="@+id/playButton"
+        android:layout_width="match_parent" android:layout_height="52dp"
+        android:minWidth="48dp" android:text="Play"/>
+    <LinearLayout android:orientation="horizontal" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:layout_marginTop="10dp">
+      <com.google.android.material.button.MaterialButton android:id="@+id/prevButton"
+          android:layout_width="0dp" android:layout_weight="1"
+          android:layout_height="52dp" android:minWidth="48dp" android:text="‹ Frame"/>
+      <com.google.android.material.button.MaterialButton android:id="@+id/nextButton"
+          android:layout_width="0dp" android:layout_weight="1"
+          android:layout_height="52dp" android:minWidth="48dp"
+          android:layout_marginStart="10dp" android:text="Frame ›"/>
+    </LinearLayout>
+    <LinearLayout android:orientation="horizontal" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:layout_marginTop="10dp">
+      <com.google.android.material.button.MaterialButton android:id="@+id/loopButton"
+          style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+          android:layout_width="0dp" android:layout_weight="1"
+          android:layout_height="52dp" android:minWidth="48dp" android:text="Loop on"/>
+      <com.google.android.material.button.MaterialButton android:id="@+id/speedButton"
+          style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+          android:layout_width="0dp" android:layout_weight="1"
+          android:layout_height="52dp" android:minWidth="48dp"
+          android:layout_marginStart="10dp" android:text="1× speed"/>
+    </LinearLayout>
+  </LinearLayout>
+</LinearLayout>

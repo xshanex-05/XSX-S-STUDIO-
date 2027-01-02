@@ -38,7 +38,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-VERSION = "0.3.0"
+VERSION = "0.4.0"
 MIN_PYTHON = (3, 10)
 # Mirrors requirements.txt.  Pillow outside this range still runs the
 # editor; it is reported as incompatible, not treated as missing.
@@ -51,6 +51,20 @@ LAUNCHER_CMD = "XSX-Studio.cmd"
 LAUNCHER_SH = "xsx-studio.sh"
 _SKIP_DIRS = {"__pycache__", ".git"}
 _SKIP_SUFFIXES = {".pyc", ".pyo"}
+# Never ship credential material that happens to sit inside a
+# package tree (a stray keystore/.env in a checkout must not end up
+# in every user's install zip).
+_SECRET_NAMES = {"local.properties", "credentials.json",
+                 "id_rsa", "id_ed25519"}
+_SECRET_SUFFIXES = {".keystore", ".jks", ".pem", ".key", ".p12",
+                    ".pfx"}
+
+
+def is_secret_path(rel):
+    name = Path(rel).name.lower()
+    return name in _SECRET_NAMES or name.startswith(".env") or \
+        name.startswith("credentials") or \
+        Path(name).suffix in _SECRET_SUFFIXES
 
 
 class InstallError(RuntimeError):
@@ -233,6 +247,41 @@ def detect_blender(env=None, which=shutil.which, glob_roots=None):
                     "blender.exe; the 2D editor works without it."}
 
 
+def detect_ffmpeg(env=None, which=shutil.which):
+    """ffmpeg + ffprobe (both required for MP4 export/validation).
+
+    XSX_FFMPEG may point at the ffmpeg binary; ffprobe is then
+    looked for beside it first.  Absence is a warning, not fatal:
+    the editor and PNG sequence render work without it."""
+    env = os.environ if env is None else env
+    ffmpeg = env.get("XSX_FFMPEG") or which("ffmpeg")
+    ffprobe = None
+    if ffmpeg:
+        sibling = Path(ffmpeg).with_name(
+            "ffprobe.exe" if str(ffmpeg).lower().endswith(".exe")
+            else "ffprobe")
+        ffprobe = str(sibling) if sibling.exists() else which("ffprobe")
+    else:
+        ffprobe = which("ffprobe")
+    versions = {}
+    for name, path in (("ffmpeg", ffmpeg), ("ffprobe", ffprobe)):
+        versions[name] = None
+        if path and Path(path).exists():
+            try:
+                out = _run([path, "-version"], timeout=15)
+                first = (out.stdout or "").strip().splitlines()
+                versions[name] = first[0] if first else None
+            except Exception:
+                versions[name] = None
+    available = bool(ffmpeg and ffprobe and Path(ffmpeg).exists()
+                     and Path(ffprobe).exists())
+    return {"available": available, "ffmpeg": ffmpeg,
+            "ffprobe": ffprobe, "versions": versions,
+            "hint": "Install ffmpeg (which includes ffprobe) and put "
+                    "it on PATH, or set XSX_FFMPEG; MP4 export and "
+                    "export validation need both."}
+
+
 def dependency_report(python_executable=None, env=None):
     env = os.environ if env is None else env
     if python_executable:
@@ -267,8 +316,15 @@ def dependency_report(python_executable=None, env=None):
     if not blender["available"]:
         warnings.append("Blender not found (optional 3D backend). " +
                         blender["hint"])
+    ffmpeg_tools = detect_ffmpeg(env=env)
+    if not ffmpeg_tools["available"]:
+        warnings.append("ffmpeg/ffprobe not found. " +
+                        ffmpeg_tools["hint"])
     return {"python": python, "blender": blender,
-            "ffmpeg": shutil.which("ffmpeg"),
+            # "ffmpeg" stays the plain path for existing callers;
+            # full detail lives in ffmpeg_tools.
+            "ffmpeg": ffmpeg_tools["ffmpeg"],
+            "ffmpeg_tools": ffmpeg_tools,
             "problems": problems, "warnings": warnings,
             "ok": not problems}
 
@@ -285,13 +341,18 @@ def package_files(source):
             missing.append(tree)
             continue
         for path in sorted(base.rglob("*")):
-            if not path.is_file():
+            # Symlinks are never followed: one pointing outside the
+            # tree would copy arbitrary files into the package.
+            if path.is_symlink() or not path.is_file():
                 continue
-            if _SKIP_DIRS & set(path.relative_to(source).parts):
+            rel = path.relative_to(source)
+            if _SKIP_DIRS & set(rel.parts):
                 continue
             if path.suffix in _SKIP_SUFFIXES:
                 continue
-            files[path.relative_to(source).as_posix()] = path
+            if is_secret_path(rel.as_posix()):
+                continue
+            files[rel.as_posix()] = path
     for name in PACKAGE_FILES:
         if (source / name).is_file():
             files[name] = source / name
@@ -316,9 +377,73 @@ def _read_manifest(dest):
     path = Path(dest) / MANIFEST_NAME
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-        return data if isinstance(data, dict) else None
     except Exception:
         return None
+    if not isinstance(data, dict) or \
+            not isinstance(data.get("files"), dict) or \
+            not all(isinstance(k, str) and isinstance(v, str)
+                    for k, v in data["files"].items()):
+        return None
+    return data
+
+
+def _atomic_write(path, data):
+    """Write bytes/text via a sibling temp file + replace, so an
+    interrupted install never leaves a half-written program file."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + f".tmp{os.getpid()}")
+    if isinstance(data, str):
+        tmp.write_text(data, encoding="utf-8")
+    else:
+        tmp.write_bytes(data)
+    os.replace(tmp, path)
+
+
+def verify_package_manifest(source):
+    """If ``source`` is an extracted package zip, prove every file
+    still matches PACKAGE-MANIFEST.json before installing from it.
+
+    Returns None when there is no package manifest (repo checkout),
+    else a report; raises InstallError on any mismatch, missing or
+    unexpected file, or traversal/secret entry in the manifest."""
+    source = Path(source)
+    manifest_path = source / "PACKAGE-MANIFEST.json"
+    if not manifest_path.is_file():
+        return None
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        raise InstallError(
+            f"PACKAGE-MANIFEST.json in {source} is unreadable: {exc}; "
+            "re-extract the XSX Studio zip") from exc
+    listed = manifest.get("files") if isinstance(manifest, dict) \
+        else None
+    if not isinstance(listed, dict):
+        raise InstallError(
+            "PACKAGE-MANIFEST.json has no files table; re-extract "
+            "the XSX Studio zip")
+    problems = []
+    for rel, digest in sorted(listed.items()):
+        if rel.startswith("/") or ".." in Path(rel).parts or \
+                is_secret_path(rel):
+            problems.append(f"unsafe manifest entry {rel!r}")
+            continue
+        path = source / rel
+        if not path.is_file() or path.is_symlink():
+            problems.append(f"missing {rel}")
+        elif _sha256(path) != digest:
+            problems.append(f"modified {rel}")
+    actual = set(package_files(source))
+    for rel in sorted(actual - set(listed)):
+        problems.append(f"unexpected file {rel}")
+    if problems:
+        raise InstallError(
+            "package contents do not match PACKAGE-MANIFEST.json "
+            f"({'; '.join(problems[:8])}); the download may be "
+            "corrupt or modified -- re-download and re-extract it")
+    return {"ok": True, "files": len(listed),
+            "version": manifest.get("version")}
 
 
 def launcher_cmd_text(dest, data_dir, python_executable):
@@ -362,6 +487,7 @@ def install(source, dest=None, data_dir=None, python_executable=None,
     data_dir = Path(data_dir).resolve() if data_dir else default_data_dir()
     _guard_paths(source, dest, data_dir)
     files = package_files(source)  # raises before touching dest
+    package_check = verify_package_manifest(source)
 
     report = dependency_report(python_executable)
     selected = report["python"]["selected"]
@@ -378,9 +504,14 @@ def install(source, dest=None, data_dir=None, python_executable=None,
     written, hashes = [], {}
     for rel, path in sorted(files.items()):
         target = dest / rel
-        target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(path, target)
-        hashes[rel] = _sha256(target)
+        data = path.read_bytes()
+        digest = hashlib.sha256(data).hexdigest()
+        _atomic_write(target, data)
+        if _sha256(target) != digest:
+            raise InstallError(
+                f"copy of {rel} did not verify after writing to "
+                f"{target}; check disk space/permissions and repair")
+        hashes[rel] = digest
         written.append(rel)
 
     # Remove stale program files from a previous version (manifest
@@ -393,11 +524,10 @@ def install(source, dest=None, data_dir=None, python_executable=None,
                 stale.unlink()
                 removed_stale.append(rel)
 
-    (dest / LAUNCHER_CMD).write_text(
-        launcher_cmd_text(dest, data_dir, python_exe), encoding="utf-8")
+    _atomic_write(dest / LAUNCHER_CMD,
+                  launcher_cmd_text(dest, data_dir, python_exe))
     sh = dest / LAUNCHER_SH
-    sh.write_text(launcher_sh_text(dest, data_dir, python_exe),
-                  encoding="utf-8")
+    _atomic_write(sh, launcher_sh_text(dest, data_dir, python_exe))
     try:
         sh.chmod(0o755)
     except OSError:
@@ -411,13 +541,14 @@ def install(source, dest=None, data_dir=None, python_executable=None,
         "python": python_exe, "files": hashes,
         "launchers": [LAUNCHER_CMD, LAUNCHER_SH],
     }
-    (dest / MANIFEST_NAME).write_text(
-        json.dumps(manifest, indent=2, sort_keys=True) + "\n",
-        encoding="utf-8")
+    _atomic_write(dest / MANIFEST_NAME,
+                  json.dumps(manifest, indent=2, sort_keys=True) + "\n")
 
     result = {"ok": True, "repair": bool(repair), "dest": str(dest),
               "data_dir": str(data_dir), "python": selected,
               "blender": report["blender"],
+              "ffmpeg_tools": report["ffmpeg_tools"],
+              "package_manifest": package_check,
               "warnings": report["warnings"],
               "files_written": len(written),
               "removed_stale": removed_stale,
@@ -438,7 +569,9 @@ def verify_install(dest, python_executable=None):
     missing, corrupt = [], []
     for rel, digest in manifest.get("files", {}).items():
         path = dest / rel
-        if not path.is_file():
+        if not _is_within(path, dest):
+            corrupt.append(rel)  # manifest entry escapes the install
+        elif not path.is_file():
             missing.append(rel)
         elif _sha256(path) != digest:
             corrupt.append(rel)
@@ -488,15 +621,31 @@ def uninstall(dest=None, data_dir=None, purge_data=False):
             "delete an unknown directory")
     data_dir = Path(data_dir).resolve() if data_dir else Path(
         manifest.get("data_dir") or default_data_dir())
+    # Validate the purge target BEFORE deleting anything: a bad
+    # --data must fail with the install still intact, not after.
+    if purge_data and data_dir.exists():
+        if _is_within(data_dir, dest) or _is_within(dest, data_dir) \
+                or data_dir in (Path.home().resolve(),
+                                Path(data_dir.anchor)):
+            raise InstallError(
+                f"refusing to purge data dir {data_dir}: it overlaps "
+                f"the install directory {dest} or is a system/home "
+                "directory. Nothing was deleted.")
     removed = []
     for rel in sorted(manifest.get("files", {})):
         path = dest / rel
         if path.is_file() and _is_within(path, dest):
             path.unlink()
             removed.append(rel)
-    for name in manifest.get("launchers", [LAUNCHER_CMD, LAUNCHER_SH]):
+    launchers = manifest.get("launchers", [LAUNCHER_CMD, LAUNCHER_SH])
+    if not isinstance(launchers, list):
+        launchers = [LAUNCHER_CMD, LAUNCHER_SH]
+    for name in launchers:
+        if not isinstance(name, str):
+            continue
         path = dest / name
-        if path.is_file():
+        # A tampered manifest must not delete outside the install.
+        if path.is_file() and _is_within(path, dest):
             path.unlink()
             removed.append(name)
     (dest / MANIFEST_NAME).unlink(missing_ok=True)
@@ -516,10 +665,7 @@ def uninstall(dest=None, data_dir=None, purge_data=False):
         dest_removed = True
     data_purged = False
     if purge_data and data_dir.exists():
-        if _is_within(data_dir, dest) or data_dir.resolve() in (
-                Path.home().resolve(), Path(data_dir.anchor)):
-            raise InstallError(f"refusing to purge data dir {data_dir}")
-        shutil.rmtree(data_dir)
+        shutil.rmtree(data_dir)  # target validated above
         data_purged = True
     return {"ok": True, "dest": str(dest), "removed": len(removed),
             "preserved_files": preserved, "dest_removed": dest_removed,

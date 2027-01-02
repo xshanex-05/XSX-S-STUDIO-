@@ -314,6 +314,73 @@ class XSX_OT_add_particles(_MeshOperator):
         return {'FINISHED'}
 
 
+class XSX_OT_add_wind(Operator):
+    """Wind force field (affects cloth/hair/particles/soft body)."""
+    bl_idname = "xsx.add_wind"
+    bl_label = "Add / Update Wind"
+    bl_options = {'REGISTER', 'UNDO'}
+    strength: FloatProperty(name="Strength", default=5.0, min=0.0)
+    noise: FloatProperty(name="Noise", default=0.0, min=0.0)
+    flow: FloatProperty(name="Flow", default=0.0, min=0.0)
+    seed: IntProperty(name="Seed", default=0)
+
+    def execute(self, context):
+        wind = bpy.data.objects.get("XSX_Wind")
+        if wind is None or wind.field is None \
+                or wind.field.type != 'WIND':
+            bpy.ops.object.effector_add(type='WIND', location=(0, 0, 1))
+            wind = context.view_layer.objects.active
+            wind.name = "XSX_Wind"
+        wind.field.strength = self.strength
+        wind.field.noise = self.noise
+        wind.field.flow = self.flow
+        wind.field.seed = self.seed
+        self.report({'INFO'}, "Wind strength %.2f (rotate XSX_Wind to "
+                    "aim it)" % self.strength)
+        return {'FINISHED'}
+
+
+class XSX_OT_sim_bake(Operator):
+    """Bake / invalidate / rebake point caches (scene-wide, as
+    Blender's ptcache operators are).  Status is reported from the
+    actual cache state, never assumed."""
+    bl_idname = "xsx.sim_bake"
+    bl_label = "Simulation Bake"
+    bl_options = {'REGISTER'}
+    action: EnumProperty(name="Action", items=[
+        ('STATUS', "Status", ""), ('BAKE', "Bake", ""),
+        ('INVALIDATE', "Invalidate (free bake)", ""),
+        ('REBAKE', "Rebake", "")], default='STATUS')
+
+    def execute(self, context):
+        try:
+            if self.action in ('INVALIDATE', 'REBAKE'):
+                bpy.ops.ptcache.free_bake_all()
+            if self.action in ('BAKE', 'REBAKE'):
+                bpy.ops.ptcache.bake_all()
+        except RuntimeError as exc:
+            self.report({'ERROR'}, "Point-cache %s failed: %s"
+                        % (self.action.lower(), exc))
+            return {'CANCELLED'}
+        caches = []
+        for obj in context.scene.objects:
+            for mod in getattr(obj, "modifiers", []):
+                cache = getattr(mod, "point_cache", None)
+                if cache is None and mod.type == 'PARTICLE_SYSTEM':
+                    cache = mod.particle_system.point_cache
+                if cache is not None:
+                    caches.append(cache)
+        world = context.scene.rigidbody_world
+        if world is not None:
+            caches.append(world.point_cache)
+        baked = sum(1 for c in caches if c.is_baked)
+        context.scene["xsx_sim_bake_status"] = (
+            "%s: %d/%d caches baked"
+            % (self.action.lower(), baked, len(caches)))
+        self.report({'INFO'}, context.scene["xsx_sim_bake_status"])
+        return {'FINISHED'}
+
+
 class XSX_OT_add_audio_clip(Operator):
     """Place an audio file on the sequencer timeline as a sound
     strip, trimmed/gained/panned like a core AudioClipSpec."""
@@ -378,6 +445,16 @@ def scene_simulation_entries(scene):
     entries = []
     frame_range = [scene.frame_start, scene.frame_end]
     for obj in scene.objects:
+        field = getattr(obj, "field", None)
+        if field is not None and field.type == 'WIND':
+            entries.append({
+                "id": "wind:%s" % obj.name, "object": obj.name,
+                "kind": "wind", "frame_range": frame_range,
+                "settings": _settings_snapshot(field, (
+                    "strength", "noise", "flow", "seed")),
+                "location": [float(v) for v in obj.location],
+                "rotation_euler": [float(v)
+                                   for v in obj.rotation_euler]})
         if obj.rigid_body is not None:
             entries.append({
                 "id": "rigid:%s" % obj.name, "object": obj.name,
@@ -406,6 +483,15 @@ def scene_simulation_entries(scene):
                     "settings": _settings_snapshot(mod.settings, (
                         "mass", "goal_default", "pull", "push", "bend",
                         "damping", "speed", "use_self_collision"))})
+            elif mod.type == 'FLUID':
+                entries.append({
+                    "id": "fluid:%s" % obj.name, "object": obj.name,
+                    "kind": "fluid", "frame_range": frame_range,
+                    "fluid_type": getattr(mod, "fluid_type", None),
+                    "settings": _settings_snapshot(
+                        getattr(mod, "domain_settings", mod), (
+                            "resolution_max", "viscosity_base",
+                            "surface_tension"))})
             elif mod.type == 'PARTICLE_SYSTEM':
                 system = mod.particle_system
                 settings = system.settings
@@ -513,13 +599,22 @@ class XSX_PT_simulation(Panel):
         col.operator("xsx.add_rigid_body")
         col.operator("xsx.add_hair")
         col.operator("xsx.add_particles")
+        col.operator("xsx.add_wind")
         layout.separator()
+        row = layout.row(align=True)
+        for action, label in (('STATUS', "Cache Status"),
+                              ('BAKE', "Bake"),
+                              ('INVALIDATE', "Invalidate"),
+                              ('REBAKE', "Rebake")):
+            op = row.operator("xsx.sim_bake", text=label)
+            op.action = action
         layout.operator("xsx.add_audio_clip")
         layout.operator("xsx.sim_bake_manifest")
 
 
 CLASSES = (XSX_OT_add_cloth, XSX_OT_add_collision, XSX_OT_add_soft_body,
            XSX_OT_add_rigid_body, XSX_OT_add_hair, XSX_OT_add_particles,
+           XSX_OT_add_wind, XSX_OT_sim_bake,
            XSX_OT_add_audio_clip, XSX_OT_sim_bake_manifest,
            XSX_PT_simulation)
 

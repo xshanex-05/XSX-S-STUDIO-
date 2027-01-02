@@ -6,7 +6,12 @@ Blender side of the allowlisted commands:
 
     ping, status, project.open/save/reload, selection.get/set,
     sync.get_state/apply_state, render.start/status/cancel,
-    recovery.status/restore
+    recovery.status/restore, object.list/inspect/add/transform/
+    organize/delete, character.create, rig.create/ik_fk/attach_prop,
+    shapekey.list/add/set, camera.create, shot.list/create/activate,
+    material.apply, lighting.apply, light.add, timeline.get/set,
+    code.execute (authenticated + confirm), simulation.apply/bake,
+    asset.import (model/image/audio/video/font)
 
 Threading: bpy is main-thread only -- calling it from a socket
 thread crashes Blender (verified: open_mainfile from a connection
@@ -39,7 +44,9 @@ from bpy.app.handlers import persistent
 from bpy.props import BoolProperty, StringProperty
 from bpy.types import Operator
 
-from . import ipc_protocol as ipc
+from . import (camera_ops, code_runner, ipc_protocol as ipc,
+               materials_lighting, mesh_authoring, rigging,
+               simulation_ops)
 from .operators import project_manifest, write_manifest
 from .render_queue import apply_job_settings, frame_path
 
@@ -88,8 +95,17 @@ class _RenderController:
             total = max(0, self.frame_end - self.frame_start + 1) \
                 if self.job_name else 0
             done = self.rendered + self.skipped
+            elapsed = (time.time() - self.started_at) \
+                if self.started_at else None
+            eta = None
+            if self.state == "running" and done and total > done \
+                    and elapsed:
+                eta = elapsed / done * (total - done)
             return {
                 "state": self.state,
+                "percent": round(100.0 * done / total, 1) if total else 0.0,
+                "elapsed_seconds": elapsed,
+                "eta_seconds": eta,
                 "job_name": self.job_name,
                 "frame_start": self.frame_start,
                 "frame_end": self.frame_end,
@@ -425,6 +441,280 @@ def _recovery_status():
     }
 
 
+# ------------------------------------------------- scene workflow helpers
+
+def _obj_or_error(name):
+    obj = bpy.data.objects.get(name)
+    if obj is None:
+        raise ipc.IPCError("object not found: %s" % name, code="not_found")
+    return obj
+
+
+def _vec(values):
+    return [float(v) for v in values]
+
+
+def _object_info(obj):
+    info = {
+        "name": obj.name, "type": obj.type,
+        "location": _vec(obj.location),
+        "rotation_euler": _vec(obj.rotation_euler),
+        "scale": _vec(obj.scale),
+        "world_location": _vec(obj.matrix_world.translation),
+        "dimensions": _vec(obj.dimensions),
+        "parent": obj.parent.name if obj.parent else None,
+        "children": [c.name for c in obj.children],
+        "collections": [c.name for c in obj.users_collection],
+        "selected": bool(obj.select_get()),
+        "hide_viewport": bool(obj.hide_viewport),
+        "hide_render": bool(obj.hide_render),
+        "role": getattr(getattr(obj, "xsx", None), "role", None),
+        "modifiers": [{"name": m.name, "type": m.type}
+                      for m in getattr(obj, "modifiers", [])],
+        "constraints": [{"name": c.name, "type": c.type}
+                        for c in getattr(obj, "constraints", [])],
+    }
+    data = getattr(obj, "data", None)
+    if data is not None:
+        info["data_name"] = getattr(data, "name", None)
+        materials = getattr(data, "materials", None)
+        if materials is not None:
+            info["materials"] = [m.name if m else None
+                                 for m in materials]
+        keys = getattr(data, "shape_keys", None)
+        if keys is not None:
+            info["shape_keys"] = [
+                {"name": k.name, "value": float(k.value)}
+                for k in keys.key_blocks]
+        if obj.type == 'ARMATURE':
+            info["bones"] = [b.name for b in data.bones]
+        if obj.type == 'CAMERA':
+            info["lens"] = float(data.lens)
+        if obj.type == 'LIGHT':
+            info["light_kind"] = data.type
+            info["energy"] = float(data.energy)
+    if obj.type == 'MESH':
+        info["vertex_groups"] = [g.name for g in obj.vertex_groups]
+        info["vertices"] = len(obj.data.vertices)
+    return info
+
+
+def _collection(name):
+    collection = bpy.data.collections.get(name)
+    if collection is None:
+        collection = bpy.data.collections.new(name)
+        _scene().collection.children.link(collection)
+    return collection
+
+
+def _move_to_collection(obj, name):
+    collection = _collection(name)
+    if obj.name not in collection.objects:
+        collection.objects.link(obj)
+    for parent in list(obj.users_collection):
+        if parent != collection:
+            parent.objects.unlink(obj)
+    return collection
+
+
+def _select_only(obj):
+    for other in _scene().objects:
+        other.select_set(other == obj)
+    bpy.context.view_layer.objects.active = obj
+
+
+def _primary(result):
+    """Template builders return an object or (root, parts)."""
+    if isinstance(result, (list, tuple)):
+        return result[0] if result else None
+    return result
+
+
+def _rig_or_error(name=None):
+    scene = _scene()
+    rig = bpy.data.objects.get(name) if name else None
+    if rig is None and hasattr(scene, "xsx") and scene.xsx.rig_name:
+        rig = bpy.data.objects.get(scene.xsx.rig_name)
+    if rig is None:
+        rig = next((o for o in scene.objects
+                    if o.type == 'ARMATURE'), None)
+    if rig is None or rig.type != 'ARMATURE':
+        raise ipc.IPCError("no armature rig found", code="not_found")
+    return rig
+
+
+def _mesh_or_error(name=None):
+    scene = _scene()
+    mesh = bpy.data.objects.get(name) if name else None
+    if mesh is None and hasattr(scene, "xsx") \
+            and scene.xsx.character_name:
+        mesh = bpy.data.objects.get(scene.xsx.character_name)
+    if mesh is None:
+        active = bpy.context.view_layer.objects.active
+        mesh = active if active is not None \
+            and active.type == 'MESH' else None
+    if mesh is None or mesh.type != 'MESH':
+        raise ipc.IPCError("no mesh found", code="not_found")
+    return mesh
+
+
+def _build_rig(name, kind, custom_spec=None):
+    if kind == 'CUSTOM':
+        try:
+            bones = rigging.parse_custom_bones(custom_spec or "")
+        except ValueError as exc:
+            raise ipc.IPCValidationError(str(exc))
+    else:
+        bones = rigging.SKELETONS[kind]()
+    rig = rigging.build_armature(bpy.context, name, bones)
+    if kind == 'HUMANOID':
+        rigging.setup_humanoid_ik(rig)
+    elif kind == 'QUADRUPED':
+        rigging.setup_quadruped_ik(rig)
+    elif kind == 'MECHANICAL':
+        rigging.add_ik(rig, "forearm", "IK_wrist", "pole_arm")
+    return rig
+
+
+def _timeline_state(scene):
+    return {
+        "frame_current": scene.frame_current,
+        "frame_start": scene.frame_start,
+        "frame_end": scene.frame_end,
+        "fps": scene.render.fps / scene.render.fps_base,
+        "camera": scene.camera.name if scene.camera else None,
+        "markers": [{"name": m.name, "frame": m.frame,
+                     "camera": m.camera.name if m.camera else None}
+                    for m in scene.timeline_markers],
+        "shots": [{"name": s.name, "camera_name": s.camera_name,
+                   "frame_start": s.frame_start,
+                   "frame_end": s.frame_end, "lens": float(s.lens)}
+                  for s in scene.xsx.shots] if hasattr(scene, "xsx")
+                 else [],
+    }
+
+
+def _sim_cache_state(scene, only_object=None):
+    caches = []
+    for obj in scene.objects:
+        if only_object and obj.name != only_object:
+            continue
+        for mod in getattr(obj, "modifiers", []):
+            cache = getattr(mod, "point_cache", None)
+            if cache is None and mod.type == 'PARTICLE_SYSTEM':
+                cache = mod.particle_system.point_cache
+            if cache is not None:
+                caches.append({
+                    "object": obj.name, "modifier": mod.name,
+                    "type": mod.type,
+                    "is_baked": bool(cache.is_baked),
+                    "frame_start": cache.frame_start,
+                    "frame_end": cache.frame_end})
+    world = scene.rigidbody_world
+    if world is not None and not only_object:
+        cache = world.point_cache
+        caches.append({
+            "object": None, "modifier": "Rigid Body World",
+            "type": "RIGID_BODY_WORLD",
+            "is_baked": bool(cache.is_baked),
+            "frame_start": cache.frame_start,
+            "frame_end": cache.frame_end})
+    entries = simulation_ops.scene_simulation_entries(scene)
+    if only_object:
+        entries = [e for e in entries if e["object"] == only_object]
+    return {"entries": entries, "caches": caches,
+            "baked": sum(1 for c in caches if c["is_baked"]),
+            "cache_count": len(caches)}
+
+
+_SIM_OPERATORS = {
+    "rigid": "add_rigid_body", "cloth": "add_cloth",
+    "hair": "add_hair", "particles": "add_particles",
+    "collision": "add_collision", "soft": "add_soft_body",
+}
+
+_ASSET_KIND_BY_EXT = {}
+for _ext in (".obj", ".fbx", ".gltf", ".glb", ".blend"):
+    _ASSET_KIND_BY_EXT[_ext] = "model"
+for _ext in (".png", ".jpg", ".jpeg", ".webp", ".exr", ".tif", ".tiff"):
+    _ASSET_KIND_BY_EXT[_ext] = "image"
+for _ext in (".wav", ".mp3", ".ogg", ".flac", ".m4a"):
+    _ASSET_KIND_BY_EXT[_ext] = "audio"
+for _ext in (".mp4", ".mov", ".mkv", ".webm"):
+    _ASSET_KIND_BY_EXT[_ext] = "video"
+for _ext in (".ttf", ".otf"):
+    _ASSET_KIND_BY_EXT[_ext] = "font"
+
+
+def _asset_import(scene, params):
+    path = bpy.path.abspath(params["path"])
+    if not os.path.isfile(path):
+        raise ipc.IPCError("asset file not found: %s" % path,
+                           code="not_found")
+    ext = os.path.splitext(path)[1].lower()
+    kind = _ASSET_KIND_BY_EXT[ext]
+    name = params.get("name") or os.path.splitext(
+        os.path.basename(path))[0]
+    location = params.get("location") or [0, 0, 0]
+    objects, strip = [], None
+    if kind == "model":
+        imported = mesh_authoring.import_asset_file(bpy.context, path)
+        roots = [o for o in imported if o.parent is None] or imported
+        for obj in roots:
+            obj.location = [obj.location[i] + location[i]
+                            for i in range(3)]
+        if params.get("name") and len(roots) == 1:
+            roots[0].name = name
+        objects = imported
+    elif kind == "image":
+        image = bpy.data.images.load(path, check_existing=True)
+        obj = bpy.data.objects.new(name, None)
+        scene.collection.objects.link(obj)
+        obj.empty_display_type = 'IMAGE'
+        obj.data = image
+        obj.location = location
+        objects = [obj]
+    elif kind == "font":
+        curve = bpy.data.curves.new(name, 'FONT')
+        curve.body = params.get("text") or name
+        curve.font = bpy.data.fonts.load(path)
+        obj = bpy.data.objects.new(name, curve)
+        scene.collection.objects.link(obj)
+        obj.location = location
+        objects = [obj]
+    elif kind == "audio":
+        result = bpy.ops.xsx.add_audio_clip(
+            filepath=path, name=name, channel=params["channel"],
+            frame_start=params["frame_start"])
+        if 'FINISHED' not in result:
+            raise ipc.IPCError("audio import failed",
+                               code="handler_error")
+        strip = {"name": name, "channel": params["channel"],
+                 "frame_start": params["frame_start"], "kind": "audio"}
+    elif kind == "video":
+        if scene.sequence_editor is None:
+            scene.sequence_editor_create()
+        movie = scene.sequence_editor.strips.new_movie(
+            name, path, params["channel"], params["frame_start"])
+        strip = {"name": movie.name, "channel": params["channel"],
+                 "frame_start": movie.frame_final_start,
+                 "frame_end": movie.frame_final_end, "kind": "video"}
+    if params.get("collection"):
+        for obj in objects:
+            _move_to_collection(obj, params["collection"])
+    if hasattr(scene, "xsx"):
+        item = scene.xsx.assets.add()
+        item.name = name
+        item.kind = 'FILE'
+        item.path = path
+        item.object_name = objects[0].name if objects else ""
+        item.category = params.get("category") \
+            or params.get("collection") or "Assets"
+    return {"kind": kind, "path": path, "name": name,
+            "objects": [_object_info(o) for o in objects],
+            "strip": strip}
+
+
 # -------------------------------------------------------------- command impl
 
 def execute_command(command, params):
@@ -545,6 +835,411 @@ def execute_command(command, params):
         result["note"] = ("recovered file lives in the temp dir; "
                           "project.save to a real path to keep it")
         return result
+    if command == "object.list":
+        objects = list(scene.objects)
+        if params.get("type"):
+            objects = [o for o in objects if o.type == params["type"]]
+        if params.get("collection"):
+            objects = [o for o in objects if params["collection"]
+                       in [c.name for c in o.users_collection]]
+        if params.get("selected_only"):
+            objects = [o for o in objects if o.select_get()]
+        total = len(objects)
+        return {"objects": [_object_info(o)
+                            for o in objects[:params["limit"]]],
+                "count": min(total, params["limit"]), "total": total}
+    if command == "object.inspect":
+        return _object_info(_obj_or_error(params["name"]))
+    if command == "object.add":
+        kind, size = params["kind"], params.get("size")
+        location = params["location"]
+        if kind == "CAMERA":
+            obj = camera_ops.create_camera(
+                bpy.context, params.get("name") or "XSX_Camera",
+                location)
+        elif kind == "LIGHT":
+            obj = materials_lighting.create_light(
+                bpy.context, params.get("name") or "XSX_Light",
+                'AREA', location, 600.0)
+        elif kind == "EMPTY":
+            obj = bpy.data.objects.new(
+                params.get("name") or "XSX_Empty", None)
+            scene.collection.objects.link(obj)
+            obj.empty_display_type = 'PLAIN_AXES'
+            obj.location = location
+        else:
+            ops = {
+                "CUBE": (bpy.ops.mesh.primitive_cube_add,
+                         {"size": size} if size else {}),
+                "SPHERE": (bpy.ops.mesh.primitive_uv_sphere_add,
+                           {"radius": size} if size else {}),
+                "CYLINDER": (bpy.ops.mesh.primitive_cylinder_add,
+                             {"radius": size} if size else {}),
+                "CONE": (bpy.ops.mesh.primitive_cone_add,
+                         {"radius1": size} if size else {}),
+                "TORUS": (bpy.ops.mesh.primitive_torus_add,
+                          {"major_radius": size,
+                           "minor_radius": size * 0.25} if size else {}),
+                "PLANE": (bpy.ops.mesh.primitive_plane_add,
+                          {"size": size} if size else {}),
+            }
+            op, kwargs = ops[kind]
+            op(location=location, **kwargs)
+            obj = bpy.context.view_layer.objects.active
+            if params.get("name"):
+                obj.name = params["name"]
+        if params.get("rotation_euler"):
+            obj.rotation_euler = params["rotation_euler"]
+        if params.get("scale"):
+            obj.scale = params["scale"]
+        if params.get("collection"):
+            _move_to_collection(obj, params["collection"])
+        _select_only(obj)
+        return _object_info(obj)
+    if command == "object.transform":
+        obj = _obj_or_error(params["name"])
+        frame = params.get("frame", scene.frame_current)
+        for key in ("location", "rotation_euler", "scale"):
+            if key in params:
+                setattr(obj, key, params[key])
+                if params.get("keyframe"):
+                    obj.keyframe_insert(key, frame=frame)
+        bpy.context.view_layer.update()
+        info = _object_info(obj)
+        info["keyframed"] = bool(params.get("keyframe"))
+        info["frame"] = frame
+        return info
+    if command == "object.organize":
+        done, missing = [], []
+        parent = None
+        if params.get("parent"):
+            parent = _obj_or_error(params["parent"])
+        for name in params["names"]:
+            obj = bpy.data.objects.get(name)
+            if obj is None:
+                missing.append(name)
+                continue
+            if params.get("collection"):
+                _move_to_collection(obj, params["collection"])
+            if parent is not None:
+                ancestor, cycle = parent, False
+                while ancestor is not None:
+                    if ancestor == obj:
+                        cycle = True
+                        break
+                    ancestor = ancestor.parent
+                if cycle:
+                    raise ipc.IPCValidationError(
+                        "parenting %s under %s would create a cycle"
+                        % (name, parent.name))
+                world = obj.matrix_world.copy()
+                obj.parent = parent
+                obj.matrix_parent_inverse = \
+                    parent.matrix_world.inverted()
+                obj.matrix_basis = world
+            elif params.get("unparent"):
+                world = obj.matrix_world.copy()
+                obj.parent = None
+                obj.matrix_basis = world
+            if "hide_viewport" in params:
+                obj.hide_viewport = params["hide_viewport"]
+            if "hide_render" in params:
+                obj.hide_render = params["hide_render"]
+            if "select" in params:
+                obj.select_set(params["select"])
+                if params["select"]:
+                    bpy.context.view_layer.objects.active = obj
+            done.append(_object_info(obj))
+        return {"objects": done, "missing": missing}
+    if command == "object.delete":
+        deleted, missing = [], []
+        for name in params["names"]:
+            obj = bpy.data.objects.get(name)
+            if obj is None:
+                missing.append(name)
+            else:
+                bpy.data.objects.remove(obj, do_unlink=True)
+                deleted.append(name)
+        return {"deleted": deleted, "missing": missing}
+    if command == "character.create":
+        name = params.get("name") or "XSX_Character"
+        kind = params["kind"]
+        mesh = rig = None
+        bind = "skipped"
+        if params["with_mesh"]:
+            if kind == "HUMANOID":
+                mesh = mesh_authoring.build_template_character(
+                    bpy.context, name)
+            elif kind == "MECHANICAL":
+                mesh = _primary(mesh_authoring.build_mechanical(
+                    bpy.context, name))
+            else:
+                mesh = _primary(mesh_authoring.build_creature(
+                    bpy.context, name, kind=kind))
+        if params["with_rig"]:
+            rig = _build_rig(name + "_Rig", kind)
+            if mesh is not None and kind == "HUMANOID":
+                result = bpy.ops.xsx.bind_mesh_to_rig(
+                    mesh_name=mesh.name, rig_name=rig.name)
+                bind = "bound" if 'FINISHED' in result else "failed"
+            elif mesh is not None:
+                bind = ("skipped: template vertex groups do not match "
+                        "this skeleton; use auto weights")
+        anchor = rig or mesh
+        if anchor is not None and any(params["location"]):
+            anchor.location = [anchor.location[i]
+                               + params["location"][i] for i in range(3)]
+        if mesh is not None:
+            scene.xsx.character_name = mesh.name
+        return {"name": name, "kind": kind, "bind": bind,
+                "mesh": _object_info(mesh) if mesh else None,
+                "rig": _object_info(rig) if rig else None}
+    if command == "rig.create":
+        rig = _build_rig(params.get("name") or "XSX_Rig",
+                         params["kind"], params.get("custom_spec"))
+        return _object_info(rig)
+    if command == "rig.ik_fk":
+        rig = _rig_or_error(params.get("rig"))
+        limb_bones = {"ARM_L": "forearm.L", "ARM_R": "forearm.R",
+                      "LEG_L": "shin.L", "LEG_R": "shin.R"}
+        bone_name = params.get("bone") or limb_bones[params["limb"]]
+        pose_bone = rig.pose.bones.get(bone_name)
+        if pose_bone is None:
+            raise ipc.IPCError("bone not found: %s" % bone_name,
+                               code="not_found")
+        changed = 0
+        for con in pose_bone.constraints:
+            if con.type == 'IK':
+                con.influence = params["ik_amount"]
+                changed += 1
+        if not changed:
+            raise ipc.IPCError(
+                "bone %s has no IK constraint" % bone_name,
+                code="not_found")
+        if params.get("limb") and hasattr(scene, "xsx"):
+            setattr(scene.xsx,
+                    {"ARM_L": "ik_arm_l", "ARM_R": "ik_arm_r",
+                     "LEG_L": "ik_leg_l",
+                     "LEG_R": "ik_leg_r"}[params["limb"]],
+                    params["ik_amount"])
+        return {"rig": rig.name, "bone": bone_name,
+                "ik_amount": params["ik_amount"],
+                "constraints_changed": changed}
+    if command == "rig.attach_prop":
+        prop = _obj_or_error(params["prop"])
+        if params.get("detach"):
+            result = bpy.ops.xsx.detach_prop(prop_name=prop.name)
+            return {"prop": prop.name, "attached": False,
+                    "ok": 'FINISHED' in result}
+        rig = _rig_or_error(params.get("rig"))
+        scene.xsx.rig_name = rig.name
+        result = bpy.ops.xsx.attach_prop_to_hand(
+            prop_name=prop.name, side=params["side"],
+            bone_name=params.get("bone") or "")
+        if 'FINISHED' not in result:
+            raise ipc.IPCError(
+                "attach failed: check hand bone exists on %s" % rig.name,
+                code="handler_error")
+        return {"prop": prop.name, "attached": True, "rig": rig.name,
+                "bone": params.get("bone")
+                or ("hand." + params["side"])}
+    if command in ("shapekey.list", "shapekey.add", "shapekey.set"):
+        mesh = _mesh_or_error(params.get("mesh"))
+        if command == "shapekey.add":
+            if mesh.data.shape_keys is None:
+                mesh.shape_key_add(name="Basis")
+            if params["key"] not in mesh.data.shape_keys.key_blocks:
+                mesh.shape_key_add(name=params["key"])
+        if command == "shapekey.set":
+            keys = mesh.data.shape_keys
+            if keys is None or params["key"] not in keys.key_blocks:
+                raise ipc.IPCError(
+                    "shape key %r not found on %s"
+                    % (params["key"], mesh.name), code="not_found")
+            block = keys.key_blocks[params["key"]]
+            block.value = params["value"]
+            if params.get("keyframe"):
+                block.keyframe_insert(
+                    "value",
+                    frame=params.get("frame", scene.frame_current))
+        keys = mesh.data.shape_keys
+        return {"mesh": mesh.name,
+                "shape_keys": [{"name": k.name, "value": float(k.value)}
+                               for k in keys.key_blocks]
+                if keys else []}
+    if command == "camera.create":
+        cam = camera_ops.create_camera(
+            bpy.context, params.get("name") or "XSX_Camera",
+            params["location"], target=params["target"],
+            lens=params["lens"])
+        if params["set_active"]:
+            scene.camera = cam
+        _select_only(cam)
+        return _object_info(cam)
+    if command == "shot.list":
+        return {"shots": _timeline_state(scene)["shots"],
+                "camera": scene.camera.name if scene.camera else None}
+    if command == "shot.create":
+        result = bpy.ops.xsx.create_shot(
+            name=params["name"], frame_start=params["frame_start"],
+            frame_end=params["frame_end"], lens=params["lens"],
+            distance=params["distance"], height=params["height"],
+            angle_deg=params["angle_deg"], target_z=params["target_z"])
+        if 'FINISHED' not in result:
+            raise ipc.IPCError("shot creation failed",
+                               code="handler_error")
+        return {"shots": _timeline_state(scene)["shots"],
+                "camera": scene.camera.name if scene.camera else None}
+    if command == "shot.activate":
+        index = next((i for i, s in enumerate(scene.xsx.shots)
+                      if s.name == params["name"]), None)
+        if index is None:
+            raise ipc.IPCError("shot not found: %s" % params["name"],
+                               code="not_found")
+        result = bpy.ops.xsx.activate_shot(index=index)
+        if 'FINISHED' not in result:
+            raise ipc.IPCError("shot activation failed",
+                               code="handler_error")
+        return {"shot": params["name"],
+                "camera": scene.camera.name if scene.camera else None,
+                "frame_current": scene.frame_current}
+    if command == "material.apply":
+        if params.get("names"):
+            targets = [bpy.data.objects.get(n) for n in params["names"]]
+            missing = [n for n, o in zip(params["names"], targets)
+                       if o is None]
+            targets = [o for o in targets if o is not None]
+        else:
+            targets = [o for o in scene.objects if o.select_get()] \
+                or [bpy.context.view_layer.objects.active]
+            targets = [o for o in targets if o is not None]
+            missing = []
+        if not targets:
+            raise ipc.IPCError("no target objects for material",
+                               code="not_found")
+        material = materials_lighting.make_material(
+            params.get("name") or ("XSX_" + params["preset"]),
+            params["preset"],
+            base_color=tuple(params["base_color"])
+            if params.get("base_color") else None)
+        applied = [o.name for o in targets
+                   if materials_lighting.assign_material(o, material)]
+        return {"material": material.name, "preset": params["preset"],
+                "applied": applied, "missing": missing,
+                "skipped": [o.name for o in targets
+                            if o.name not in applied]}
+    if command == "lighting.apply":
+        result = bpy.ops.xsx.lighting_preset(
+            preset=params["preset"],
+            replace='REPLACE' if params["replace"] else 'KEEP')
+        if 'FINISHED' not in result:
+            raise ipc.IPCError("lighting preset failed",
+                               code="handler_error")
+        return {"preset": params["preset"],
+                "lights": [_object_info(o) for o in scene.objects
+                           if o.type == 'LIGHT']}
+    if command == "light.add":
+        count = sum(1 for o in scene.objects if o.type == 'LIGHT')
+        light = materials_lighting.create_light(
+            bpy.context, params.get("name")
+            or ("XSX_Light_%02d" % (count + 1)),
+            params["kind"], params["location"], params["energy"],
+            color=tuple(params["color"]) if params.get("color")
+            else (1, 1, 1),
+            target=params["target"], size=params["size"])
+        _select_only(light)
+        return _object_info(light)
+    if command == "timeline.get":
+        return _timeline_state(scene)
+    if command == "timeline.set":
+        if "frame_start" in params:
+            scene.frame_start = params["frame_start"]
+        if "frame_end" in params:
+            scene.frame_end = max(scene.frame_start,
+                                  params["frame_end"])
+        if "fps" in params:
+            scene.render.fps = max(1, round(params["fps"]))
+            scene.render.fps_base = scene.render.fps / params["fps"]
+        if "frame_current" in params:
+            scene.frame_set(max(scene.frame_start,
+                                min(scene.frame_end,
+                                    params["frame_current"])))
+        return _timeline_state(scene)
+    if command == "code.execute":
+        name = params.get("name") or "XSX_DesktopScript.py"
+        text = bpy.data.texts.get(name) or bpy.data.texts.new(name)
+        text.clear()
+        text.write(params["source"])
+        ok, output = code_runner.run_code_text(bpy.context, name)
+        return {"ok": ok, "name": name,
+                "output": output[-8000:],
+                "output_truncated": len(output) > 8000}
+    if command == "simulation.apply":
+        kind, settings = params["kind"], dict(params["settings"])
+        if kind == "wind":
+            location = settings.pop("location", [0, 0, 1])
+            direction = settings.pop("direction", None)
+            bpy.ops.object.effector_add(type='WIND', location=location)
+            wind = bpy.context.view_layer.objects.active
+            wind.name = params.get("name") or "XSX_Wind"
+            if "strength" in settings:
+                wind.field.strength = settings["strength"]
+            if "noise" in settings:
+                wind.field.noise = settings["noise"]
+            if "flow" in settings:
+                wind.field.flow = settings["flow"]
+            if "seed" in settings:
+                wind.field.seed = int(settings["seed"])
+            if direction:
+                camera_ops.look_at(
+                    wind, [location[i] + direction[i]
+                           for i in range(3)])
+            info = _object_info(wind)
+            info["field_type"] = wind.field.type
+            info["strength"] = float(wind.field.strength)
+            return {"kind": kind, "object": info,
+                    "note": "wind force field; affects cloth/hair/"
+                            "particles/soft bodies in its range"}
+        obj = _obj_or_error(params["object"])
+        if obj.type != 'MESH':
+            raise ipc.IPCValidationError(
+                "simulation.apply needs a mesh, %s is %s"
+                % (obj.name, obj.type))
+        _select_only(obj)
+        operator = getattr(bpy.ops.xsx, _SIM_OPERATORS[kind])
+        try:
+            result = operator(**settings)
+        except TypeError as exc:
+            raise ipc.IPCValidationError(
+                "bad %s settings: %s" % (kind, exc))
+        if 'FINISHED' not in result:
+            raise ipc.IPCError(
+                "%s setup failed on %s (see Blender report)"
+                % (kind, obj.name), code="handler_error")
+        state = _sim_cache_state(scene, only_object=obj.name)
+        return {"kind": kind, "object": _object_info(obj),
+                "entries": state["entries"], "caches": state["caches"]}
+    if command == "simulation.bake":
+        action = params["action"]
+        note = ("Blender point-cache bake operators are scene-wide; "
+                "object only filters the reported entries")
+        if action in ("bake", "invalidate", "rebake"):
+            try:
+                if action in ("invalidate", "rebake"):
+                    bpy.ops.ptcache.free_bake_all()
+                if action in ("bake", "rebake"):
+                    bpy.ops.ptcache.bake_all()
+            except RuntimeError as exc:
+                raise ipc.IPCError(
+                    "point-cache %s failed: %s" % (action, exc),
+                    code="bake_failed")
+        state = _sim_cache_state(scene,
+                                 only_object=params.get("object"))
+        state["action"] = action
+        state["note"] = note
+        return state
+    if command == "asset.import":
+        return _asset_import(scene, params)
     raise ipc.IPCValidationError("unknown command %r" % command,
                                  code="unknown_command")
 

@@ -18,6 +18,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.xshanex.xsxstudio.R
+import com.xshanex.xsxstudio.data.DraftEditor
 import com.xshanex.xsxstudio.net.ApiException
 import com.xshanex.xsxstudio.net.ExportItem
 import com.xshanex.xsxstudio.net.ProjectSummary
@@ -318,6 +319,13 @@ class MainActivity : AppCompatActivity() {
             Row("Connection", "$url · $transport\n$expiry\n" +
                 "Token encrypted in Android Keystore, never backed up.",
                 "", "connection"),
+            Row("Connection diagnostics",
+                "Network, transport, token expiry, workstation health",
+                "", "diagnostics"),
+            Row("Offline drafts",
+                "${app.cache.draftProjectIds().size} unsynced draft(s) " +
+                    "on this phone — tap to review and open",
+                "", "drafts"),
             Row("What this phone can and cannot do", "Heavy-work limits, honestly", "", "limits"),
             Row("Refresh", "Reload the current tab from the workstation", "", "refresh"),
             Row("Disconnect this phone",
@@ -335,8 +343,7 @@ class MainActivity : AppCompatActivity() {
                     .putExtra(ProjectActivity.EXTRA_REVISION, p.revision))
             }
             "renders" -> renders.firstOrNull { it.id == row.key }?.let { job ->
-                if (job.isActive) confirmCancel(job)
-                else toast("${job.projectName}: ${job.status} ${job.message}")
+                showRenderDetail(job)
             }
             "exports" -> exports.firstOrNull { it.id == row.key }?.let { item ->
                 val options = if (item.isPng)
@@ -357,7 +364,11 @@ class MainActivity : AppCompatActivity() {
                     }.show()
             }
             "more" -> when (row.key) {
-                "connection" -> toast(workstationLine())
+                "connection" -> startActivity(
+                    Intent(this, DiagnosticsActivity::class.java))
+                "diagnostics" -> startActivity(
+                    Intent(this, DiagnosticsActivity::class.java))
+                "drafts" -> showDrafts()
                 "limits" -> startActivity(Intent(this, LimitsActivity::class.java))
                 "refresh" -> { tab = "projects"; refresh() }
                 "disconnect" -> AlertDialog.Builder(this)
@@ -390,6 +401,74 @@ class MainActivity : AppCompatActivity() {
                     }.setNegativeButton("Keep", null).show()
             }
         }
+    }
+
+    /** Offline drafts browser: every unsynced draft on this phone,
+     *  with edit count and base revision; tap opens the project
+     *  (cached copy + draft work fully offline, Sync when back). */
+    private fun showDrafts() {
+        val drafts = app.cache.draftProjectIds().mapNotNull { key ->
+            // File name is the sanitized id; the draft body carries
+            // the real projectId, prefer it.
+            val draft = app.cache.draft(key) ?: return@mapNotNull null
+            draft.optString("projectId", key) to draft
+        }
+        if (drafts.isEmpty()) {
+            AlertDialog.Builder(this).setTitle("Offline drafts")
+                .setMessage("No unsynced drafts. Edits you make " +
+                    "offline are kept here until Sync succeeds.")
+                .setPositiveButton("Close", null).show()
+            return
+        }
+        val labels = drafts.map { (id, draft) ->
+            val name = draft.optJSONObject("manifest")
+                ?.optJSONObject("project")?.optString("name", id) ?: id
+            "$name — ${DraftEditor.editsOf(draft).size} edit(s), " +
+                "base rev ${draft.optLong("baseRevision")}"
+        }.toTypedArray()
+        AlertDialog.Builder(this).setTitle("Offline drafts")
+            .setItems(labels) { _, which ->
+                val (id, draft) = drafts[which]
+                val name = draft.optJSONObject("manifest")
+                    ?.optJSONObject("project")?.optString("name", id) ?: id
+                startActivity(Intent(this, ProjectActivity::class.java)
+                    .putExtra(ProjectActivity.EXTRA_ID, id)
+                    .putExtra(ProjectActivity.EXTRA_NAME, name)
+                    .putExtra(ProjectActivity.EXTRA_REVISION,
+                        draft.optLong("baseRevision")))
+            }.setNegativeButton("Close", null).show()
+    }
+
+    /** Render queue detail: fresh status from the workstation when
+     *  reachable (GET renders/{job}), cancel for active jobs. The
+     *  server reports status only — no invented progress. */
+    private fun showRenderDetail(job: RenderJob) {
+        fun dialog(j: RenderJob, note: String) {
+            val builder = AlertDialog.Builder(this)
+                .setTitle("${j.projectName} · ${j.kind} render")
+                .setMessage("Status: ${j.status}\n" +
+                    "Frames: ${j.frameStart}–${j.frameEnd}\n" +
+                    (if (j.queuedAt.isNotBlank())
+                        "Queued: ${j.queuedAt}\n" else "") +
+                    (if (j.message.isNotBlank())
+                        "Detail: ${j.message}\n" else "") +
+                    "Job: ${j.id}" + note)
+                .setNegativeButton("Close", null)
+            if (j.isActive) builder.setPositiveButton("Cancel render") { _, _ ->
+                confirmCancel(j)
+            }
+            builder.show()
+        }
+        val api = app.api() ?: run {
+            dialog(job, "\n\nOffline: showing last known status.")
+            return
+        }
+        io({ api.render(job.projectId, job.id) },
+            onOk = { fresh ->
+                dialog(fresh.copy(projectName = job.projectName), "") },
+            onErr = { dialog(job,
+                "\n\nCould not refresh (${it.message}); " +
+                    "showing last known status.") })
     }
 
     private fun confirmCancel(job: RenderJob) {

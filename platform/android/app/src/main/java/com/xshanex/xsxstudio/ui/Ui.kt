@@ -42,6 +42,7 @@ fun Activity.chipButton(parent: LinearLayout, label: String,
         else com.google.android.material.R.attr.materialButtonOutlinedStyle)
     b.text = label
     b.minHeight = (48 * resources.displayMetrics.density).toInt()
+    b.minWidth = (48 * resources.displayMetrics.density).toInt()
     val lp = LinearLayout.LayoutParams(
         LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
     lp.marginEnd = (8 * resources.displayMetrics.density).toInt()

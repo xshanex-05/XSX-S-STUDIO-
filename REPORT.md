@@ -917,3 +917,57 @@ device run, owner/GPTWeb GUI verdict; GitHub Actions permission
 owner step. Token mode cannot be selected/guaranteed by agent;
 Additional-only scope, no Weekly video work. No
 merge/deploy/publish/approval.
+
+## 23. Production studio expansion (2027-01-02)
+
+Reconciled: `tests.test_desktop_cel` and `tests.test_sync_streaming`
+exist on the branch and resolve in `scripts/ci_local.py` (the earlier
+missing-files report was a stale public snapshot). Curated local CI
+now 48 modules, PASS (62.6s suite, 2027-01-02, Linux VM; local CI,
+not GitHub CI). Full discovery run separately; result recorded in
+the batch handoff, expected failures kept separate.
+
+Implemented + tested this batch:
+- Real 2D cel editor: brush/pencil/eraser on real PIL bitmaps,
+  layers, onion skin, frame ops/hold/exposure, zoom/pan/fit,
+  image/sequence import, PNG-seq + video export, persistence.
+  Layer bitmaps are base64 in the manifest (known cost).
+- Timeline/audio: multi-track types, flags, scrub/snap, clip
+  move/trim/split/duplicate, WAV waveform, clip trim/source-in/
+  gain/pan/fades into real mixdown. No playback engine/recording.
+- Blender IPC: object/character/rig/IK-FK/prop/shape-key/camera/
+  shot/material/lighting/timeline/code/simulation/asset commands,
+  authenticated, validated; protocol tested over real sockets with
+  a fake-scene handler. Blender not installed in VM: Blender-side
+  handlers NOT TESTED in Blender.
+- Simulation: wind, settings validation, honest capability table
+  (fire has no core solver; smoke preview-grade, water SPH-lite),
+  bake/invalidate/rebake/cache status, preview execution.
+- Asset library (`xsx/asset_library.py`): register/import,
+  thumbnails, search/tags, relink, hash verify, placement,
+  persistence.
+- Render/export: presets, validation matrix, queue status/ETA,
+  cancel/resume, corrupt-state quarantine, atomic writes,
+  stale-frame prevention, ffprobe-validated atomic export.
+- Install: manifest-hash-verified clean install without repo
+  (tested in temp dir on Linux), secret/symlink exclusion,
+  reproducible zip, ffmpeg/Pillow detection. Windows package
+  0.4.0: 612,295 B, sha256
+  9c1c5666c0c286ef585c2c33655a0fa54e60ca9c20fd2f8a3b424c52d76c8152.
+  Windows install/launch NOT TESTED (no Windows machine).
+- Android: landscape layouts all screens, diagnostics activity,
+  >=48dp touch targets, loop/speed playback, conflict summary,
+  offline drafts browser, render detail, streamed media import
+  (image/audio/video). APK debug-signed 5,978,599 B, sha256
+  f4b59068e579278ee0e9b412003e3e58ececb146250bb8d02c64d36fa2a0ea9d,
+  signature verified. Device run NOT TESTED (no KVM/device).
+  Gradle config normalised for a normal dev machine; Gradle build
+  NOT run in VM (no Java/Gradle on PATH).
+- Blender add-on zip rebuilt (dist/xsx_studio-0.1.0.zip).
+- GUI evidence screenshots regenerated under Xvfb (Linux), real app.
+
+Still NOT TESTED / BLOCKED: Windows install/launch, Android device
+run, Blender-side IPC execution, owner/GPTWeb GUI verdict, GitHub
+Actions permission (owner step). Token mode cannot be
+selected/guaranteed by agent; Additional-only scope, no Weekly
+video work. No merge/deploy/publish/approval.

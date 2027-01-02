@@ -12,7 +12,8 @@ from __future__ import annotations
 import tkinter as tk
 from tkinter import colorchooser, filedialog, messagebox, simpledialog, ttk
 
-from .controller import INTERPOLATIONS, SHAPE_KINDS, StudioController
+from .controller import (BRUSH_TOOLS, INTERPOLATIONS, SHAPE_KINDS,
+                         TRACK_TYPES, StudioController, color_hex)
 
 BG = "#141824"
 PANEL = "#1c2233"
@@ -37,6 +38,14 @@ class StudioApp(tk.Tk):
         self.cel_index = 0            # current cel in selected sequence
         self.onion_var = None
         self._drag = None             # viewport drag state
+        self._stroke = None           # in-progress brush stroke
+        self._pan_drag = None
+        self._clip_drag = None        # timeline clip drag state
+        self._view_custom = False     # user zoomed/panned
+        self._cel_photos = {}         # PhotoImage cache (refs kept)
+        self._wave_cache = {}
+        self.brush_colour = "#111111"
+        self.production_buttons = {}
         self._key_drag = None         # timeline/graph key drag state
         self._timeline_geom = {}
         self._graph_geom = {}
@@ -174,12 +183,102 @@ class StudioApp(tk.Tk):
             self._button(cel_tools, label, cmd).pack(side="left", padx=2,
                                                      pady=4)
         self.onion_var = tk.BooleanVar(value=False)
-        tk.Checkbutton(cel_tools, text="Onion", variable=self.onion_var,
-                       bg=PANEL, fg=TEXT, activebackground=PANEL,
-                       selectcolor=ACCENT,
-                       command=self.draw).pack(side="left", padx=4)
+        tk.Checkbutton(
+            cel_tools, text="Onion", variable=self.onion_var,
+            bg=PANEL, fg=TEXT, activebackground=PANEL,
+            selectcolor=ACCENT,
+            command=lambda: (self.c.set_onion(
+                enabled=self.onion_var.get()), self.draw())).pack(
+                side="left", padx=4)
         self.cel_label = tk.Label(cel_tools, text="", fg=MUTED, bg=PANEL)
         self.cel_label.pack(side="left", padx=6)
+
+        # Production draw tools: every control calls the controller.
+        draw_tools = tk.Frame(center, bg=PANEL)
+        draw_tools.pack(fill="x")
+        tk.Label(draw_tools, text="Draw:", fg=MUTED, bg=PANEL).pack(
+            side="left", padx=6)
+        self.tool_var = tk.StringVar(value="select")
+        tool_box = ttk.Combobox(
+            draw_tools, textvariable=self.tool_var, state="readonly",
+            width=9, values=["select", *BRUSH_TOOLS, "pan"])
+        tool_box.pack(side="left", pady=4)
+        tool_box.bind("<<ComboboxSelected>>",
+                      lambda _e: self.set_tool(self.tool_var.get()))
+        self.production_buttons["Tool"] = tool_box
+        tk.Label(draw_tools, text="Size", fg=MUTED, bg=PANEL).pack(
+            side="left", padx=(8, 2))
+        self.brush_size = tk.Scale(
+            draw_tools, from_=1, to=80, orient="horizontal", length=90,
+            bg=PANEL, fg=TEXT, highlightthickness=0, showvalue=0,
+            command=lambda v: self._brush_changed(size=float(v)))
+        self.brush_size.set(12)
+        self.brush_size.pack(side="left")
+        tk.Label(draw_tools, text="Opacity", fg=MUTED, bg=PANEL).pack(
+            side="left", padx=(8, 2))
+        self.brush_opacity = tk.Scale(
+            draw_tools, from_=5, to=100, orient="horizontal", length=80,
+            bg=PANEL, fg=TEXT, highlightthickness=0, showvalue=0,
+            command=lambda v: self._brush_changed(
+                opacity=float(v) / 100))
+        self.brush_opacity.set(100)
+        self.brush_opacity.pack(side="left")
+        self.colour_btn = self._button(draw_tools, "Colour",
+                                       self.pick_brush_colour)
+        self.colour_btn.pack(side="left", padx=3, pady=4)
+        self.production_buttons["Colour"] = self.colour_btn
+        for label, cmd in [("Add Layer", self.add_cel_layer),
+                           ("Layer ↑", lambda: self.move_cel_layer(1)),
+                           ("Layer ↓", lambda: self.move_cel_layer(-1)),
+                           ("Show/Hide", self.toggle_layer_visible),
+                           ("Lock", self.toggle_layer_lock),
+                           ("BG…", self.set_cel_background),
+                           ("Zoom +", lambda: self.zoom_view(1.25)),
+                           ("Zoom −", lambda: self.zoom_view(0.8)),
+                           ("Fit", self.fit_view),
+                           ("PNG Seq…", self.export_png_sequence),
+                           ("Video…", self.export_video)]:
+            btn = self._button(draw_tools, label, cmd)
+            btn.pack(side="left", padx=2, pady=4)
+            self.production_buttons[label] = btn
+
+        # Timeline / audio tools.
+        tl_tools = tk.Frame(center, bg=PANEL)
+        tl_tools.pack(fill="x")
+        tk.Label(tl_tools, text="Timeline:", fg=MUTED, bg=PANEL).pack(
+            side="left", padx=6)
+        self.track_type_var = tk.StringVar(value="text")
+        track_box = ttk.Combobox(
+            tl_tools, textvariable=self.track_type_var,
+            state="readonly", width=9, values=list(TRACK_TYPES))
+        track_box.pack(side="left", pady=4)
+        self.production_buttons["Track type"] = track_box
+        for label, cmd in [("Add Track", self.add_timeline_track),
+                           ("Visible", lambda:
+                            self.toggle_track_flag("visible")),
+                           ("Mute", lambda:
+                            self.toggle_track_flag("muted")),
+                           ("Lock", lambda:
+                            self.toggle_track_flag("locked")),
+                           ("Split Clip", self.split_selected_clip),
+                           ("Duplicate Clip",
+                            self.duplicate_selected_clip),
+                           ("Trim Clip…", self.trim_selected_clip),
+                           ("Delete Clip", self.delete_selected_clip),
+                           ("Import WAV…", self.import_wav),
+                           ("Mixdown…", self.mixdown)]:
+            btn = self._button(tl_tools, label, cmd)
+            btn.pack(side="left", padx=2, pady=4)
+            self.production_buttons[label] = btn
+        self.snap_var = tk.BooleanVar(value=True)
+        tk.Checkbutton(
+            tl_tools, text="Snap", variable=self.snap_var, bg=PANEL,
+            fg=TEXT, activebackground=PANEL, selectcolor=ACCENT,
+            command=lambda: self.c.set_snapping(
+                enabled=self.snap_var.get())).pack(side="left", padx=4)
+        self.track_label = tk.Label(tl_tools, text="", fg=MUTED,
+                                    bg=PANEL)
+        self.track_label.pack(side="left", padx=6)
 
         self.canvas = tk.Canvas(center, bg="#0d1019",
                                 highlightthickness=0)
@@ -189,6 +288,9 @@ class StudioApp(tk.Tk):
         self.canvas.bind("<ButtonRelease-1>", self._canvas_release)
         self.canvas.bind("<Double-Button-1>", self._canvas_double)
         self.canvas.bind("<Configure>", lambda _e: self.draw())
+        self.canvas.bind("<MouseWheel>", self._canvas_wheel)
+        self.canvas.bind("<Button-4>", self._canvas_wheel)
+        self.canvas.bind("<Button-5>", self._canvas_wheel)
 
         controls = tk.Frame(center, bg=BG)
         controls.pack(fill="x")
@@ -345,6 +447,7 @@ class StudioApp(tk.Tk):
             self.channel_var.set(channels[0])
         self.refresh_properties()
         self._refresh_cel_label()
+        self._refresh_track_label()
         self.draw()
         self.draw_timeline()
         self.draw_graph()
@@ -529,7 +632,10 @@ class StudioApp(tk.Tk):
                        ("All files", "*.*")])
         if sources:
             self.cel_index = 0
-            self._guard(lambda: self.c.import_cel_frames(list(sources)))
+            # Real image-sequence import (decodes + embeds bitmaps,
+            # works before first save).
+            self._guard(lambda: self.c.import_image_sequence(
+                list(sources)))
 
     def add_blank_cel(self):
         seq_id = self._cel_target()
@@ -543,7 +649,8 @@ class StudioApp(tk.Tk):
         if seq_id:
             index = self.cel_index
             self.cel_index += 1
-            self._guard(lambda: self.c.duplicate_cel(seq_id, index))
+            # Own bitmap copy: drawing on it never edits the original.
+            self._guard(lambda: self.c.duplicate_frame(seq_id, index))
 
     def delete_cel(self):
         seq_id = self._cel_target()
@@ -595,6 +702,233 @@ class StudioApp(tk.Tk):
             self._guard(lambda: self.c.set_cel_exposure(
                 seq_id, self.cel_index, frames))
 
+    # ------------------------------------------------- production draw
+    def set_tool(self, tool):
+        self.tool_var.set(tool)
+        if tool in BRUSH_TOOLS:
+            self.c.set_brush(tool=tool)
+        self.status.config(text=f"Tool: {tool}")
+        return tool
+
+    def _brush_changed(self, size=None, opacity=None):
+        try:
+            self.c.set_brush(size=size, opacity=opacity)
+        except Exception:
+            pass
+
+    def pick_brush_colour(self):
+        _rgb, chosen = colorchooser.askcolor(
+            color=self.brush_colour, title="Brush colour")
+        if chosen:
+            self.brush_colour = chosen
+            self.c.set_brush(colour=chosen)
+            self.colour_btn.config(bg=chosen)
+
+    def _active_layer(self, seq_id):
+        layers = self.c.cel_layers(seq_id, self.cel_index)["layers"]
+        for layer in layers:
+            if layer["id"] == self.c.active_layer_id:
+                return layer
+        return layers[-1] if layers else None
+
+    def add_cel_layer(self):
+        seq_id = self._cel_target()
+        if seq_id:
+            self._guard(lambda: self.c.add_cel_layer(
+                seq_id, self.cel_index))
+
+    def move_cel_layer(self, direction):
+        seq_id = self._cel_target()
+        if seq_id:
+            layer = self._active_layer(seq_id)
+            self._guard(lambda: self.c.move_cel_layer(
+                seq_id, self.cel_index, layer["id"], direction))
+
+    def toggle_layer_visible(self):
+        seq_id = self._cel_target()
+        if seq_id:
+            layer = self._active_layer(seq_id)
+            self._guard(lambda: self.c.set_cel_layer(
+                seq_id, self.cel_index, layer["id"],
+                visible=not layer["visible"]))
+
+    def toggle_layer_lock(self):
+        seq_id = self._cel_target()
+        if seq_id:
+            layer = self._active_layer(seq_id)
+            self._guard(lambda: self.c.set_cel_layer(
+                seq_id, self.cel_index, layer["id"],
+                locked=not layer["locked"]))
+
+    def set_cel_background(self):
+        seq_id = self._cel_target()
+        if not seq_id:
+            return
+        if messagebox.askyesno(
+                "Cel background",
+                "Transparent background?  (No = pick a colour)"):
+            self._guard(lambda: self.c.set_cel_background(
+                seq_id, self.cel_index, None))
+            return
+        _rgb, chosen = colorchooser.askcolor(title="Cel background")
+        if chosen:
+            self._guard(lambda: self.c.set_cel_background(
+                seq_id, self.cel_index, chosen))
+
+    def zoom_view(self, factor):
+        self._view_custom = True
+        self.c.zoom_view(factor, self.canvas.winfo_width() / 2,
+                         self.canvas.winfo_height() / 2)
+        self.draw()
+
+    def fit_view(self):
+        self._view_custom = False
+        self.c.fit_view(max(self.canvas.winfo_width(), 600),
+                        max(self.canvas.winfo_height(), 360))
+        self.draw()
+
+    def _canvas_wheel(self, event):
+        factor = 1.1 if getattr(event, "delta", 0) > 0 \
+            or getattr(event, "num", 0) == 4 else 0.9
+        self._view_custom = True
+        self.c.zoom_view(factor, event.x, event.y)
+        self.draw()
+
+    def export_png_sequence(self):
+        seq_id = self._cel_target()
+        if not seq_id:
+            return
+        outdir = filedialog.askdirectory(
+            title="Export PNG sequence to folder")
+        if outdir:
+            files = self._guard(lambda: self.c.export_cel_png_sequence(
+                seq_id, outdir))
+            if files:
+                self.status.config(
+                    text=f"Exported {len(files)} PNG frames")
+
+    def export_video(self):
+        seq_id = self._cel_target()
+        if not seq_id:
+            return
+        path = filedialog.asksaveasfilename(
+            title="Export video", defaultextension=".mp4",
+            filetypes=[("MP4 video", "*.mp4")])
+        if path:
+            result = self._guard(lambda: self.c.export_cel_video(
+                seq_id, path,
+                include_audio=bool(self.c.audio_tracks())))
+            if result:
+                self.status.config(text=f"Video: {result['path']}")
+
+    # ---------------------------------------------- timeline / audio
+    def add_timeline_track(self):
+        track = self._guard(lambda: self.c.add_timeline_track(
+            self.track_type_var.get()))
+        if track:
+            self.c.selected_track = track["id"]
+            self._refresh_track_label()
+
+    def _selected_track_id(self):
+        tracks = self.c.editor_tracks() if self.c.project else []
+        if not tracks:
+            messagebox.showinfo("XSX Studio", "No timeline tracks.")
+            return None
+        if self.c.selected_track in {t["id"] for t in tracks}:
+            return self.c.selected_track
+        self.c.selected_track = tracks[0]["id"]
+        return tracks[0]["id"]
+
+    def toggle_track_flag(self, flag):
+        track_id = self._selected_track_id()
+        if not track_id:
+            return
+        row = next(t for t in self.c.editor_tracks()
+                   if t["id"] == track_id)
+        self._guard(lambda: self.c.set_track_flags(
+            track_id, **{flag: not row[flag]}))
+        self._refresh_track_label()
+
+    def _selected_clip_or_warn(self):
+        if not self.c.selected_clip:
+            messagebox.showinfo(
+                "XSX Studio", "Select a clip in the timeline first.")
+            return None
+        return self.c.selected_clip
+
+    def split_selected_clip(self):
+        selected = self._selected_clip_or_warn()
+        if selected:
+            track_id, clip_id = selected
+            self._guard(lambda: self.c.split_clip(
+                track_id, clip_id, self.c.time))
+
+    def duplicate_selected_clip(self):
+        selected = self._selected_clip_or_warn()
+        if selected:
+            track_id, clip_id = selected
+            self._guard(lambda: self.c.duplicate_clip(
+                track_id, clip_id))
+
+    def delete_selected_clip(self):
+        selected = self._selected_clip_or_warn()
+        if selected:
+            track_id, clip_id = selected
+            self._guard(lambda: self.c.delete_clip(track_id, clip_id))
+
+    def trim_selected_clip(self):
+        selected = self._selected_clip_or_warn()
+        if not selected:
+            return
+        track_id, clip_id = selected
+        row = next(t for t in self.c.editor_tracks()
+                   if t["id"] == track_id)
+        clip = next(c for c in row["clips"] if c["id"] == clip_id)
+        duration = simpledialog.askfloat(
+            "Trim clip", "Duration (s):",
+            initialvalue=clip["duration"] or 1.0, minvalue=0.01)
+        if duration:
+            self._guard(lambda: self.c.trim_clip(
+                track_id, clip_id, duration=duration))
+
+    def import_wav(self):
+        path = filedialog.askopenfilename(
+            title="Import WAV audio",
+            filetypes=[("WAV audio", "*.wav"), ("All files", "*.*")])
+        if path:
+            clip = self._guard(lambda: self.c.import_audio(
+                path, start=self.c.time))
+            if clip:
+                self.status.config(text=f"Audio clip {clip.id} added")
+
+    def mixdown(self):
+        path = filedialog.asksaveasfilename(
+            title="Mixdown WAV", defaultextension=".wav",
+            filetypes=[("WAV audio", "*.wav")])
+        if path:
+            result = self._guard(lambda: self.c.mixdown_audio(path))
+            if result:
+                self.status.config(
+                    text=f"Mixdown {result['duration']:.2f}s, "
+                         f"{result['clips']} clips")
+
+    def _refresh_track_label(self):
+        if not hasattr(self, "track_label"):
+            return
+        if not self.c.project or not self.c.selected_track:
+            self.track_label.config(text="")
+            return
+        row = next((t for t in self.c.editor_tracks()
+                    if t["id"] == self.c.selected_track), None)
+        if row:
+            flags = "".join(
+                letter for letter, key in
+                (("V", "visible"), ("M", "muted"), ("L", "locked"))
+                if row[key])
+            self.track_label.config(
+                text=f"{row['id']} [{flags}] "
+                     f"{len(row['clips'])} clips")
+
     def _refresh_cel_label(self):
         if not hasattr(self, "cel_label"):
             return
@@ -608,11 +942,13 @@ class StudioApp(tk.Tk):
                        sequences[0])
         self.cel_index = max(
             0, min(self.cel_index, len(summary["asset_ids"]) - 1))
+        layer = self._active_layer(summary["id"])
         self.cel_label.config(
             text=f"{summary['id']} cel {self.cel_index + 1}/"
                  f"{len(summary['asset_ids'])} "
                  f"{summary['asset_ids'][self.cel_index]} "
-                 f"hold {summary['hold']} @ {summary['pose_fps']:g}fps")
+                 f"hold {summary['hold']} @ {summary['pose_fps']:g}fps"
+                 + (f" · {layer['name']}" if layer else ""))
 
     def on_select(self, _event):
         selection = self.tree.selection()
@@ -628,14 +964,47 @@ class StudioApp(tk.Tk):
 
     # --------------------------------------------------------- viewport
     def _viewport_rect(self):
-        """Letterboxed draw rect preserving project aspect."""
+        """Canvas rect on screen via the controller ViewTransform
+        (fit letterbox, or the user's zoom/pan)."""
         w = max(self.canvas.winfo_width(), 600)
         h = max(self.canvas.winfo_height(), 360)
         canvas = self.c.project.canvas if self.c.project else None
-        aspect = canvas.width / canvas.height if canvas else 16 / 9
-        dw = min(w, h * aspect)
-        dh = dw / aspect
-        return (w - dw) / 2, (h - dh) / 2, dw, dh
+        self.c.view.canvas_width = float(
+            canvas.width if canvas else 1920)
+        self.c.view.canvas_height = float(
+            canvas.height if canvas else 1080)
+        if self._view_custom:
+            self.c.view.view_width = float(w)
+            self.c.view.view_height = float(h)
+        else:
+            self.c.fit_view(w, h)
+        return self.c.view.rect
+
+    def _cel_photo(self, item, width, height):
+        """PhotoImage of the real composited bitmap cel (with onion
+        ghosts when enabled), or None for placeholder cels."""
+        try:
+            asset = self.c.project.asset(item["asset_id"])
+        except Exception:
+            return None
+        if not (asset.metadata or {}).get("cel_editor"):
+            return None
+        onion = bool(self.onion_var and self.onion_var.get())
+        info = self.c.cel_layers(item["id"], item["cel_index"])
+        key = (item["asset_id"], item["cel_index"], width, height,
+               onion, info["background"],
+               tuple((layer["id"], layer["visible"], layer["opacity"],
+                      layer["strokes"]) for layer in info["layers"]))
+        if key not in self._cel_photos:
+            try:
+                from PIL import ImageTk
+                image = self.c.composite_cel(
+                    item["id"], item["cel_index"], onion=onion)
+                image = image.resize((max(1, width), max(1, height)))
+                self._cel_photos = {key: ImageTk.PhotoImage(image)}
+            except Exception:
+                return None
+        return self._cel_photos[key]
 
     def draw(self):
         if not self.c.project:
@@ -660,6 +1029,27 @@ class StudioApp(tk.Tk):
             fill = _hex(it["fill"])
             outline = _hex(it["stroke"]) if it.get("stroke") else ""
             width = max(1, int(it.get("stroke_width") or 1))
+            if it["kind"] in ("cel", "cel_onion"):
+                photo = self._cel_photo(
+                    it, round(it["w"] * w), round(it["h"] * h)) \
+                    if it["kind"] == "cel" else None
+                if photo is not None:
+                    cv.create_image(X(it["x"]), Y(it["y"]),
+                                    anchor="nw", image=photo)
+                    if self.c.selected == ("cel", it["id"]):
+                        cv.create_rectangle(
+                            X(it["x"]) - 3, Y(it["y"]) - 3,
+                            X(it["x"] + it["w"]) + 3,
+                            Y(it["y"] + it["h"]) + 3,
+                            outline="#ffd166", width=2, dash=(5, 3))
+                    continue
+                if it["kind"] == "cel_onion":
+                    try:
+                        ghost = self.c.project.asset(it["asset_id"])
+                        if (ghost.metadata or {}).get("cel_editor"):
+                            continue  # in current composite already
+                    except Exception:
+                        pass
             if it["kind"] == "bone":
                 (x1, y1), (x2, y2) = it["points"]
                 cv.create_line(X(x1), Y(y1), X(x2), Y(y2),
@@ -699,8 +1089,35 @@ class StudioApp(tk.Tk):
                     outline="#ffd166", width=2, dash=(5, 3))
         self.time_label.config(text=f"{self.c.time:.2f}s")
 
+    def _stroke_point(self, event, seq_id):
+        """Screen point -> bitmap pixel of the current cel."""
+        ox, oy, w, h = self._viewport_rect()
+        canvas = self.c.project.canvas
+        seq = next(s for s in canvas.cels if s.id == seq_id)
+        info = self.c.cel_layers(seq_id, self.cel_index)
+        canvas_x = (event.x - ox) / w * canvas.width
+        canvas_y = (event.y - oy) / h * canvas.height
+        return ((canvas_x - seq.x) / seq.width * info["width"],
+                (canvas_y - seq.y) / seq.height * info["height"])
+
     def _canvas_press(self, event):
         if not self.c.project or not self.c.project.canvas:
+            return
+        tool = self.tool_var.get()
+        if tool == "pan":
+            self._view_custom = True
+            self._pan_drag = (event.x, event.y)
+            return
+        if tool in BRUSH_TOOLS:
+            seq_id = self._cel_target()
+            if not seq_id:
+                return
+            self.c.set_brush(tool=tool, size=self.brush_size.get(),
+                             opacity=self.brush_opacity.get() / 100,
+                             colour=self.brush_colour)
+            point = self._stroke_point(event, seq_id)
+            self._stroke = {"seq": seq_id, "points": [point],
+                            "screen": [(event.x, event.y)]}
             return
         ox, oy, w, h = self._viewport_rect()
         eid = self.c.element_at((event.x - ox) / w, (event.y - oy) / h)
@@ -719,6 +1136,24 @@ class StudioApp(tk.Tk):
             self.draw()
 
     def _canvas_drag(self, event):
+        if self._pan_drag:
+            self.c.pan_view(event.x - self._pan_drag[0],
+                            event.y - self._pan_drag[1])
+            self._pan_drag = (event.x, event.y)
+            self.draw()
+            return
+        if self._stroke:
+            self._stroke["points"].append(
+                self._stroke_point(event, self._stroke["seq"]))
+            last = self._stroke["screen"][-1]
+            self._stroke["screen"].append((event.x, event.y))
+            self.canvas.create_line(
+                last[0], last[1], event.x, event.y,
+                fill=self.brush_colour
+                if self.tool_var.get() != "eraser" else "#ff5d73",
+                width=max(1, int(self.brush_size.get()
+                                 * self.c.view.scale)), capstyle="round")
+            return
         if not self._drag:
             return
         canvas = self.c.project.canvas
@@ -735,6 +1170,15 @@ class StudioApp(tk.Tk):
         self.draw()
 
     def _canvas_release(self, _event):
+        if self._pan_drag:
+            self._pan_drag = None
+            return
+        if self._stroke:
+            stroke, self._stroke = self._stroke, None
+            self._cel_photos = {}
+            self._guard(lambda: self.c.apply_stroke(
+                stroke["seq"], self.cel_index, stroke["points"]))
+            return
         if self._drag:
             self._drag = None
             self.c.end_transaction()
@@ -824,9 +1268,71 @@ class StudioApp(tk.Tk):
                                  "motion": track["motion"],
                                  "channel": track["channel"]})
             y += self._ROW_H
+        # Unified editor tracks: cel/audio/image/video/text/effect
+        # (motion layers already drawn above as placements).
+        for track in rows.get("editor_tracks", []):
+            if track["type"] == "motion":
+                continue
+            flags = "".join(
+                letter for letter, key in
+                (("V", "visible"), ("M", "muted"), ("L", "locked"))
+                if track[key])
+            cv.create_text(
+                8, y + 4, anchor="nw",
+                fill="#ffd166" if self.c.selected_track == track["id"]
+                else TEXT,
+                text=f"{track['type']}: {track['name']} [{flags}]",
+                font=("Segoe UI", 8))
+            clip_geoms = []
+            for clip in track["clips"]:
+                end = clip["end"] if clip["end"] is not None \
+                    else duration
+                x1 = self._time_x(clip["start"], geom)
+                x2 = self._time_x(min(end, duration), geom)
+                selected = self.c.selected_clip == (track["id"],
+                                                    clip["id"])
+                cv.create_rectangle(
+                    x1, y + 2, max(x2, x1 + 4), y + self._ROW_H - 4,
+                    fill="#35507e" if selected else ACCENT,
+                    outline="#ffd166" if selected else MUTED)
+                if track["type"] == "audio":
+                    self._draw_waveform(cv, track, clip, x1,
+                                        max(x2, x1 + 4), y)
+                cv.create_text(x1 + 4, y + 4, anchor="nw", fill="white",
+                               text=str(clip["label"]),
+                               font=("Segoe UI", 8))
+                clip_geoms.append({"id": clip["id"], "x1": x1,
+                                   "x2": max(x2, x1 + 4),
+                                   "start": clip["start"]})
+            geom["rows"].append({"y": y, "kind": "editor",
+                                 "track_id": track["id"],
+                                 "clips": clip_geoms})
+            y += self._ROW_H
+        geom["height"] = y
         playhead = self._time_x(self.c.time, geom)
         cv.create_line(playhead, 20, playhead, max(y, 60),
                        fill="#ff5d73", width=2)
+
+    def _draw_waveform(self, cv, track, clip, x1, x2, y):
+        """Real peaks from controller.waveform inside the clip."""
+        buckets = max(8, int(x2 - x1) // 3)
+        key = (track["id"], clip["id"], clip["source_in"],
+               clip["duration"], buckets)
+        if key not in self._wave_cache:
+            try:
+                data = self.c.waveform(track_id=track["name"],
+                                       clip_id=clip["id"],
+                                       buckets=buckets)
+                self._wave_cache = {key: data["peaks"]}
+            except Exception:
+                self._wave_cache = {key: []}
+        peaks = self._wave_cache[key]
+        mid = y + self._ROW_H / 2
+        amp = self._ROW_H / 2 - 3
+        for i, (low, high) in enumerate(peaks):
+            x = x1 + (x2 - x1) * i / max(len(peaks), 1)
+            cv.create_line(x, mid - high * amp, x, mid - low * amp,
+                           fill="#7ee2a8")
 
     def _timeline_row(self, event):
         for row in self._timeline_geom.get("rows", []):
@@ -850,6 +1356,22 @@ class StudioApp(tk.Tk):
         geom = self._timeline_geom
         t = self._x_time(event.x, geom)
         row = self._timeline_row(event)
+        if row and row["kind"] == "editor":
+            self.c.selected_track = row["track_id"]
+            self._refresh_track_label()
+            for clip in row["clips"]:
+                if clip["x1"] <= event.x <= clip["x2"]:
+                    self.c.select_clip(row["track_id"], clip["id"])
+                    self.c.begin_transaction("Move clip")
+                    self._clip_drag = {
+                        "track_id": row["track_id"],
+                        "clip_id": clip["id"],
+                        "grab_offset": t - clip["start"]}
+                    self.draw_timeline()
+                    return
+            self.set_time(self.c.snap_time(t)
+                          if self.snap_var.get() else t)
+            return
         if row and row["kind"] == "track":
             self.channel_var.set(f"{row['motion']} / {row['channel']}")
             key = self._nearest_key(row["motion"], row["channel"], t)
@@ -867,6 +1389,18 @@ class StudioApp(tk.Tk):
         self.set_time(t)
 
     def _timeline_drag(self, event):
+        if self._clip_drag:
+            t = self._x_time(event.x, self._timeline_geom)
+            start = max(0.0, t - self._clip_drag["grab_offset"])
+            try:
+                self.c.move_clip(self._clip_drag["track_id"],
+                                 self._clip_drag["clip_id"], start,
+                                 snap=self.snap_var.get())
+            except Exception:
+                return
+            self.draw_timeline()
+            self.draw()
+            return
         if not self._key_drag or not self.selected_key:
             return
         motion, channel, old_time = self.selected_key
@@ -1046,6 +1580,10 @@ class StudioApp(tk.Tk):
         self.refresh()
 
     def _key_release(self, _event):
+        if self._clip_drag:
+            self._clip_drag = None
+            self.c.end_transaction()
+            self.refresh()
         if self._key_drag:
             self._key_drag = None
             self.c.end_transaction()

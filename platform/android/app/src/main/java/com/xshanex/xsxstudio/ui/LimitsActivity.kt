@@ -20,10 +20,16 @@ class LimitsActivity : AppCompatActivity() {
             • Storyboard: add, edit and delete shots, set shot status
             • Timeline: add, edit and delete keyframes on existing motions
             • Play preview frame sequences and finished exports
-            • Import phone images and audio into a project
+              (scrub, loop on/off, 0.5×/1×/2× speed; portrait and
+              landscape layouts)
+            • Import phone images, audio and video into a project
+              (streamed, sha256-verified, never loaded whole into
+              memory)
             • Start (preview/final, frame range), monitor and cancel renders
             • Download exports and assets (sha256-verified)
             • Work offline from cache; edits stay as drafts until Sync
+            • Review unsynced drafts and run connection diagnostics
+              (More tab)
 
             ON THE WORKSTATION ONLY (heavy work)
             • Blender scene editing, sculpting, rigging and weight painting
@@ -44,6 +50,11 @@ class LimitsActivity : AppCompatActivity() {
             • Renders report status only — the server sends no
               progress percentage, so none is invented here.
             • Preview is a PNG frame sequence, not video playback.
+              Imported video is stored as a project asset for the
+              workstation; this phone does not play or edit it.
+            • Diagnostics can only test the paired workstation
+              address; it cannot fix Wi-Fi, firewall or a stopped
+              sync server on the workstation.
 
             SYNC AND CONFLICTS
             Edits are drafts on this phone until Sync succeeds. If

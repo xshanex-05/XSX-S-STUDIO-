@@ -447,7 +447,7 @@ class AudioSpec:
 
 
 VFX_KINDS = ("particles", "smoke", "fire", "water", "cloth", "hair",
-             "destruction", "glow", "weather", "magic", "custom")
+             "wind", "destruction", "glow", "weather", "magic", "custom")
 
 
 @dataclass

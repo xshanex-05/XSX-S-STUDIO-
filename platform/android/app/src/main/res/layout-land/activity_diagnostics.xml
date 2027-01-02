@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Landscape diagnostics: report left, action column right. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:orientation="horizontal" android:layout_width="match_parent"
+    android:layout_height="match_parent" android:background="@color/bg"
+    android:padding="20dp">
+  <ScrollView android:layout_width="0dp" android:layout_weight="1"
+      android:layout_height="match_parent">
+    <TextView android:id="@+id/diagnosticsText" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:textColor="@color/text"
+        android:textSize="15sp" android:lineSpacingMultiplier="1.4"
+        android:textIsSelectable="true"/>
+  </ScrollView>
+  <LinearLayout android:orientation="vertical" android:layout_width="280dp"
+      android:layout_height="match_parent" android:layout_marginStart="24dp">
+    <TextView style="@style/XsxTitle" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:text="Connection diagnostics"/>
+    <TextView style="@style/XsxSub" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:layout_marginTop="6dp"
+        android:text="Checks this phone's network, the paired transport and the workstation health endpoint. The pairing token is never shown."/>
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/runDiagnosticsButton" android:layout_width="match_parent"
+        android:layout_height="56dp" android:minWidth="48dp"
+        android:layout_marginTop="16dp" android:text="Run checks again"
+        android:textSize="16sp"/>
+  </LinearLayout>
+</LinearLayout>

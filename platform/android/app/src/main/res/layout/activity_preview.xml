@@ -11,6 +11,14 @@
   <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content" android:padding="12dp" android:gravity="center">
     <com.google.android.material.button.MaterialButton android:id="@+id/prevButton" android:layout_width="wrap_content" android:layout_height="52dp" android:text="‹ Frame"/>
     <com.google.android.material.button.MaterialButton android:id="@+id/playButton" android:layout_width="0dp" android:layout_weight="1" android:layout_height="52dp" android:layout_marginHorizontal="10dp" android:text="Play"/>
-    <com.google.android.material.button.MaterialButton android:id="@+id/nextButton" android:layout_width="wrap_content" android:layout_height="52dp" android:text="Frame ›"/>
+    <com.google.android.material.button.MaterialButton android:id="@+id/nextButton" android:layout_width="wrap_content" android:layout_height="52dp" android:minWidth="48dp" android:text="Frame ›"/>
+  </LinearLayout>
+  <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingHorizontal="12dp" android:paddingBottom="12dp" android:gravity="center">
+    <com.google.android.material.button.MaterialButton android:id="@+id/loopButton"
+        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+        android:layout_width="0dp" android:layout_weight="1" android:layout_height="52dp" android:minWidth="48dp" android:text="Loop on"/>
+    <com.google.android.material.button.MaterialButton android:id="@+id/speedButton"
+        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+        android:layout_width="0dp" android:layout_weight="1" android:layout_height="52dp" android:minWidth="48dp" android:layout_marginStart="10dp" android:text="1× speed"/>
   </LinearLayout>
 </LinearLayout>

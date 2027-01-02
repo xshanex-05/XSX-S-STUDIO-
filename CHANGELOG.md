@@ -205,3 +205,8 @@ v5 single-file stable reference. Preserved untouched.
 - Windows installer/package 0.3.0, editor templates/timeline/undo.
 - Authenticated Blender IPC, render cache fingerprint/cancel/progress.
 - Android HTTPS-default security, timeline/workflow, APK rebuilt.
+
+## Production studio expansion (2027-01-02)
+See REPORT §23. Desktop 0.4.0 package; Android debug APK rebuilt.
+IMPLEMENTED/TESTED as listed there; Windows launch and Android
+device run NOT TESTED. Not approved, not published.

@@ -43,21 +43,36 @@ if ($pythonExe -and (Test-Path $installer)) {
 } else {
     # Fallback without Python: remove manifest-listed files only.
     Write-Warning "Python/installer core unavailable; using manifest fallback."
+    $destFull = [System.IO.Path]::GetFullPath($Dest).TrimEnd("\")
+    $dataFull = [System.IO.Path]::GetFullPath($DataDir).TrimEnd("\")
+    # Validate the purge target before deleting anything.
+    if ($PurgeData -and ($dataFull -eq $destFull -or
+        $dataFull.StartsWith($destFull + "\") -or
+        $destFull.StartsWith($dataFull + "\") -or
+        $dataFull -eq [System.IO.Path]::GetPathRoot($dataFull).TrimEnd("\"))) {
+        throw "Refusing to purge data folder $DataDir (overlaps install folder or is a drive root). Nothing was deleted."
+    }
     $manifest = Get-Content $manifestPath -Raw | ConvertFrom-Json
     foreach ($rel in $manifest.files.PSObject.Properties.Name) {
-        $path = Join-Path $Dest ($rel -replace "/", "\")
+        $path = [System.IO.Path]::GetFullPath(
+            (Join-Path $Dest ($rel -replace "/", "\")))
+        # A tampered manifest must not delete outside the install.
+        if (-not $path.StartsWith($destFull + "\")) {
+            Write-Warning "Skipping manifest entry outside install folder: $rel"
+            continue
+        }
         if (Test-Path $path) { Remove-Item $path -Force }
     }
     foreach ($name in @("XSX-Studio.cmd", "xsx-studio.sh", ".xsx-install-manifest.json")) {
         $path = Join-Path $Dest $name
         if (Test-Path $path) { Remove-Item $path -Force }
     }
-    Get-ChildItem $Dest -Directory -Recurse |
+    Get-ChildItem $Dest -Directory -Recurse -Force |
         Sort-Object { $_.FullName.Length } -Descending |
         ForEach-Object {
-            if (-not (Get-ChildItem $_.FullName)) { Remove-Item $_.FullName -Force }
+            if (-not (Get-ChildItem $_.FullName -Force)) { Remove-Item $_.FullName -Force }
         }
-    if ((Test-Path $Dest) -and -not (Get-ChildItem $Dest)) {
+    if ((Test-Path $Dest) -and -not (Get-ChildItem $Dest -Force)) {
         Remove-Item $Dest -Force
     }
     if ($PurgeData -and (Test-Path $DataDir)) {

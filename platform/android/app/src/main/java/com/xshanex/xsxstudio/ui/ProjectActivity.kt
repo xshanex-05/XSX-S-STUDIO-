@@ -51,7 +51,7 @@ class ProjectActivity : AppCompatActivity() {
             val tmp = File(cacheDir, "asset-download")
             api.downloadAsset(projectId, path, tmp)
             if (sha.isNotBlank() &&
-                !HttpXsxApi.sha256Hex(tmp.readBytes())
+                !HttpXsxApi.sha256Hex(tmp)
                     .equals(sha, ignoreCase = true)) {
                 tmp.delete()
                 throw IllegalStateException(
@@ -96,7 +96,7 @@ class ProjectActivity : AppCompatActivity() {
                 .putExtra(EXTRA_NAME, intent.getStringExtra(EXTRA_NAME)))
         }
         chipButton(actions, "Import media") {
-            importPicker.launch(arrayOf("image/*", "audio/*"))
+            importPicker.launch(arrayOf("image/*", "audio/*", "video/*"))
         }
         chipButton(actions, "Render") { chooseRenderPreset() }
         chipButton(actions, "Sync") { syncNow() }
@@ -454,6 +454,34 @@ class ProjectActivity : AppCompatActivity() {
             })
     }
 
+    /** Side-by-side counts so Keep mine / Take workstation is an
+     *  informed choice, not a blind overwrite. */
+    private fun conflictSummary(serverManifest: JSONObject?,
+                                draft: JSONObject): String {
+        fun describe(manifest: JSONObject?): String {
+            val project = manifest?.optJSONObject("project")
+                ?: return "unavailable"
+            val shots = project.optJSONObject("director")
+                ?.optJSONArray("shots")?.length() ?: 0
+            return "\"${project.optString("name", "?")}\" · " +
+                "${project.optDouble("fps", 0.0)} fps · " +
+                "${project.optDouble("duration", 0.0)}s · " +
+                "$shots shot(s) · " +
+                "${project.optJSONArray("assets")?.length() ?: 0} asset(s) · " +
+                "${project.optJSONArray("motions")?.length() ?: 0} motion(s) · " +
+                "status ${project.optJSONObject("metadata")
+                    ?.optString("status", "draft") ?: "draft"}"
+        }
+        val ops = DraftEditor.editsOf(draft)
+            .groupingBy { it.op }.eachCount().entries
+            .sortedBy { it.key }
+            .joinToString(", ") { "${it.key} ×${it.value}" }
+            .ifBlank { "none recorded" }
+        return "Workstation: ${describe(serverManifest)}\n" +
+            "This phone: ${describe(draft.optJSONObject("manifest"))}\n" +
+            "Your edits: $ops"
+    }
+
     private fun showConflict(conflict: SyncResult.Conflict, draft: JSONObject) {
         val editList = DraftEditor.editsOf(draft)
         val edits = editList.size
@@ -463,6 +491,7 @@ class ProjectActivity : AppCompatActivity() {
             .setMessage("${conflict.message}\n\nWorkstation is at revision " +
                 "${conflict.serverRevision}. Your phone draft has $edits edit(s) " +
                 "based on revision ${draft.optLong("baseRevision")}.\n\n" +
+                conflictSummary(conflict.serverManifest, draft) + "\n\n" +
                 "Nothing has been overwritten. " +
                 if (manifestPush)
                     "This draft adds/removes shots, so Keep mine " +
@@ -485,7 +514,11 @@ class ProjectActivity : AppCompatActivity() {
     }
 
     private fun importUris(uris: List<Uri>) {
-        val api = app.api() ?: return
+        val api = app.api() ?: run {
+            syncStatus.text = "Not connected — importing needs " +
+                "the workstation. Drafts still work offline."
+            return
+        }
         syncStatus.text = "Importing ${uris.size} file(s)…"
         io({
             val done = mutableListOf<String>()
@@ -495,20 +528,44 @@ class ProjectActivity : AppCompatActivity() {
                 val kind = when {
                     mime.startsWith("image/") -> "image"
                     mime.startsWith("audio/") -> "audio"
+                    mime.startsWith("video/") -> "video"
                     else -> "other"
                 }
-                val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                    ?: throw IllegalStateException("Could not read $name")
-                val sha = HttpXsxApi.sha256Hex(bytes)
+                // Stream SAF -> temp file while hashing, then stream
+                // the upload: a large video is never held in memory.
                 // PUT /v1/projects/{id}/assets/{path}?asset_id=&kind=
                 // with X-Sha256; sha prefix avoids name collisions,
                 // asset_id registers it in the manifest.
-                val safeName = name.replace(Regex("[^A-Za-z0-9._-]"), "_")
-                val assetId = safeName.substringBeforeLast('.')
-                    .take(48).ifBlank { "asset-${sha.take(8)}" }
-                api.uploadAsset(projectId, "assets/${sha.take(8)}-$safeName",
-                    assetId, kind, bytes)
-                done.add("$name (${humanBytes(bytes.size.toLong())}, sha256 ${sha.take(8)}…)")
+                val tmp = File.createTempFile("xsx-import-", ".tmp", cacheDir)
+                try {
+                    val digest = java.security.MessageDigest
+                        .getInstance("SHA-256")
+                    val input = contentResolver.openInputStream(uri)
+                        ?: throw IllegalStateException("Could not read $name")
+                    input.use { stream ->
+                        tmp.outputStream().use { out ->
+                            val buffer = ByteArray(64 * 1024)
+                            while (true) {
+                                val read = stream.read(buffer)
+                                if (read < 0) break
+                                digest.update(buffer, 0, read)
+                                out.write(buffer, 0, read)
+                            }
+                        }
+                    }
+                    val sha = digest.digest()
+                        .joinToString("") { "%02x".format(it) }
+                    val safeName = name.replace(Regex("[^A-Za-z0-9._-]"), "_")
+                    val assetId = safeName.substringBeforeLast('.')
+                        .take(48).ifBlank { "asset-${sha.take(8)}" }
+                    api.uploadAssetFile(projectId,
+                        "assets/${sha.take(8)}-$safeName",
+                        assetId, kind, tmp, sha)
+                    done.add("$name (${humanBytes(tmp.length())}, " +
+                        "sha256 ${sha.take(8)}…)")
+                } finally {
+                    tmp.delete()
+                }
             }
             done
         }, onOk = { done ->

@@ -1,8 +1,11 @@
 <#
 .SYNOPSIS
   Repair XSX Studio: re-copy all program files from this package,
-  remove stale files from older versions, verify hashes + imports.
-  User data is preserved. Equivalent to install.ps1 -Repair.
+  remove stale files from older versions, verify the package
+  manifest, installed hashes + imports, and re-check Python,
+  Tkinter, Pillow, Blender and ffmpeg/ffprobe.  User data and
+  projects in the data folder are preserved, as are unknown files
+  in the install folder.  Equivalent to install.ps1 -Repair.
 #>
 [CmdletBinding()]
 param(
